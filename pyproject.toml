@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tijori-lite"
+version = "0.1.0"
+description = "Tijori Lite — OpenAI-compatible privacy proxy (work in progress)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "pydantic>=2",
+    "pyyaml",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "ruff",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "ruff",
+]
+neural = [
+    "presidio-analyzer",
+    "presidio-anonymizer",
+    "gliner",
+]
+
+[tool.setuptools.packages.find]
+include = ["tijori_lite*", "mock_provider*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["build", "tijori_proj"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# contracts.py is frozen and committed byte-identical (Section 2 of ROLE.md).
+"tijori_lite/contracts.py" = ["I001", "F401"]

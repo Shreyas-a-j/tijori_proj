@@ -1,0 +1,26 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local config, secrets and data
+.env
+data/
+*.db
+config/keys.yaml
+
+# Local role file and tooling state
+ROLE.md
+.opencode/
