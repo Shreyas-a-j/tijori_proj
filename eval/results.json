@@ -1,0 +1,280 @@
+{
+  "generated_at": "2026-12-23T16:46:36Z",
+  "detector": {
+    "name": "FakeDetector (stand-in, P2 detection package not merged)",
+    "neural_requested": false
+  },
+  "corpus": {
+    "file_name": "sample_stub.jsonl",
+    "rows": 10,
+    "tags": [
+      "code",
+      "hinglish",
+      "json",
+      "near_miss"
+    ]
+  },
+  "match_rule": "A prediction is a true positive when entity_type matches and the span IoU with the gold span is >= 0.5. Matching is one-to-one and greedy. Unmatched predictions are false positives; unmatched gold spans are false negatives.",
+  "machine": {
+    "cpu_model": "Intel(R) Core(TM) 3 100U",
+    "cpu_count": 8,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.15.3"
+  },
+  "overall": {
+    "tp": 8,
+    "n_gold": 10,
+    "n_pred": 9,
+    "fp": 1,
+    "fn": 2,
+    "precision": 0.8888888888888888,
+    "recall": 0.8,
+    "f1": 0.8421052631578948,
+    "precision_ci": [
+      0.5650002944233441,
+      0.9801091123614551
+    ],
+    "recall_ci": [
+      0.49016247153664183,
+      0.9433178485456247
+    ]
+  },
+  "per_type": {
+    "AADHAAR": {
+      "tp": 1,
+      "n_gold": 1,
+      "n_pred": 2,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6666666666666666,
+      "precision_ci": [
+        0.09453120573423074,
+        0.9054687942657693
+      ],
+      "recall_ci": [
+        0.20654931437723745,
+        1.0
+      ]
+    },
+    "EMAIL": {
+      "tp": 2,
+      "n_gold": 2,
+      "n_pred": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_ci": [
+        0.3423802275066532,
+        1.0
+      ],
+      "recall_ci": [
+        0.3423802275066532,
+        1.0
+      ]
+    },
+    "IFSC": {
+      "tp": 1,
+      "n_gold": 1,
+      "n_pred": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_ci": [
+        0.20654931437723745,
+        1.0
+      ],
+      "recall_ci": [
+        0.20654931437723745,
+        1.0
+      ]
+    },
+    "IN_MOBILE": {
+      "tp": 1,
+      "n_gold": 2,
+      "n_pred": 1,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "precision_ci": [
+        0.20654931437723745,
+        1.0
+      ],
+      "recall_ci": [
+        0.09453120573423074,
+        0.9054687942657693
+      ]
+    },
+    "JWT": {
+      "tp": 1,
+      "n_gold": 1,
+      "n_pred": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_ci": [
+        0.20654931437723745,
+        1.0
+      ],
+      "recall_ci": [
+        0.20654931437723745,
+        1.0
+      ]
+    },
+    "PAN": {
+      "tp": 1,
+      "n_gold": 1,
+      "n_pred": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_ci": [
+        0.20654931437723745,
+        1.0
+      ],
+      "recall_ci": [
+        0.20654931437723745,
+        1.0
+      ]
+    },
+    "PERSON": {
+      "tp": 0,
+      "n_gold": 1,
+      "n_pred": 0,
+      "fp": 0,
+      "fn": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "precision_ci": [
+        0.0,
+        1.0
+      ],
+      "recall_ci": [
+        0.0,
+        0.7934506856227626
+      ]
+    },
+    "UPI_ID": {
+      "tp": 1,
+      "n_gold": 1,
+      "n_pred": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_ci": [
+        0.20654931437723745,
+        1.0
+      ],
+      "recall_ci": [
+        0.20654931437723745,
+        1.0
+      ]
+    }
+  },
+  "slices": {
+    "code": {
+      "tp": 3,
+      "n_gold": 3,
+      "n_pred": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_ci": [
+        0.4385029682449546,
+        1.0
+      ],
+      "recall_ci": [
+        0.4385029682449546,
+        1.0
+      ]
+    },
+    "hinglish": {
+      "tp": 3,
+      "n_gold": 4,
+      "n_pred": 3,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "precision_ci": [
+        0.4385029682449546,
+        1.0
+      ],
+      "recall_ci": [
+        0.300641842582402,
+        0.9544127391902995
+      ]
+    },
+    "json": {
+      "tp": 2,
+      "n_gold": 3,
+      "n_pred": 2,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1": 0.8,
+      "precision_ci": [
+        0.3423802275066532,
+        1.0
+      ],
+      "recall_ci": [
+        0.20765960080204782,
+        0.9385080552796038
+      ]
+    },
+    "near_miss": {
+      "tp": 0,
+      "n_gold": 1,
+      "n_pred": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "precision_ci": [
+        0.0,
+        0.7934506856227626
+      ],
+      "recall_ci": [
+        0.0,
+        0.7934506856227626
+      ]
+    }
+  },
+  "latency": {
+    "deterministic": {
+      "n": 10,
+      "median": 0.07905001984909177,
+      "p95": 0.13080000644549727,
+      "max": 0.13080000644549727
+    }
+  },
+  "errors": 0,
+  "warnings": [
+    "P2 detection package is not available (tijori_lite.detection could not be imported). Using FakeDetector. ALL DETECTION NUMBERS BELOW ARE FROM A STAND-IN AND SAY NOTHING ABOUT THE REAL DETECTOR."
+  ],
+  "not_measured": [
+    "Synthetic data only. Every sample in this corpus is written by hand or generated for the test set. It is not a sample of real traffic.",
+    "Real traffic is unevaluated. No production request, log or user text was used here.",
+    "Adversarial evasion is unevaluated. No one tried to defeat the detector with encoding tricks, splitting, homoglyphs or prompt injection.",
+    "Languages outside the corpus are unevaluated. Only the languages that appear in the corpus were tested."
+  ]
+}
