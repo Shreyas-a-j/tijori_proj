@@ -1,0 +1,17 @@
+{
+  "default_action": "mask",
+  "entities": {
+    "PAN": "mask",
+    "AADHAAR": "mask",
+    "IN_MOBILE": "mask",
+    "EMAIL": "mask",
+    "IFSC": "mask",
+    "UPI_ID": "mask",
+    "PERSON": "allow",
+    "PEM_PRIVATE_KEY": "block",
+    "AWS_SECRET_KEY": "block",
+    "OPENAI_KEY": "block",
+    "ANTHROPIC_KEY": "block",
+    "GITHUB_TOKEN": "block"
+  }
+}

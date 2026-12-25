@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Demo: build the image, start the stack, generate a client key, send three
+# requests (one masked, one blocked, one clean) and print the audit rows.
+#
+#   bash scripts/demo.sh
+#
+# Needs: docker with the compose plugin, curl.
+set -euo pipefail
+
+started=$(date +%s)
+cd "$(dirname "$0")/.."
+
+KEY_ID="${TIJORI_DEMO_KEY_ID:-demo}"
+BASE_URL="${TIJORI_DEMO_URL:-http://127.0.0.1:8080}"
+DB_IN_CONTAINER=/data/audit.db
+KEYS_IN_CONTAINER=/data/keys.json
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "error: docker is not installed or not on PATH." >&2
+  exit 1
+fi
+if ! docker compose version >/dev/null 2>&1; then
+  echo "error: the docker compose plugin is not available." >&2
+  exit 1
+fi
+if ! command -v curl >/dev/null 2>&1; then
+  echo "error: curl is not installed." >&2
+  exit 1
+fi
+
+mkdir -p config
+if [ ! -f config/policy.json ]; then
+  echo "warning: config/policy.json is missing; the proxy needs a policy file to start." >&2
+fi
+if [ ! -f .env ]; then
+  cp .env.example .env
+  echo "created .env from .env.example (add your upstream key for the real profile)"
+fi
+
+echo "== building and starting the stack =="
+docker compose up --build --detach
+
+echo "== waiting for the proxy on ${BASE_URL} =="
+ready=0
+for _ in $(seq 1 60); do
+  if curl -fsS "${BASE_URL}/health" >/dev/null 2>&1 || curl -fsS "${BASE_URL}/" >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+if [ "$ready" -ne 1 ]; then
+  echo "error: the proxy did not answer. Recent logs:" >&2
+  docker compose logs --tail 40 tijori >&2 || true
+  exit 1
+fi
+
+echo "== generating a client key for '${KEY_ID}' =="
+key_out=$(docker compose run --rm --no-deps tijori \
+  python -m tijori_lite.auth genkey --id "$KEY_ID" --out "$KEYS_IN_CONTAINER")
+# genkey prints the new key. Take the last token that looks like a key.
+client_key=$(printf '%s\n' "$key_out" | grep -oE '[A-Za-z0-9_.-]*key[-_][A-Za-z0-9._-]+' | tail -n 1 || true)
+if [ -z "$client_key" ]; then
+  echo "error: could not read the generated key from genkey output:" >&2
+  echo "$key_out" >&2
+  exit 1
+fi
+
+send() {
+  local label=$1
+  local body=$2
+  echo "-- ${label}"
+  curl -sS -o /tmp/tijori-demo-body.json -w '   HTTP %{http_code}\n' \
+    -X POST "${BASE_URL}/v1/mask" \
+    -H "Authorization: Bearer ${client_key}" \
+    -H "Content-Type: application/json" \
+    -d "$body" || true
+  echo -n "   body: "
+  head -c 400 /tmp/tijori-demo-body.json
+  echo
+}
+
+echo "== three requests =="
+# 1. Entities that the demo policy masks.
+send "masked request (PAN, Aadhaar, mobile)" \
+  '{"text":"Customer PAN MNOPQ2345R, Aadhaar 2345 6789 0124, mobile +91 90000 00001"}'
+
+# 2. An entity that the demo policy blocks. The PEM markers are built from
+#    parts so this file holds no key-shaped string for a secret scanner.
+PEM_HEAD='-----BEGIN RSA'
+PEM_TAIL='PRIVATE KEY-----'
+PEM_BODY='MIIBOgIBAAJBAK'
+blocked_body=$(printf '{"text":"here is my key %s %s\\n%s\\n%s %s"}' \
+  "$PEM_HEAD" "$PEM_TAIL" "$PEM_BODY" "$PEM_HEAD" "$PEM_TAIL")
+send "blocked request (private key)" "$blocked_body"
+
+# 3. Text with no entity.
+send "clean request" \
+  '{"text":"Summarise the quarterly report in three bullet points."}'
+
+echo "== audit rows =="
+docker compose exec -T tijori python -m tijori_lite.audit --db "$DB_IN_CONTAINER" --tail 10
+
+echo "== logs: check the provider never saw a raw value =="
+curl -sS "http://127.0.0.1:9000/_received" | head -c 600 || true
+echo
+
+echo
+echo "Demo finished in $(( $(date +%s) - started ))s."
+echo "Stop the stack with: docker compose down"

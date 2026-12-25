@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+**/__pycache__
+**/*.pyc
+.pytest_cache
+data
+config/keys.json
+*.db
+*.db-wal
+*.db-shm
+docs
+LIMITATIONS.md

@@ -1,0 +1,93 @@
+# Tijori-lite demo stack.
+#
+#   docker compose up --build          # proxy + mock provider (no real key needed)
+#   docker compose --profile real up   # proxy on :8081 against a real provider
+#
+# The proxy listens on 0.0.0.0 inside the container, so a keys file is
+# mandatory. Generate it once (it is written into the data volume):
+#
+#   docker compose run --rm tijori python -m tijori_lite.auth genkey --id demo
+name: tijori-lite
+
+services:
+  # Fake model provider. It records the bodies it receives, so a demo can show
+  # that no raw value ever leaves the proxy.
+  mock-provider:
+    build:
+      context: .
+      args:
+        INSTALL_NEURAL: "0"
+    image: tijori-lite:local
+    command: ["python", "-m", "mock_provider", "--port", "9000"]
+    ports:
+      - "9000:9000"
+    environment:
+      TIJORI_HOST: 0.0.0.0
+      TIJORI_PORT: "9000"
+    healthcheck:
+      # The mock provider has no agreed health path yet, so this checks that
+      # the port accepts connections.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 9000), 2).close()"
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 12
+    restart: unless-stopped
+
+  # The proxy. Default profile: masks, blocks and audits, upstream is the mock.
+  tijori:
+    build:
+      context: .
+      args:
+        INSTALL_NEURAL: "0"
+    image: tijori-lite:local
+    ports:
+      - "8080:8080"
+    depends_on:
+      mock-provider:
+        condition: service_healthy
+    environment:
+      TIJORI_HOST: 0.0.0.0
+      TIJORI_PORT: "8080"
+      TIJORI_UPSTREAM_URL: http://mock-provider:9000
+      TIJORI_KEYS_FILE: /data/keys.json
+      TIJORI_POLICY_PATH: /config/policy.json
+      TIJORI_AUDIT_DB: /data/audit.db
+      # Only needed for an authenticated upstream. Empty is fine for the mock.
+      TIJORI_UPSTREAM_API_KEY: ${TIJORI_UPSTREAM_API_KEY:-}
+    volumes:
+      - ./config:/config:ro
+      - tijori-data:/data
+    restart: unless-stopped
+
+  # Second profile: same proxy, real upstream, key from .env, port 8081 so it can
+  # run next to the demo stack. Start with: docker compose --profile real up
+  tijori-real:
+    profiles: ["real"]
+    build:
+      context: .
+      args:
+        INSTALL_NEURAL: "1"
+    image: tijori-lite:local-neural
+    ports:
+      - "8081:8080"
+    environment:
+      TIJORI_HOST: 0.0.0.0
+      TIJORI_PORT: "8080"
+      TIJORI_UPSTREAM_URL: ${TIJORI_REAL_UPSTREAM_URL:-https://api.openai.com/v1}
+      TIJORI_KEYS_FILE: /data/keys.json
+      TIJORI_POLICY_PATH: /config/policy.json
+      TIJORI_AUDIT_DB: /data/audit.db
+      # Never commit .env. Only .env.example with a placeholder is in git.
+      TIJORI_UPSTREAM_API_KEY: ${TIJORI_UPSTREAM_API_KEY:-}
+    volumes:
+      - ./config:/config:ro
+      - tijori-data:/data
+    restart: unless-stopped
+
+volumes:
+  tijori-data:
