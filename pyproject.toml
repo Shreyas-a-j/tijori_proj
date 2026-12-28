@@ -9,6 +9,7 @@ description = "Tijori Lite — OpenAI-compatible privacy proxy (work in progress
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "agentmail==2.0.26",
     "fastapi",
     "uvicorn",
     "httpx",
