@@ -1,0 +1,37 @@
+﻿# Tijori-lite default policy
+# Actions (case-sensitive): mask | block | allow
+# - mask:  replace the sensitive value with a reversible placeholder (restorable by owner)
+# - block: refuse/withhold the content containing this secret (not restorable in output)
+# - allow: pass through unchanged
+#
+# This file is loaded by tijori_lite.policy.load_policy(). Unknown entity keys or
+# invalid actions are errors (typos must not silently pass).
+
+version: 1
+
+# Default for any entity type not listed explicitly below.
+default_action: mask
+
+entities:
+  # High-risk secrets/credentials: never expose, even masked.
+  PEM_PRIVATE_KEY: block   # Private key material must never leave the trust boundary.
+  AWS_SECRET_KEY: block    # AWS secret access key grants account access.
+  OPENAI_KEY: block        # API key with spend/data access.
+  ANTHROPIC_KEY: block     # API key with spend/data access.
+  GITHUB_TOKEN: block      # Token can grant repo/org access.
+  AWS_ACCESS_KEY: block    # Access key ID; sensitive identifier paired with secrets.
+
+  # India PII / regulated identifiers: mask by default (reversible for authorized use).
+  AADHAAR: mask            # Government ID (highly sensitive PII).
+  PAN: mask                # Tax identifier.
+  GSTIN: mask              # Tax registration identifier.
+  IFSC: mask               # Bank branch identifier.
+  UPI_ID: mask             # Payment address (PII).
+  IN_MOBILE: mask          # Personal phone number.
+
+  # Tokens / personal data: mask.
+  JWT: mask                # Bearer token; may carry claims/authorization.
+  PERSON: mask             # Person name (PII).
+
+  # Lower-risk contact info: allow by default (adjust per deployment).
+  EMAIL: allow             # Email address; often needed for context.
