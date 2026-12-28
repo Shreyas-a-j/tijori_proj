@@ -113,6 +113,9 @@ show `qwen2.5:3b`. The proxy calls `TIJORI_UPSTREAM_URL` and adds
 | `TIJORI_MAX_BODY_BYTES` | `1000000` | Maximum request body size in bytes. Larger requests get 413. |
 | `TIJORI_NEURAL` | `0` | `0` = rules only; `1` = also use optional Presidio/GLiNER extras (must be installed). |
 | `TIJORI_UPSTREAM_TIMEOUT` | `180` | Upstream timeout in seconds. Keep it at 180 or more for CPU model replies. |
+| `TIJORI_MAX_UPLOAD_BYTES` | `5000000` | Maximum size in bytes of one file uploaded through the browser UI. |
+| `TIJORI_UI_MAX_EXTRACTED_CHARS` | `200000` | Maximum extracted characters per uploaded document before detection/masking; longer text is truncated with a warning. |
+| `TIJORI_UI_CONTEXT_CHARS` | `12000` | Total character budget for uploaded document text included as chat context. |
 
 The shipped `config/policy.yaml` blocks private keys, AWS/GitHub/OpenAI/Anthropic
 secrets and AWS access keys, masks Aadhaar, PAN, GSTIN, IFSC, UPI, mobile, JWT

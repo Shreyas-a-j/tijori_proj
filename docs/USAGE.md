@@ -134,10 +134,37 @@ python scripts/sdk_smoke.py
 
 ### Browser chat page
 
-Open `http://127.0.0.1:8080/`, paste the client key into **Client key**, type a
-message and press **Send**. The key stays in that browser tab. The page calls
-the same `/v1/chat/completions` endpoint, so auth, policy and audit behave the
-same way. The page loads without a key.
+Open `http://127.0.0.1:8080/`, paste the client key into **Client key**, and use
+the chat or document panels. The key stays in that browser tab. The page loads
+without a key.
+
+The page has three parts:
+
+- **Documents**: upload PDF, DOC/DOCX, TXT, MD or JPG/JPEG/PNG files in bulk.
+  Each file is extracted, scanned and masked. The result card shows the
+  extracted text with highlighted findings next to the masked text, warnings,
+  and buttons to download the masked document as `.docx` or `.md`. Blocked files
+  show the blocking entity types and are excluded from chat context. Uploads are
+  not stored by the server.
+- **Chat**: write a message and include any attached documents as context
+  (use the document chips to include or exclude each non-blocked file). The
+  **Gateway proof** panel shows the original message with detected spans
+  highlighted, the masked payload sent to the model, the policy decision,
+  entity counts and latency. For successful replies it also shows the raw model
+  reply with placeholders next to the restored reply returned to the user. A
+  blocked request shows that nothing was sent upstream.
+- **Output files**: masked documents and answer documents are listed for
+  download as `.docx` or `.md`.
+
+If an answer is more than 500 words, the chat shows a short preview instead of
+the whole reply, attempts to download the answer as a `.docx`, and keeps
+download buttons for `.docx` and `.md`. Document context is capped by
+`TIJORI_UI_CONTEXT_CHARS`; truncation is shown in the upload/chat response.
+
+The browser UI uses the same auth, policy, masking and audit rules as the API.
+The legacy OpenAI-compatible endpoint `POST /v1/chat/completions` is unchanged.
+The UI also exposes authenticated helper endpoints under `/ui/` (`/ui/chat`,
+`/ui/documents/process`, `/ui/export`) for the page itself.
 
 ### Supported request shape
 
@@ -232,6 +259,9 @@ makes no network calls. See [`SETUP.md`](../SETUP.md) section 11.
 | `TIJORI_MAX_BODY_BYTES` | `1000000` | Maximum request body size; larger gets `413`. |
 | `TIJORI_NEURAL` | `0` | `1` enables optional Presidio/GLiNER detection. |
 | `TIJORI_UPSTREAM_TIMEOUT` | `180` | Upstream timeout in seconds. |
+| `TIJORI_MAX_UPLOAD_BYTES` | `5000000` | Maximum size of one UI-uploaded document in bytes. |
+| `TIJORI_UI_MAX_EXTRACTED_CHARS` | `200000` | Maximum extracted characters per document before masking. |
+| `TIJORI_UI_CONTEXT_CHARS` | `12000` | Character budget for document context in UI chat. |
 | `AGENTMAIL_API_KEY` | empty | Optional AgentMail adapter key. |
 
 ## 8. Troubleshooting quick reference
@@ -247,6 +277,10 @@ makes no network calls. See [`SETUP.md`](../SETUP.md) section 11.
 | `502` | Upstream unreachable, non-200 or timed out; check URL (no `/v1`) and provider process. |
 | Provider sees raw value | That entity type is `allow` or not covered by detection; check policy and limits. |
 | Audit table empty | Request never reached the proxy; check server logs. |
+| Upload says PDF/OCR/DOC tool unavailable | Install the system tool (`pdftotext`, `pdftoppm`, `tesseract`, `libreoffice`/`soffice`) and retry that file. Other files still process independently. |
+| Upload says no readable text found | The file had no extractable text (for example an image-only PDF without OCR output, or a blank image). Try a clearer image or text-based file. |
+| Uploaded file is truncated | It exceeded `TIJORI_MAX_UPLOAD_BYTES` or `TIJORI_UI_MAX_EXTRACTED_CHARS`; only the capped text was scanned and exported. |
+| Document chips have no effect | Blocked files cannot be added to context. Check the chip checkbox for non-blocked files and the context badge above the chat. |
 
 ## 9. What this guide does not promise
 

@@ -41,8 +41,13 @@ standard, and it does not claim to prevent all leaks.
 Supported:
 
 - `POST /v1/chat/completions` (non-streaming) and `GET /healthz`
-- Small chat page at `GET /` (plain HTML and JavaScript, no extra service).
-  Open `http://127.0.0.1:8080/`, paste the client key, and send messages.
+- Browser UI at `GET /` (plain HTML and JavaScript, no extra service): chat
+  with a moment-by-moment Gateway proof (before masking, masked payload sent
+  upstream, policy decision, raw vs restored reply), bulk document upload
+  (PDF/DOC/DOCX/TXT/MD/JPG/JPEG/PNG) with masked-document downloads, document
+  context for chat, and answer documents (answers over 500 words are delivered
+  as downloadable documents instead of long chat messages). Uploaded files and
+  text are not stored on the server.
 - Message roles `system`, `user`, `assistant`
 - Content as a string or a list of `{"type": "text", "text": "..."}` parts
 - `model`, `temperature`, `max_tokens`, `n=1`

@@ -63,6 +63,9 @@ class Config:
     max_body_bytes: int = 1_000_000
     neural: bool = False
     upstream_timeout: float = 180.0
+    max_upload_bytes: int = 5_000_000
+    ui_max_extracted_chars: int = 200_000
+    ui_context_chars: int = 12_000
 
 
 def load_config() -> Config:
@@ -79,4 +82,7 @@ def load_config() -> Config:
         max_body_bytes=_env_int("TIJORI_MAX_BODY_BYTES", 1_000_000),
         neural=_env_bool("TIJORI_NEURAL", False),
         upstream_timeout=_env_float("TIJORI_UPSTREAM_TIMEOUT", 180.0),
+        max_upload_bytes=_env_int("TIJORI_MAX_UPLOAD_BYTES", 5_000_000),
+        ui_max_extracted_chars=_env_int("TIJORI_UI_MAX_EXTRACTED_CHARS", 200_000),
+        ui_context_chars=_env_int("TIJORI_UI_CONTEXT_CHARS", 12_000),
     )

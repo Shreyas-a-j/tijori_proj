@@ -174,13 +174,36 @@ class Pipeline:
         return self._record(decision, counts or {}, key_id, started)
 
     async def process(
-        self, request_json: object, key_id: str | None
+        self,
+        request_json: object,
+        key_id: str | None,
+        *,
+        trace: dict[str, Any] | None = None,
     ) -> tuple[int, dict[str, Any], AuditRecord]:
         started = self._clock()
+        if trace is not None:
+            trace.clear()
+            trace.update(
+                {
+                    "messages": [],
+                    "outbound": None,
+                    "upstream_reply_raw": None,
+                    "restored_reply": None,
+                    "decision": None,
+                    "blocked_types": [],
+                }
+            )
+
+        def _finish(record: AuditRecord) -> None:
+            if trace is not None:
+                trace["decision"] = record.decision.value
+                trace["latency_ms"] = record.latency_ms
+
         try:
             normalized = normalize_chat_request(request_json)
         except RequestError as exc:
             record = self._record(Decision.REJECTED_INVALID, {}, key_id, started)
+            _finish(record)
             return (
                 400,
                 error_payload(str(exc), "invalid_request_error", "invalid_request"),
@@ -200,6 +223,7 @@ class Pipeline:
                 record = self._record(
                     Decision.REJECTED_DETECTOR_ERROR, dict(totals), key_id, started
                 )
+                _finish(record)
                 return (
                     500,
                     error_payload(
@@ -208,11 +232,24 @@ class Pipeline:
                     record,
                 )
             try:
+                finding_trace = []
+                for finding in findings:
+                    action = self._policy.action_for(finding.entity_type)
+                    action_value = action.value if hasattr(action, "value") else str(action)
+                    finding_trace.append(
+                        {
+                            "entity_type": finding.entity_type,
+                            "start": finding.start,
+                            "end": finding.end,
+                            "action": action_value,
+                        }
+                    )
                 result = apply_policy(text, findings, self._policy, vault)
             except Exception:
                 record = self._record(
                     Decision.REJECTED_DETECTOR_ERROR, dict(totals), key_id, started
                 )
+                _finish(record)
                 return (
                     500,
                     error_payload(
@@ -221,12 +258,24 @@ class Pipeline:
                     record,
                 )
 
+            if trace is not None:
+                trace["messages"].append(
+                    {
+                        "role": message["role"],
+                        "masked": "" if result.blocked else result.text,
+                        "findings": finding_trace,
+                        "entity_counts": dict(result.counts),
+                    }
+                )
             totals.update(result.counts)
             masked_count += result.masked_count
             if result.blocked:
+                if trace is not None:
+                    trace["blocked_types"] = list(result.blocked_types)
                 record = self._record(
                     Decision.BLOCKED, dict(totals), key_id, started
                 )
+                _finish(record)
                 return (
                     422,
                     error_payload(
@@ -241,6 +290,8 @@ class Pipeline:
             key: normalized[key] for key in _FORWARD_KEYS if key in normalized
         }
         outbound["messages"] = masked_messages
+        if trace is not None:
+            trace["outbound"] = outbound
 
         try:
             upstream_response = await self._upstream.complete(outbound)
@@ -248,6 +299,7 @@ class Pipeline:
             record = self._record(
                 Decision.UPSTREAM_ERROR, dict(totals), key_id, started
             )
+            _finish(record)
             return (
                 502,
                 error_payload(
@@ -256,6 +308,8 @@ class Pipeline:
                 record,
             )
 
+        raw_reply: str | None = None
+        restored_reply: str | None = None
         choices = upstream_response.get("choices")
         if isinstance(choices, list):
             for choice in choices:
@@ -263,10 +317,18 @@ class Pipeline:
                     continue
                 message = choice.get("message")
                 if isinstance(message, dict) and isinstance(message.get("content"), str):
+                    if raw_reply is None:
+                        raw_reply = message["content"]
                     message["content"] = vault.restore(message["content"])
+                    if restored_reply is None:
+                        restored_reply = message["content"]
+        if trace is not None:
+            trace["upstream_reply_raw"] = raw_reply
+            trace["restored_reply"] = restored_reply
 
         decision = Decision.MASKED if masked_count > 0 else Decision.ALLOWED
         record = self._record(decision, dict(totals), key_id, started)
+        _finish(record)
         return 200, upstream_response, record
 
 
