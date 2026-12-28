@@ -1,228 +1,154 @@
 # Tijori Lite
 
-> **Read the limits first.**
->
-> Tijori Lite is a small experiment, not a finished product. It masks a short
-> list of Indian identifiers and secrets in the text it is given, in the
-> scenarios it was tested on.
->
-> - One non-streaming endpoint. No streaming, no tool calling.
-> - Text only. No images, files or audio.
-> - Detection covers the listed entity types only, and is measured only on a
->   synthetic corpus of **10 samples**.
-> - Adversarial evasion was **not** tested. Obfuscation, spacing tricks,
->   encodings and homoglyphs can get past it.
-> - The upstream provider still receives **all text that was not detected**.
-> - No tenancy, no key rotation, no compliance claims.
->
-> Full list: [LIMITATIONS.md](LIMITATIONS.md).
+Tijori Lite is a small self-hosted proxy with an OpenAI-compatible endpoint:
+`POST /v1/chat/completions` and `GET /healthz`. It is non-streaming and
+text-only. It finds a fixed list of Indian identifiers and secrets in request
+text, applies a YAML policy (`mask` / `block` / `allow`), forwards only
+allow-listed masked fields to an upstream model provider, restores placeholders
+in the reply for that same request, and writes one metadata-only SQLite audit
+row. It fails closed: detector errors, invalid policies and oversized bodies
+stop the request before anything is forwarded.
 
-## What Tijori Lite is
+Read [LIMITATIONS.md](LIMITATIONS.md) before relying on it. This is a small
+project, not a finished product. It does not claim compliance with any law or
+standard, and it does not claim to prevent all leaks.
 
-Tijori Lite is a small HTTP proxy that sits between your code and a model
-provider. It reads the text you send, finds the identifiers and secrets it knows
-how to find, and applies the action your policy asks for to each one: mask it,
-block the request, or let it pass. It writes one metadata-only audit row per
-request. Because it speaks the OpenAI-style `/v1` API, you point an existing
-client at it with `base_url` and change nothing else.
+## Request flow
 
-## 15-minute quick start
+1. Authenticate `Authorization: Bearer <key>` against hashes in the keys file
+   (401 on failure).
+2. Enforce `TIJORI_MAX_BODY_BYTES` on Content-Length and on bytes read (413).
+3. Parse JSON and validate the supported subset: `stream=true`, non-text
+   content parts, tools and `n != 1` get 400. Unknown fields such as `name`,
+   `user`, `metadata` and `tools` are dropped and never forwarded.
+4. For every message (`system`, `user`, `assistant`; content string or list of
+   text parts), run the detector on the text. Any detector exception returns a
+   generic 500 and nothing is forwarded.
+5. Apply policy with one `Vault` per request. A `block` finding returns 422 with
+   entity types only (never values) and nothing is forwarded. `mask` replaces
+   values with `<TJ_{ENTITY_TYPE}_{n}_{nonce}>`.
+6. Forward only `model`, `messages` (masked text), `temperature`, `max_tokens`
+   and `n=1` to `TIJORI_UPSTREAM_URL + /v1/chat/completions`. An empty
+   `TIJORI_UPSTREAM_API_KEY` sends no Authorization header.
+7. Restore only placeholders issued by this request's vault in
+   `choices[].message.content`. Unknown placeholders are left as they are.
+8. Write one audit row for every outcome (allowed, masked, blocked, rejected
+   auth/invalid/oversize/detector error, upstream error). The table has only
+   `id`, `ts`, `key_id`, `entity_counts`, `decision`, `latency_ms`.
 
-You need Docker with the compose plugin, and Python 3.11 or newer for the client
-snippet.
+## Supported and unsupported
 
-```bash
-git clone <this-repo> tijori-lite
-cd tijori-lite
+Supported:
 
-# 1. Environment file. Placeholders only; no key needed for the demo stack.
-cp .env.example .env
+- `POST /v1/chat/completions` (non-streaming) and `GET /healthz`
+- Message roles `system`, `user`, `assistant`
+- Content as a string or a list of `{"type": "text", "text": "..."}` parts
+- `model`, `temperature`, `max_tokens`, `n=1`
+- Rule detection for: `AADHAAR` (Verhoeff), `PAN`, `GSTIN` (checksum), `IFSC`,
+  `UPI_ID`, `IN_MOBILE`, `EMAIL`, `AWS_ACCESS_KEY`, `AWS_SECRET_KEY` (needs
+  context keyword), `GITHUB_TOKEN`, `OPENAI_KEY`, `ANTHROPIC_KEY`, `JWT`,
+  `PEM_PRIVATE_KEY`, plus optional neural `PERSON` when the `neural` extra is
+  installed and `TIJORI_NEURAL=1`
+- Policy actions `mask`, `block`, `allow` per entity type with a default action
+- Mock provider for local tests and demos
+- Local Ollama support (for example `qwen2.5:3b` at `http://localhost:11434`)
 
-# 2. Policy file. See "Policy file example" below.
-cp config/policy.example.json config/policy.json   # or write your own
+Unsupported:
 
-# 3. Build and start the proxy (:8080) and the mock provider (:9000).
-docker compose up --build --detach
+- Streaming (`stream=true` gives 400)
+- Images, audio, files, non-text content parts (400)
+- Tool/function calling (400)
+- Fields outside the allow-list (`name`, `user`, `metadata`, etc. are dropped)
+- `n` other than 1 (400)
+- Responses/embeddings/models endpoints, retries, failover, tenancy, key
+  rotation, rate limits, encryption at rest
 
-# 4. Generate a client key. A keys file is mandatory because the container
-#    listens on 0.0.0.0. It is written to the data volume.
-docker compose run --rm --no-deps tijori \
-  python -m tijori_lite.auth genkey --id demo --out /data/keys.json
-```
+## Quick start
 
-`genkey` prints the new key. Keep it; the snippets below need it. Then start
-your app:
+See [SETUP.md](SETUP.md) for Linux and Windows PowerShell steps, all environment
+variables, Ollama setup, mock-provider mode, the sample request and common
+errors.
 
-```python
-# pip install openai
-from openai import OpenAI
-
-client = OpenAI(
-    base_url="http://localhost:8080/v1",
-    api_key="key-the-one-genkey-printed",   # from step 4
-)
-
-reply = client.chat.completions.create(
-    model="mock-model",
-    messages=[
-        {
-            "role": "user",
-            "content": "Mera PAN ABCDE1234F hai, uska status batao.",
-        }
-    ],
-)
-
-print(reply.choices[0].message.content)
-```
-
-The provider receives `Mera PAN [PAN] hai, uska status batao.` and the proxy puts
-the real value back into the reply before you see it. When you are done:
+Minimal Linux path:
 
 ```bash
-docker compose down
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+python -m tijori_lite.auth genkey --id demo --out config/keys.yaml
+export TIJORI_API_KEY='key-...'
+export TIJORI_UPSTREAM_URL=http://localhost:11434
+export TIJORI_UPSTREAM_TIMEOUT=180
+uvicorn tijori_lite.app:app --host 127.0.0.1 --port 8080
+python scripts/sdk_smoke.py
 ```
 
-> **Note:** the exact endpoint path and model name are set by the proxy
-> package (`tijori_lite.app`). If your build differs, use the path that package
-> documents. This README was written while that package was still missing from
-> the tree, so the path `/v1` and the `/v1/chat/completions` call shape come
-> from the OpenAI client defaults, not from a running proxy.
+## Policy example
 
-If Docker is not an option, `bash scripts/demo.sh` runs the same three requests
-for you. It needs Docker too, so it is not an alternative for a Docker-free run.
+The policy is YAML at `TIJORI_POLICY_PATH` (default `config/policy.yaml`):
 
-## Policy file example
-
-The proxy reads a JSON policy at `TIJORI_POLICY_PATH` (default
-`/config/policy.json`, mounted read-only from `./config`). One action per entity
-type, plus a default:
-
-```json
-{
-  "default_action": "mask",
-  "entities": {
-    "PAN": "mask",
-    "AADHAAR": "mask",
-    "IN_MOBILE": "mask",
-    "EMAIL": "mask",
-    "PERSON": "allow",
-    "PEM_PRIVATE_KEY": "block",
-    "AWS_SECRET_KEY": "block",
-    "OPENAI_KEY": "block",
-    "ANTHROPIC_KEY": "block",
-    "GITHUB_TOKEN": "block"
-  }
-}
+```yaml
+version: 1
+default_action: mask
+entities:
+  AADHAAR: mask
+  PAN: mask
+  GSTIN: mask
+  IFSC: mask
+  UPI_ID: mask
+  IN_MOBILE: mask
+  EMAIL: allow
+  JWT: mask
+  PERSON: mask
+  PEM_PRIVATE_KEY: block
+  AWS_ACCESS_KEY: block
+  AWS_SECRET_KEY: block
+  GITHUB_TOKEN: block
+  OPENAI_KEY: block
+  ANTHROPIC_KEY: block
 ```
 
-- `mask` replaces the value with a placeholder and lets the request through.
-- `block` stops the request. The upstream provider is not called.
-- `allow` leaves the text as it is.
+`version` must be `1`. Unknown entity types, invalid actions, duplicate keys and
+unknown top-level keys raise `PolicyError` and stop startup. Error messages name
+the key, never a value from the file.
 
-> **Note:** this is an example shape, not a verified schema. The policy package
-> (`tijori_lite.policy`) was missing from the tree when this was written, so
-> check its example file before you rely on this one.
-
-## What gets detected
-
-| Entity type | What it is | Method |
-|---|---|---|
-| `AADHAAR` | 12-digit Indian ID, spaces or hyphens allowed | digits + Verhoeff checksum |
-| `PAN` | Income-tax ID, 5 letters + 4 digits + 1 letter | pattern + format check |
-| `GSTIN` | 15-character GST number | pattern + checksum digit |
-| `IFSC` | Bank branch code, 4 letters + `0` + 6 characters | pattern |
-| `UPI_ID` | Payment handle such as `name@bank` | pattern |
-| `IN_MOBILE` | 10-digit Indian mobile, `+91` optional | pattern + first-digit check |
-| `EMAIL` | Email address | pattern |
-| `JWT` | JSON Web Token, three dot-separated parts | pattern |
-| `PEM_PRIVATE_KEY` | `-----BEGIN ... PRIVATE KEY-----` block | begin/end markers |
-| `AWS_SECRET_KEY` | 40-character AWS secret | pattern |
-| `OPENAI_KEY` | `sk-` style key | prefix + pattern |
-| `ANTHROPIC_KEY` | `sk-ant-` style key | prefix + pattern |
-| `GITHUB_TOKEN` | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` token | prefix + pattern |
-| `PERSON` | A person's name | optional neural path only |
-
-> **Note:** the detection package was not in the tree when this was written. The
-> Method column describes the intended method from the project contract and is
-> **not verified** against a build.
-
-## Audit contents
-
-The audit log is one SQLite table, `audit`, with these columns:
-
-| Column | Holds |
-|---|---|
-| `id` | row number, assigned by SQLite |
-| `ts` | timestamp, ISO-8601 UTC, milliseconds |
-| `key_id` | id of the client key that made the request |
-| `entity_counts` | JSON object of count per entity type, for example `{"PAN": 1}` |
-| `decision` | value of `tijori_lite.contracts.Decision`, for example `masked`, `blocked`, `allowed`, a `rejected_*` code or `upstream_error` |
-| `latency_ms` | request time in milliseconds |
-
-The table never holds prompts, responses or matched values. It has no free-text
-column, and the leak tests check that. See the rows with:
+## Running tests
 
 ```bash
-docker compose exec tijori python -m tijori_lite.audit --db /data/audit.db --tail 20
+python -m pytest -q
+ruff check .
 ```
 
-## How to run the tests
+Tests use local loopback servers or fakes only; they do not call external
+services. The two optional neural tests skip when Presidio/GLiNER are not
+installed. The 10 acceptance checks are in
+`tests/integration/test_acceptance.py`.
+
+## Evaluation
+
+The evaluation harness can run on the synthetic corpus:
 
 ```bash
-python -m pytest tests -q
+python -m eval.run_eval --out-dir eval
 ```
 
-The suite covers the audit log, the evaluation harness and the leak checks. The
-leak tests plant fake personal data and secrets in requests, then scan the
-provider bodies, the logs, the audit rows, the database bytes and the error
-responses for them.
+It writes `eval/results.json` and `eval/REPORT.md`. The shipped report was
+regenerated with the real rule detector on the synthetic corpus; the corpus is
+tiny and hand-written, so read the confidence intervals and
+[LIMITATIONS.md](LIMITATIONS.md) before comparing anything.
 
-Last run on this machine: 112 passed, 1 skipped. The skip is the whole-stack test
-that waits for the app, detection and policy packages to land.
+## Known limitations
 
-The full end-to-end leak test needs the whole stack. Until then it runs against a
-named stand-in, and a guard test fails as soon as the real packages import.
+See [LIMITATIONS.md](LIMITATIONS.md) for the full list. Key points:
 
-## How to run the evaluation
-
-```bash
-python -m eval.run_eval --corpus eval/sample_stub.jsonl --out-dir eval
-```
-
-It writes `eval/results.json` and `eval/REPORT.md`. Add `--neural` to measure the
-optional name path as a separate latency row.
-
-**Measured numbers, copied from `eval/REPORT.md`.** They came from the stand-in
-detector, because the detection package was not available. They say nothing
-about the real detector.
-
-| Scope | n gold | TP | FP | FN | Precision | Precision 95% CI | Recall | Recall 95% CI | F1 |
-|---|---|---|---|---|---|---|---|---|---|
-| ALL | 10 | 8 | 1 | 2 | 88.9% | 56.5% – 98.0% | 80.0% | 49.0% – 94.3% | 84.2% |
-
-Latency of one `detect()` call, 10 calls: median 0.08 ms, p95 0.13 ms, max
-0.13 ms. No neural latency was measured.
-
-The corpus is synthetic: 10 hand-written samples with 10 gold spans, tagged
-`code`, `hinglish`, `json` and `near_miss`. Read the confidence intervals before
-you compare anything; at these counts they are wide.
-
-## Project layout
-
-```
-.
-├── Dockerfile              # python:3.11-slim, non-root, proxy on :8080
-├── docker-compose.yml      # mock-provider (:9000) + tijori (:8080), profile "real"
-├── .env.example            # placeholder env file; copy to .env, never commit .env
-├── config/                 # read-only mount for the policy file
-├── scripts/demo.sh         # build, start, 3 requests, print audit rows
-├── docs/DEMO.md            # 3-minute timed demo script
-├── LIMITATIONS.md          # the full list of what this does not do
-├── tijori_lite/
-│   ├── contracts.py        # entity types, Finding, MaskResult, Action
-│   └── audit/              # metadata-only SQLite audit log + CLI
-├── eval/                   # harness, metrics, stub corpus, REPORT.md
-└── tests/
-    ├── audit/              # audit log, metrics, eval harness
-    └── leak/               # canaries + end-to-end no-leak checks
-```
+- Detection covers only the listed entity types and is evaluated on a synthetic
+  corpus, not real traffic.
+- Adversarial evasion (obfuscation, spacing, encodings, homoglyphs) was not
+  tested.
+- Text that was not detected still reaches the upstream provider.
+- `PERSON` needs the optional neural extra and is not enabled by default.
+- Static keys only, single process, one SQLite audit file, no tenancy or key
+  rotation, no encryption at rest.
+- Audit rows hold metadata only (counts, decision, latency), so requests cannot
+  be replayed from the audit log.
+- No compliance, certification or uptime claim is made.

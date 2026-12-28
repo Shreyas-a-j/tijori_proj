@@ -89,6 +89,25 @@ Environment: fresh virtualenv `/tmp/tijori-venv`, Python 3.14.4,
 - `tests/integration/test_acceptance.py`: new 10 acceptance tests against real modules and mock provider.
 - `tests/conftest.py`: local mock-provider fixture and helpers.
 
+## Phase 4 — local model and SDK smoke
+
+- `scripts/sdk_smoke.py` added (OpenAI SDK, base URL `http://localhost:8080/v1`, model `qwen2.5:3b`, synthetic PAN `ABCPE1234F`).
+- `openai` added to `dev` dependencies in `pyproject.toml`.
+- `TIJORI_UPSTREAM_TIMEOUT` added with default `180` s; empty `TIJORI_UPSTREAM_API_KEY` sends no `Authorization` header (tested).
+- Ollama `0.40.24` installed; `qwen2.5:3b` (1.9 GB) present and `ollama pull qwen2.5:3b` succeeded.
+- SDK smoke against mock provider: passed; mock received `<TJ_PAN_1_896613>` and reply restored the fake PAN.
+- SDK smoke against Ollama `qwen2.5:3b`: passed; reply `'PAN ABCPE1234F'`, audit row decision `masked`, latency about 7.6 s for the request (about 9 s total command).
+
+## Phase 5 — docs and packaging
+
+- `SETUP.md` added: Linux and PowerShell steps, key generation, Ollama install/pull, every env var, start commands, sample request, mock mode, Docker Compose, common errors.
+- `README.md` rewritten: what it does, flow, supported/unsupported, quick start link to SETUP.md, YAML policy example, tests, limitations. Removed stale "package missing" notes and stand-in numbers.
+- `.env.example` updated to all TIJORI_* variables and defaults.
+- `Dockerfile` and `docker-compose.yml` updated: copy `mock_provider`, use `policy.yaml` and `keys.yaml`, timeout 180, upstream real default without `/v1`.
+- `config/README.md`, `docs/DEMO.md`, `scripts/demo.sh` updated to YAML policy/keys and `/v1/chat/completions`; removed stale `config/policy.example.json` (JSON example had no `version` and did not load).
+- `eval/REPORT.md` and `eval/results.json` regenerated with the real rule detector on the 286-row synthetic corpus (all 210 gold spans matched; 0 detector errors).
+- `LIMITATIONS.md` updated to describe the real detector and the 286-row synthetic corpus.
+
 ### Test changes that were needed (reason recorded before change)
 
 - `Finding.value` tests: frozen `contracts.py` deliberately has no value field (Section 2 of ROLE.md), so those tests could not run; they now test the same behaviour using offsets only.

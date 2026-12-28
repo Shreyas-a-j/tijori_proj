@@ -1,12 +1,18 @@
 # config/
 
-Read-only mount for the proxy container. The compose file mounts this folder at
-`/config` and sets `TIJORI_POLICY_PATH=/config/policy.json`.
+This folder holds the default policy and, on a local machine, the client keys
+file.
 
-Put your policy file here as `policy.json`. It is not in git: it can hold
-per-entity rules for your deployment. `policy.json` is required when
-`TIJORI_HOST` is not localhost, which is always true inside the container.
+- `policy.yaml` is the default YAML policy (`version: 1`, `default_action`,
+  `entities`). Point `TIJORI_POLICY_PATH` at another file to change rules. In
+  Docker Compose this folder is mounted read-only at `/config` and
+  `TIJORI_POLICY_PATH=/config/policy.yaml`.
+- `keys.yaml` is the client keys file: a YAML list of `{id, sha256}` entries.
+  It is listed in `.gitignore` and must not be committed. Generate an entry with:
 
-Do not put API keys here. Client keys go in the keys file
-(`TIJORI_KEYS_FILE`, default `/data/keys.json` in the `tijori-data` volume),
-and upstream keys go in `.env`.
+  ```bash
+  python -m tijori_lite.auth genkey --id demo --out config/keys.yaml
+  ```
+
+Do not put upstream API keys in this folder. Use `TIJORI_UPSTREAM_API_KEY` or
+the local `.env` file (which is also gitignored).

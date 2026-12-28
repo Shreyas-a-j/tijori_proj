@@ -25,11 +25,9 @@ WORKDIR /app
 # Copy the source first; install afterwards so the layer order is clear.
 COPY pyproject.toml /app/pyproject.toml
 COPY tijori_lite /app/tijori_lite
+COPY mock_provider /app/mock_provider
 COPY eval /app/eval
 COPY scripts /app/scripts
-# P1: when the mock provider lands at the repo root, add
-#   COPY mock_provider.py /app/mock_provider.py
-# so `python -m mock_provider --port 9000` works from this image.
 
 RUN pip install --no-cache-dir . \
     && if [ "$INSTALL_NEURAL" = "1" ]; then \
@@ -45,8 +43,8 @@ USER tijori
 ENV TIJORI_HOST=0.0.0.0 \
     TIJORI_PORT=8080 \
     TIJORI_AUDIT_DB=/data/audit.db \
-    TIJORI_KEYS_FILE=/data/keys.json \
-    TIJORI_POLICY_PATH=/config/policy.json
+    TIJORI_KEYS_FILE=/data/keys.yaml \
+    TIJORI_POLICY_PATH=/config/policy.yaml
 
 EXPOSE 8080
 EXPOSE 9000

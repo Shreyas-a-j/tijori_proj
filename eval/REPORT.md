@@ -1,15 +1,15 @@
 # Eval report
 
-> **WARNING:** P2 detection package is not available (tijori_lite.detection could not be imported). Using FakeDetector. ALL DETECTION NUMBERS BELOW ARE FROM A STAND-IN AND SAY NOTHING ABOUT THE REAL DETECTOR.
+> Detector: real `tijori_lite.detection.build_detector`.
 
 ## Setup
 
-- Generated (UTC): 2026-12-23T16:46:36Z
-- Detector: `FakeDetector (stand-in, P2 detection package not merged)`
-- Corpus: `sample_stub.jsonl` (10 rows)
-- Python: 3.15.3
-- CPU: Intel(R) Core(TM) 3 100U (8 logical cores)
-- Platform: Windows-11-10.0.26300-SP0
+- Generated (UTC): 2026-12-28T06:13:38Z
+- Detector: `tijori_lite.detection.build_detector(neural=False)`
+- Corpus: `synthetic_samples.jsonl` (286 rows)
+- Python: 3.14.4
+- CPU: x86_64 (16 logical cores)
+- Platform: Linux-7.0.0-56-generic-x86_64-with-glibc2.43
 - Samples with a detector error: 0
 
 **Matching rule.** A prediction is a true positive when entity_type matches and the span IoU with the gold span is >= 0.5. Matching is one-to-one and greedy. Unmatched predictions are false positives; unmatched gold spans are false negatives.
@@ -20,35 +20,42 @@
 
 | scope | n gold | n pred | TP | FP | FN | P | P 95% CI | R | R 95% CI | F1 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ALL | 10 | 9 | 8 | 1 | 2 | 88.9% | 56.5% – 98.0% | 80.0% | 49.0% – 94.3% | 84.2% |
+| ALL | 210 | 210 | 210 | 0 | 0 | 100.0% | 98.2% – 100.0% | 100.0% | 98.2% – 100.0% | 100.0% |
 
 ## Per entity type
 
 | entity type | n gold | n pred | TP | FP | FN | P | P 95% CI | R | R 95% CI | F1 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| AADHAAR | 1 | 2 | 1 | 1 | 0 | 50.0% | 9.5% – 90.5% | 100.0% | 20.7% – 100.0% | 66.7% |
-| EMAIL | 2 | 2 | 2 | 0 | 0 | 100.0% | 34.2% – 100.0% | 100.0% | 34.2% – 100.0% | 100.0% |
-| IFSC | 1 | 1 | 1 | 0 | 0 | 100.0% | 20.7% – 100.0% | 100.0% | 20.7% – 100.0% | 100.0% |
-| IN_MOBILE | 2 | 1 | 1 | 0 | 1 | 100.0% | 20.7% – 100.0% | 50.0% | 9.5% – 90.5% | 66.7% |
-| JWT | 1 | 1 | 1 | 0 | 0 | 100.0% | 20.7% – 100.0% | 100.0% | 20.7% – 100.0% | 100.0% |
-| PAN | 1 | 1 | 1 | 0 | 0 | 100.0% | 20.7% – 100.0% | 100.0% | 20.7% – 100.0% | 100.0% |
-| PERSON | 1 | 0 | 0 | 0 | 1 | 0.0% | 0.0% – 100.0% | 0.0% | 0.0% – 79.3% | 0.0% |
-| UPI_ID | 1 | 1 | 1 | 0 | 0 | 100.0% | 20.7% – 100.0% | 100.0% | 20.7% – 100.0% | 100.0% |
+| AADHAAR | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| ANTHROPIC_KEY | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| AWS_ACCESS_KEY | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| AWS_SECRET_KEY | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| EMAIL | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| GITHUB_TOKEN | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| GSTIN | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| IFSC | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| IN_MOBILE | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| JWT | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| OPENAI_KEY | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| PAN | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| PEM_PRIVATE_KEY | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
+| UPI_ID | 15 | 15 | 15 | 0 | 0 | 100.0% | 79.6% – 100.0% | 100.0% | 79.6% – 100.0% | 100.0% |
 
 ## Slices by tag
 
 | tag | n gold | n pred | TP | FP | FN | P | P 95% CI | R | R 95% CI | F1 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| code | 3 | 3 | 3 | 0 | 0 | 100.0% | 43.9% – 100.0% | 100.0% | 43.9% – 100.0% | 100.0% |
-| hinglish | 4 | 3 | 3 | 0 | 1 | 100.0% | 43.9% – 100.0% | 75.0% | 30.1% – 95.4% | 85.7% |
-| json | 3 | 2 | 2 | 0 | 1 | 100.0% | 34.2% – 100.0% | 66.7% | 20.8% – 93.9% | 80.0% |
-| near_miss | 1 | 1 | 0 | 1 | 1 | 0.0% | 0.0% – 79.3% | 0.0% | 0.0% – 79.3% | 0.0% |
+| code | 44 | 44 | 44 | 0 | 0 | 100.0% | 92.0% – 100.0% | 100.0% | 92.0% – 100.0% | 100.0% |
+| hinglish | 57 | 57 | 57 | 0 | 0 | 100.0% | 93.7% – 100.0% | 100.0% | 93.7% – 100.0% | 100.0% |
+| json | 52 | 52 | 52 | 0 | 0 | 100.0% | 93.1% – 100.0% | 100.0% | 93.1% – 100.0% | 100.0% |
+| near_miss | 0 | 0 | 0 | 0 | 0 | 0.0% | 0.0% – 100.0% | 0.0% | 0.0% – 100.0% | 0.0% |
+| plain | 57 | 57 | 57 | 0 | 0 | 100.0% | 93.7% – 100.0% | 100.0% | 93.7% – 100.0% | 100.0% |
 
 ## Latency per call (ms)
 
 | path | calls | median | p95 | max |
 |---|---|---|---|---|
-| deterministic | 10 | 0.08 | 0.13 | 0.13 |
+| deterministic | 286 | 0.04 | 0.08 | 0.21 |
 
 Percentiles use nearest-rank. Latency is wall-clock around one `detect()` call on this machine, so it is not comparable across hosts.
 

@@ -6,7 +6,7 @@
 # The proxy listens on 0.0.0.0 inside the container, so a keys file is
 # mandatory. Generate it once (it is written into the data volume):
 #
-#   docker compose run --rm tijori python -m tijori_lite.auth genkey --id demo
+#   docker compose run --rm --no-deps tijori python -m tijori_lite.auth genkey --id demo --out /data/keys.yaml
 name: tijori-lite
 
 services:
@@ -54,8 +54,8 @@ services:
       TIJORI_HOST: 0.0.0.0
       TIJORI_PORT: "8080"
       TIJORI_UPSTREAM_URL: http://mock-provider:9000
-      TIJORI_KEYS_FILE: /data/keys.json
-      TIJORI_POLICY_PATH: /config/policy.json
+      TIJORI_KEYS_FILE: /data/keys.yaml
+      TIJORI_POLICY_PATH: /config/policy.yaml
       TIJORI_AUDIT_DB: /data/audit.db
       # Only needed for an authenticated upstream. Empty is fine for the mock.
       TIJORI_UPSTREAM_API_KEY: ${TIJORI_UPSTREAM_API_KEY:-}
@@ -78,9 +78,10 @@ services:
     environment:
       TIJORI_HOST: 0.0.0.0
       TIJORI_PORT: "8080"
-      TIJORI_UPSTREAM_URL: ${TIJORI_REAL_UPSTREAM_URL:-https://api.openai.com/v1}
-      TIJORI_KEYS_FILE: /data/keys.json
-      TIJORI_POLICY_PATH: /config/policy.json
+      TIJORI_UPSTREAM_URL: ${TIJORI_REAL_UPSTREAM_URL:-https://api.openai.com}
+      TIJORI_UPSTREAM_TIMEOUT: "180"
+      TIJORI_KEYS_FILE: /data/keys.yaml
+      TIJORI_POLICY_PATH: /config/policy.yaml
       TIJORI_AUDIT_DB: /data/audit.db
       # Never commit .env. Only .env.example with a placeholder is in git.
       TIJORI_UPSTREAM_API_KEY: ${TIJORI_UPSTREAM_API_KEY:-}

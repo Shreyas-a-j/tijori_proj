@@ -20,21 +20,22 @@ the listed identifiers in the tested scenarios", not more.
 - **Covered entities only.** Detection covers the entity types listed in
   `README.md` and nothing else. An identifier outside that list passes through
   unchanged.
-- **Synthetic corpus only.** All quality numbers come from a hand-written corpus
-  of **10 samples** and **10 gold spans**, tagged `code`, `hinglish`, `json` and
-  `near_miss`. That is far too small to describe real traffic. The 95% intervals
-  in the report are wide for the same reason: for AADHAAR, precision is 50.0%
-  with an interval of 9.5% – 90.5%.
-- **The published numbers came from a stand-in detector.** The detection package
-  was not merged when `eval/REPORT.md` was generated. The report says so at the
-  top. Those numbers do not describe any shipped detector.
+- **Synthetic corpus only.** All quality numbers come from a generated
+  hand-written corpus of **286 rows** and **210 gold spans**, tagged `code`,
+  `hinglish`, `json`, `near_miss` and `plain`. That is far too small and too
+  regular to describe real traffic, and the rule detector scores perfectly on
+  the synthetic fixtures it was built against. Read the 95% intervals in
+  `eval/REPORT.md` before comparing anything.
+- **The published numbers come from the rule detector on that synthetic
+  corpus.** The optional neural `PERSON` path is not included and was not
+  measured. The report says which detector ran at the top.
 - **Adversarial evasion was not evaluated.** No one tested obfuscation, spacing
   or splitting tricks, encodings, homoglyphs, invisible characters or
   translation. A value written in a way the patterns do not expect can pass
   through.
-- **Near misses and false positives are real.** On the 10-sample corpus there was
-  1 false positive and 2 false negatives. A delivery code that looks like an
-  Aadhaar can be masked; a phone number split across lines can be missed.
+- **Near misses and false positives can happen.** A delivery code that looks
+  like an Aadhaar can be masked; a phone number split across lines can be
+  missed.
 - **Languages were not studied.** Only the languages in the corpus were tried.
 - **Names need the optional neural path.** `PERSON` is not found by the default
   build. With the neural extras it can be found, but that path was not measured:
