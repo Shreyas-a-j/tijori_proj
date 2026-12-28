@@ -57,15 +57,21 @@ the listed identifiers in the tested scenarios", not more.
   Do not serve two customers from one instance. Browser workspaces are separate
   local records keyed by client key in one browser profile; they are not a
   server-side tenancy boundary.
-- **Browser workspace data is local and unencrypted.** Conversations, uploaded
-  document text, outputs, provider settings and the masked export tray are
-  stored in this browser's IndexedDB. Raw client keys stay in tab session
-  storage; online provider API keys are session-only and are not persisted in
-  the workspace record. Anyone with access to the browser profile can read the
-  workspace data, so use a separate browser profile and device controls.
-- **The vault is per request, in memory.** Placeholders are mapped back to values
-  for the reply of the same request only. Nothing is stored for a later request,
-  so a follow-up call cannot re-use an earlier placeholder.
+- **Browser workspace data is local and unencrypted.** In the web app,
+  conversations, uploaded document text, outputs, provider settings and the
+  masked export tray are stored in this browser's IndexedDB. The extension
+  stores per-workspace provider settings and the masked-only session tray in
+  `chrome.storage.local`. Raw client keys stay in session storage; online
+  provider API keys are session-only and are not persisted in the workspace
+  record. Anyone with access to the browser profile can read the workspace
+  data, so use a separate browser profile and device controls.
+- **Vaults are short-lived and in memory.** Chat and document requests map
+  placeholders back to values only for that response. The separate `/ui/mask`
+  helper keeps a transient, client-key-bound session in process memory (with a
+  TTL and session cap) so `/ui/restore` can restore placeholders for the same
+  key; nothing is written to disk or the audit log, and the mapping is lost on
+  expiry, eviction or gateway restart. A follow-up chat request cannot re-use an
+  earlier placeholder.
 - **The audit log is metadata only, by design.** It keeps timestamp, key id,
   entity counts, decision and latency. Because it keeps no request text, you
   cannot replay a request or prove after the fact what a specific request

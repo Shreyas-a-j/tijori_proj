@@ -82,7 +82,8 @@ See [SETUP.md](SETUP.md) for Linux and Windows PowerShell steps, all environment
 variables, Ollama setup, mock-provider mode, the sample request and common
 errors. See [docs/USAGE.md](docs/USAGE.md) for the day-to-day usage guide
 (requests, browser chat page, policy changes, audit log, evaluation and
-troubleshooting).
+troubleshooting), and [docs/EXTENSION.md](docs/EXTENSION.md) for the browser
+extension (workspaces, masked session tray and `.docx` export).
 
 Minimal Linux path:
 

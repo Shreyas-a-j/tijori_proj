@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Tijori Lite — Private Model Gateway",
   "short_name": "Tijori Lite",
-  "version": "0.1.0",
-  "description": "Side-panel client for your local Tijori Lite gateway: masked chat, documents, keys and provider switching.",
+  "version": "0.2.0",
+  "description": "Side-panel client for your local Tijori Lite gateway: workspaces, masked chat, documents, keys, provider switching and a masked-only session tray.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "sidePanel", "clipboardWrite"],
   "host_permissions": [

@@ -1,0 +1,240 @@
+"""Tests for /ui/mask and /ui/restore: local masking plus key-bound restore."""
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+
+import httpx
+from fastapi.testclient import TestClient
+
+from tests.api.test_ui_features import PAN, _config
+from tijori_lite.app import create_app
+from tijori_lite.masking.vault import Vault
+from tijori_lite.ui_service import MaskSessionStore
+
+RAW_KEY = "key-ui-test-raw-123"
+AUTH = {"Authorization": f"Bearer {RAW_KEY}"}
+PEM_BLOCK = "-----BEGIN RSA PRIVATE KEY-----\nMIIBOgIBAAJBAK\n-----END RSA PRIVATE KEY-----"
+
+
+def _mock_received(url: str) -> list[str]:
+    response = httpx.get(url + "/_received", timeout=5.0)
+    response.raise_for_status()
+    return list(response.json()["bodies"])
+
+
+def test_mask_masks_without_model_call_and_restore_is_key_bound(
+    tmp_path: Path, clean_mock: str, caplog
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    caplog.set_level(logging.DEBUG)
+    with TestClient(app) as client:
+        created = client.post("/ui/keys", json={"id": "second"}, headers=AUTH)
+        assert created.status_code == 201
+        second_key = created.json()["key"]
+        keys_text = (tmp_path / "keys.yaml").read_text(encoding="utf-8")
+        assert second_key not in keys_text
+        second_auth = {"Authorization": f"Bearer {second_key}"}
+        response = client.post(
+            "/ui/mask",
+            json={
+                "messages": [
+                    {"role": "user", "content": f"Mera PAN {PAN} aur {PAN} hai."},
+                    {"role": "assistant", "content": "Noted, no identifier here."},
+                ]
+            },
+            headers=AUTH,
+        )
+        assert response.status_code == 200
+        body = response.json()
+        session_id = body["session_id"]
+        assert isinstance(session_id, str) and session_id
+        assert body["decision"] == "masked"
+        assert body["entity_counts"] == {"PAN": 2}
+        assert body["expires_in_seconds"] > 0
+        assert len(body["messages"]) == 2
+        masked_prompt = body["messages"][0]["content"]
+        assert PAN not in masked_prompt
+        assert "<TJ_PAN_" in masked_prompt
+        assert body["messages"][0]["role"] == "user"
+        assert body["messages"][1]["content"] == "Noted, no identifier here."
+        assert body["findings"]
+        assert body["findings"][0]["entity_type"] == "PAN"
+        assert "entity_type" in body["findings"][0]
+        assert PAN not in json.dumps(body)
+        # No model/provider call happened.
+        assert _mock_received(clean_mock) == []
+
+        # Same key restores placeholders; an unknown placeholder is untouched.
+        placeholder = masked_prompt.split()[2]
+        restore = client.post(
+            "/ui/restore",
+            json={"session_id": session_id, "text": f"Echo: {placeholder} / <TJ_PAN_9_ffffff>"},
+            headers=AUTH,
+        )
+        assert restore.status_code == 200
+        assert restore.json()["session_id"] == session_id
+        assert restore.json()["text"] == f"Echo: {PAN} / <TJ_PAN_9_ffffff>"
+
+        # A different key cannot use the session.
+        wrong = client.post(
+            "/ui/restore",
+            json={"session_id": session_id, "text": placeholder},
+            headers=second_auth,
+        )
+        assert wrong.status_code == 404
+        assert PAN not in wrong.text
+
+        # Unknown session is rejected.
+        unknown = client.post(
+            "/ui/restore",
+            json={"session_id": "not-a-session", "text": placeholder},
+            headers=AUTH,
+        )
+        assert unknown.status_code == 404
+
+        rows = app.state.pipeline._audit.fetch_recent()
+    assert len(rows) == 1
+    assert rows[0]["decision"] == "masked"
+    assert rows[0]["key_id"] == "demo"
+    assert rows[0]["entity_counts"] == {"PAN": 2}
+    assert PAN not in json.dumps(rows)
+    assert PAN not in caplog.text
+    assert "<TJ_PAN_" not in caplog.text
+
+
+def test_mask_blocked_returns_422_without_session_and_audits_metadata(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        response = client.post(
+            "/ui/mask",
+            json={"messages": [{"role": "user", "content": PEM_BLOCK}]},
+            headers=AUTH,
+        )
+        rows = app.state.pipeline._audit.fetch_recent()
+    assert response.status_code == 422
+    body = response.json()
+    assert body["entity_types"] == ["PEM_PRIVATE_KEY"]
+    assert body["decision"] == "blocked"
+    assert "session_id" not in body
+    assert "BEGIN RSA PRIVATE KEY" not in response.text
+    assert len(rows) == 1
+    assert rows[0]["decision"] == "blocked"
+    assert rows[0]["entity_counts"] == {"PEM_PRIVATE_KEY": 1}
+    assert "BEGIN RSA PRIVATE KEY" not in json.dumps(rows)
+
+
+def test_mask_rejects_auth_invalid_and_oversize_without_forwarding(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock, max_body_bytes=1500))
+    with TestClient(app) as client:
+        assert (
+            client.post(
+                "/ui/mask", json={"messages": [{"role": "user", "content": "hi"}]}
+            ).status_code
+            == 401
+        )
+        bad = client.post(
+            "/ui/mask",
+            json={"messages": [{"role": "tool", "content": "hi"}]},
+            headers=AUTH,
+        )
+        assert bad.status_code == 400
+        not_object = client.post("/ui/mask", json=["hi"], headers=AUTH)
+        assert not_object.status_code == 400
+        oversize = client.post(
+            "/ui/mask",
+            json={"messages": [{"role": "user", "content": "x" * 2000}]},
+            headers=AUTH,
+        )
+        assert oversize.status_code == 413
+        restore_unauth = client.post(
+            "/ui/restore", json={"session_id": "x", "text": "hello"}
+        )
+        assert restore_unauth.status_code == 401
+        restore_bad = client.post(
+            "/ui/restore", json={"session_id": "", "text": 5}, headers=AUTH
+        )
+        assert restore_bad.status_code == 400
+        rows = app.state.pipeline._audit.fetch_recent()
+    decisions = sorted(row["decision"] for row in rows)
+    assert decisions == [
+        "rejected_auth",
+        "rejected_invalid",
+        "rejected_invalid",
+        "rejected_oversize",
+    ]
+    assert _mock_received(clean_mock) == []
+
+
+def test_mask_expired_session_is_rejected(tmp_path: Path, clean_mock: str) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        now = [100.0]
+        app.state.ui._mask_sessions = MaskSessionStore(
+            ttl_seconds=30.0, clock=lambda: now[0]
+        )
+        masked = client.post(
+            "/ui/mask",
+            json={
+                "messages": [
+                    {"role": "user", "content": f"PAN {PAN} stays local until restore."}
+                ]
+            },
+            headers=AUTH,
+        )
+        assert masked.status_code == 200
+        session_id = masked.json()["session_id"]
+        masked_text = masked.json()["messages"][0]["content"]
+        assert PAN not in masked_text
+        now[0] += 31.0
+        expired = client.post(
+            "/ui/restore",
+            json={"session_id": session_id, "text": masked_text},
+            headers=AUTH,
+        )
+        assert expired.status_code == 410
+        assert PAN not in expired.text
+
+
+def test_mask_allowed_creates_restorable_session_without_counts(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        response = client.post(
+            "/ui/mask",
+            json={"messages": [{"role": "user", "content": "Hello plain text."}]},
+            headers=AUTH,
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["decision"] == "allowed"
+        assert body["entity_counts"] == {}
+        assert body["messages"][0]["content"] == "Hello plain text."
+        restore = client.post(
+            "/ui/restore",
+            json={"session_id": body["session_id"], "text": "Hello plain text."},
+            headers=AUTH,
+        )
+        assert restore.status_code == 200
+        assert restore.json()["text"] == "Hello plain text."
+
+
+def test_mask_session_store_caps_old_sessions() -> None:
+    store = MaskSessionStore(ttl_seconds=60.0, max_sessions=2, clock=lambda: 0.0)
+    first = store.create("demo", Vault())
+    store.create("demo", Vault())
+    store.create("demo", Vault())
+    # First session was evicted; only the two newest remain.
+    try:
+        store.restore(first, "text", "demo")
+    except Exception as exc:
+        assert getattr(exc, "code", "") == "session_not_found"
+    else:  # pragma: no cover
+        raise AssertionError("evicted session should be missing")

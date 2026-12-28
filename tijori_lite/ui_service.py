@@ -10,7 +10,11 @@ from __future__ import annotations
 import base64
 import binascii
 import logging
+import secrets
+import threading
 import time
+from collections import OrderedDict
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from typing import Any
@@ -32,12 +36,176 @@ logger = logging.getLogger("tijori_lite.ui")
 class UiError(Exception):
     """UI request failure with a safe, static message."""
 
-    def __init__(self, status_code: int, message: str, error_type: str, code: str):
+    def __init__(
+        self,
+        status_code: int,
+        message: str,
+        error_type: str,
+        code: str,
+        *,
+        extra: dict[str, Any] | None = None,
+    ):
         super().__init__(message)
         self.status_code = status_code
         self.message = message
         self.error_type = error_type
         self.code = code
+        self.extra = extra or {}
+
+
+@dataclass(frozen=True)
+class _MaskSession:
+    key_id: str | None
+    vault: Vault
+    expires_at: float
+
+
+class MaskSessionStore:
+    """Short-lived, key-bound in-memory vaults for /ui/mask + /ui/restore.
+
+    Only an opaque session id is returned to the caller. The mapping from
+    placeholders to original values stays in process memory and is dropped on
+    expiry or eviction. Nothing here is logged, audited or written to disk.
+    """
+
+    def __init__(
+        self,
+        *,
+        ttl_seconds: float = 600.0,
+        max_sessions: int = 256,
+        clock: Any = time.monotonic,
+    ) -> None:
+        self.ttl_seconds = float(ttl_seconds)
+        self._max_sessions = max(1, int(max_sessions))
+        self._clock = clock
+        self._sessions: OrderedDict[str, _MaskSession] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def _prune(self, now: float) -> None:
+        expired = [
+            sid
+            for sid, item in self._sessions.items()
+            if now >= item.expires_at
+        ]
+        for sid in expired:
+            self._sessions.pop(sid, None)
+
+    def create(self, key_id: str | None, vault: Vault) -> str:
+        now = float(self._clock())
+        with self._lock:
+            self._prune(now)
+            while len(self._sessions) >= self._max_sessions:
+                self._sessions.popitem(last=False)
+            session_id = secrets.token_urlsafe(24)
+            while session_id in self._sessions:
+                session_id = secrets.token_urlsafe(24)
+            self._sessions[session_id] = _MaskSession(
+                key_id=key_id,
+                vault=vault,
+                expires_at=now + self.ttl_seconds,
+            )
+            return session_id
+
+    def restore(self, session_id: str, text: str, key_id: str | None) -> str:
+        now = float(self._clock())
+        with self._lock:
+            item = self._sessions.get(session_id)
+            if item is None:
+                raise UiError(
+                    404,
+                    "mask session not found",
+                    "invalid_request_error",
+                    "session_not_found",
+                )
+            if now >= item.expires_at:
+                self._sessions.pop(session_id, None)
+                raise UiError(
+                    410,
+                    "mask session expired",
+                    "invalid_request_error",
+                    "session_expired",
+                )
+            if item.key_id != key_id:
+                # Same response as an unknown session: do not reveal existence.
+                raise UiError(
+                    404,
+                    "mask session not found",
+                    "invalid_request_error",
+                    "session_not_found",
+                )
+            return item.vault.restore(text)
+
+
+_MASK_ROLES = frozenset({"system", "user", "assistant"})
+
+
+def _mask_content_text(content: object) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for part in content:
+            if not isinstance(part, dict) or part.get("type") != "text":
+                raise UiError(
+                    400,
+                    "only text message content is supported",
+                    "invalid_request_error",
+                    "invalid_mask_request",
+                )
+            text = part.get("text")
+            if not isinstance(text, str):
+                raise UiError(
+                    400,
+                    "text content parts must hold a text string",
+                    "invalid_request_error",
+                    "invalid_mask_request",
+                )
+            parts.append(text)
+        return "\n".join(parts)
+    raise UiError(
+        400,
+        "message content must be a string or text parts",
+        "invalid_request_error",
+        "invalid_mask_request",
+    )
+
+
+def _normalize_mask_messages(raw_messages: object) -> list[dict[str, str]]:
+    if not isinstance(raw_messages, list) or not raw_messages:
+        raise UiError(
+            400,
+            "messages must be a non-empty list",
+            "invalid_request_error",
+            "invalid_mask_request",
+        )
+    messages: list[dict[str, str]] = []
+    for item in raw_messages:
+        if not isinstance(item, dict):
+            raise UiError(
+                400,
+                "each message must be an object",
+                "invalid_request_error",
+                "invalid_mask_request",
+            )
+        role = item.get("role")
+        if role not in _MASK_ROLES:
+            raise UiError(
+                400,
+                "message role is not supported",
+                "invalid_request_error",
+                "invalid_mask_request",
+            )
+        if "content" not in item:
+            raise UiError(
+                400,
+                "message content is required",
+                "invalid_request_error",
+                "invalid_mask_request",
+            )
+        messages.append(
+            {"role": role, "content": _mask_content_text(item.get("content"))}
+        )
+    return messages
 
 
 def _now_iso() -> str:
@@ -66,6 +234,7 @@ class UiService:
         self._audit = audit
         self._config = config
         self._clock = clock
+        self._mask_sessions = MaskSessionStore(clock=clock)
 
     def _record(
         self,
@@ -87,6 +256,116 @@ class UiService:
         except Exception:
             logger.warning("audit write failed")
         return record
+
+    def mask_messages(
+        self,
+        raw_messages: object,
+        key_id: str | None,
+        started: float,
+    ) -> dict[str, Any]:
+        """Mask chat messages without calling a model or forwarding anything.
+
+        Returns masked messages, a session id for same-key restoration, and
+        metadata only (entity types, counts, offsets/actions, latency).
+        """
+        try:
+            messages = _normalize_mask_messages(raw_messages)
+        except UiError:
+            self._record(Decision.REJECTED_INVALID, {}, key_id, started)
+            raise
+
+        vault = Vault()
+        totals: dict[str, int] = {}
+        masked_count = 0
+        masked_messages: list[dict[str, str]] = []
+        finding_trace: list[dict[str, Any]] = []
+
+        for index, message in enumerate(messages):
+            text = message["content"]
+            try:
+                findings = self._detector.detect(text)
+            except Exception:
+                self._record(Decision.REJECTED_DETECTOR_ERROR, totals, key_id, started)
+                raise UiError(
+                    500, "detection failed", "server_error", "detector_error"
+                ) from None
+            try:
+                message_findings: list[dict[str, Any]] = []
+                for finding in findings:
+                    action = self._policy.action_for(finding.entity_type)
+                    action_value = action.value if hasattr(action, "value") else str(action)
+                    message_findings.append(
+                        {
+                            "message_index": index,
+                            "role": message["role"],
+                            "entity_type": finding.entity_type,
+                            "start": finding.start,
+                            "end": finding.end,
+                            "action": action_value,
+                        }
+                    )
+                result = apply_policy(text, findings, self._policy, vault)
+            except Exception:
+                self._record(Decision.REJECTED_DETECTOR_ERROR, totals, key_id, started)
+                raise UiError(
+                    500,
+                    "policy processing failed",
+                    "server_error",
+                    "policy_error",
+                ) from None
+
+            finding_trace.extend(message_findings)
+            for entity_type, count in result.counts.items():
+                totals[entity_type] = totals.get(entity_type, 0) + count
+            masked_count += result.masked_count
+            if result.blocked:
+                self._record(Decision.BLOCKED, totals, key_id, started)
+                raise UiError(
+                    422,
+                    "request blocked by policy",
+                    "policy_error",
+                    "blocked",
+                    extra={
+                        "entity_types": list(result.blocked_types),
+                        "entity_counts": totals,
+                        "decision": Decision.BLOCKED.value,
+                        "findings": finding_trace,
+                    },
+                )
+            masked_messages.append({"role": message["role"], "content": result.text})
+
+        decision = Decision.MASKED if masked_count > 0 else Decision.ALLOWED
+        record = self._record(decision, totals, key_id, started)
+        session_id = self._mask_sessions.create(key_id, vault)
+        return {
+            "session_id": session_id,
+            "messages": masked_messages,
+            "decision": decision.value,
+            "entity_counts": totals,
+            "findings": finding_trace,
+            "expires_in_seconds": int(self._mask_sessions.ttl_seconds),
+            "latency_ms": record.latency_ms,
+        }
+
+    def restore_text(
+        self,
+        session_id: object,
+        text: object,
+        key_id: str | None,
+    ) -> dict[str, Any]:
+        if (
+            not isinstance(session_id, str)
+            or not session_id.strip()
+            or not isinstance(text, str)
+        ):
+            raise UiError(
+                400,
+                "session_id and text are required",
+                "invalid_request_error",
+                "invalid_restore_request",
+            )
+        restored = self._mask_sessions.restore(session_id, text, key_id)
+        return {"session_id": session_id, "text": restored}
 
     def process_document(
         self,

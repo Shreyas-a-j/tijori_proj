@@ -27,6 +27,7 @@
   <div class="gw-line">
     <span class="gw-dot"></span>
     <span class="mono" id="gw-url-label">http://127.0.0.1:8080</span>
+    <span class="mono gw-workspace hidden" id="gw-workspace-label"></span>
     <span class="gw-provider" id="gw-provider-label">Local · qwen2.5:3b</span>
   </div>
 
@@ -136,6 +137,27 @@
 
       <div class="section-head" style="margin-top: 18px">
         <div>
+          <h2>Workspace</h2>
+          <p class="hint">A workspace is tied to one gateway client key. Each workspace keeps its own masked session tray and provider settings in this browser.</p>
+        </div>
+      </div>
+      <div class="card workspace-card">
+        <div class="workspace-line">
+          <div style="min-width: 0">
+            <div class="key-id" id="workspace-name">No workspace</div>
+            <div class="key-sub" id="workspace-sub">Enter a key or generate a workspace.</div>
+          </div>
+          <span class="badge neutral" id="workspace-badge">locked</span>
+        </div>
+        <div class="row-wrap">
+          <button class="btn btn-sm" type="button" id="workspace-new-btn">Generate new workspace</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="workspace-signout-btn">Sign out</button>
+        </div>
+        <span class="field-hint">A new workspace starts blank and has its own masked session tray and provider settings. Raw client keys stay in this browser session only.</span>
+      </div>
+
+      <div class="section-head" style="margin-top: 18px">
+        <div>
           <h2>Model provider</h2>
           <p class="hint">Switch between a local Ollama model and an online OpenAI-compatible provider per request.</p>
         </div>
@@ -203,18 +225,52 @@
   </main>
 </div>
 
-<div class="lock hidden" id="lock" role="dialog" aria-modal="true" aria-labelledby="lock-title">
-  <div class="lock-card">
-    <img class="brand-mark" src="icons/icon-48.png" width="42" height="42" alt="">
-    <h2 id="lock-title">Unlock this gateway</h2>
-    <p id="lock-message">This gateway is protected by a client key. Enter one of your keys to continue.</p>
-    <div class="field">
-      <label for="lock-key">Client key</label>
-      <input id="lock-key" type="password" autocomplete="off" spellcheck="false" placeholder="key-...">
+<button class="tray-handle hidden" id="tray-handle" type="button" aria-controls="tray" aria-expanded="false" title="Open masked session tray">
+  <span class="tray-handle-text">Session tray</span>
+  <span class="tray-handle-count" id="tray-handle-count">0</span>
+</button>
+<div class="tray-scrim hidden" id="tray-scrim"></div>
+<aside class="tray" id="tray" aria-label="Masked session tray" aria-hidden="true">
+  <div class="tray-head">
+    <div>
+      <h2>Session tray</h2>
+      <p class="hint">Masked exchanges only. Raw prompts and restored replies are never stored here.</p>
     </div>
-    <div class="lock-error" id="lock-error" role="alert"></div>
-    <button class="btn btn-primary" type="button" id="lock-submit">Unlock</button>
-    <p class="helper-note" id="lock-hint">Generate a key in the web UI or Keys tab. The raw key is shown once.</p>
+    <button class="icon-btn tray-close" id="tray-close" type="button" aria-label="Close session tray">×</button>
+  </div>
+  <div class="tray-tools">
+    <button class="mini-btn" type="button" id="tray-select-all">Select all</button>
+    <button class="mini-btn" type="button" id="tray-select-none">Select none</button>
+    <span class="tray-tools-count" id="tray-count">0</span>
+  </div>
+  <div class="tray-list" id="tray-list"></div>
+  <div class="tray-foot">
+    <button class="btn btn-primary btn-sm" type="button" id="tray-export" disabled>Export selected (.docx)</button>
+    <span class="field-hint">Exports timestamps, decisions, entity types/counts, masked prompts and masked upstream replies only. Nothing exports automatically.</span>
+  </div>
+</aside>
+
+<div class="gate hidden" id="workspace-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-card">
+    <img class="brand-mark" src="icons/icon-48.png" width="42" height="42" alt="">
+    <span class="gate-kicker">Tijori Gateway</span>
+    <h2 id="gate-title">Open your workspace</h2>
+    <p id="gate-message">A workspace is tied to one gateway client key. Generate a new workspace to start blank, or enter a key you already saved to reopen its masked session tray and provider settings.</p>
+    <form class="gate-form" id="gate-enter-form">
+      <div class="field">
+        <label for="gate-key">Existing client key</label>
+        <div class="reveal-row">
+          <input id="gate-key" type="password" autocomplete="off" spellcheck="false" placeholder="key-...">
+          <button class="mini-btn" type="button" id="gate-key-toggle">Show</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" type="submit" id="gate-enter">Enter workspace</button>
+    </form>
+    <div class="gate-divider"><span>or</span></div>
+    <button class="btn btn-primary gate-new" type="button" id="gate-generate">Generate new workspace</button>
+    <div class="gate-error" id="gate-error" role="alert"></div>
+    <button class="link-btn gate-settings" type="button" id="gate-settings">Gateway settings</button>
+    <p class="helper-note">Raw keys are shown once and kept in this browser session only. On localhost you can generate a workspace without an existing key; on a network bind, enter an existing key first.</p>
   </div>
 </div>
 

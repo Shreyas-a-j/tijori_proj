@@ -1,7 +1,7 @@
 """Build a publishable Chromium extension zip from the ``extension/`` folder.
 
 Usage:
-    python scripts/build_extension.py [--out dist/tijori-lite-extension-0.1.0.zip]
+    python scripts/build_extension.py [--out dist/tijori-lite-extension-0.2.0.zip]
 
 The zip contains the extension files at the archive root (manifest.json,
 background.js, sidepanel.html/css/js, icons and fonts), ready for Chrome Web

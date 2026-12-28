@@ -656,6 +656,83 @@ def create_app(config: Config | None = None) -> FastAPI:
         body["context"] = context_info
         return JSONResponse(status_code=status, content=body)
 
+    @app.post("/ui/mask")
+    async def ui_mask(request: Request):
+        """Mask messages locally without calling or forwarding to a model."""
+        started = time.perf_counter()
+        cfg: Config = app.state.config
+        key_id, auth_error = await _authenticate(request, started)
+        if auth_error is not None:
+            return auth_error
+        parsed, body_error = await _read_json(
+            request, started, key_id, cfg.max_body_bytes
+        )
+        if body_error is not None:
+            return body_error
+        if not isinstance(parsed, dict):
+            app.state.pipeline.record_rejection(
+                Decision.REJECTED_INVALID, key_id, started
+            )
+            return error_response(
+                400,
+                "request body must be a JSON object",
+                "invalid_request_error",
+                "invalid_mask_request",
+            )
+        try:
+            result = await run_in_threadpool(
+                app.state.ui.mask_messages,
+                parsed.get("messages"),
+                key_id,
+                started,
+            )
+        except UiError as exc:
+            return error_response(
+                exc.status_code,
+                exc.message,
+                exc.error_type,
+                exc.code,
+                exc.extra or None,
+            )
+        return JSONResponse(status_code=200, content=result)
+
+    @app.post("/ui/restore")
+    async def ui_restore(request: Request):
+        """Restore placeholders from a same-key mask session. Never audited."""
+        started = time.perf_counter()
+        cfg: Config = app.state.config
+        key_id, auth_error = await _authenticate(request, started, record=False)
+        if auth_error is not None:
+            return auth_error
+        parsed, body_error = await _read_json(
+            request, started, key_id, cfg.max_body_bytes, record=False
+        )
+        if body_error is not None:
+            return body_error
+        if not isinstance(parsed, dict):
+            return error_response(
+                400,
+                "request body must be a JSON object",
+                "invalid_request_error",
+                "invalid_restore_request",
+            )
+        try:
+            result = await run_in_threadpool(
+                app.state.ui.restore_text,
+                parsed.get("session_id"),
+                parsed.get("text"),
+                key_id,
+            )
+        except UiError as exc:
+            return error_response(
+                exc.status_code,
+                exc.message,
+                exc.error_type,
+                exc.code,
+                exc.extra or None,
+            )
+        return JSONResponse(status_code=200, content=result)
+
     @app.post("/ui/export")
     async def ui_export(request: Request):
         started = time.perf_counter()

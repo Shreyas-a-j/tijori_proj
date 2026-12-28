@@ -191,8 +191,14 @@ The browser app uses the same auth, policy, masking and audit rules as the API.
 The legacy OpenAI-compatible endpoint `POST /v1/chat/completions` is unchanged
 and remains non-streaming. Authenticated browser helper endpoints under `/ui/`
 include `/ui/chat`, `/ui/documents/process`, `/ui/export`, `/ui/models`,
-`/ui/keys`, and workspace creation at `POST /ui/workspaces` (localhost
-self-service; network bind requires an authenticated key).
+`/ui/keys`, workspace creation at `POST /ui/workspaces` (localhost
+self-service; network bind requires an authenticated key), and local masking
+helpers at `POST /ui/mask` and `POST /ui/restore`. `/ui/mask` masks supplied
+messages without calling a model, returns an opaque session id plus metadata
+only, and returns `422` with entity types when policy blocks a value.
+`/ui/restore` restores placeholders only for the same client key while that
+short-lived in-memory session is alive; unknown, expired or other-key sessions
+are rejected. Raw matched values are never logged, audited or written to disk.
 
 ### Supported request shape
 

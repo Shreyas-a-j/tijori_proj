@@ -77,6 +77,11 @@
     } catch (error) {}
   }
 
+  const DEFAULT_GATE_MESSAGE =
+    "A workspace is tied to one gateway client key. Generate a new workspace to start blank, or enter a key you already saved to reopen its masked session tray and provider settings.";
+  const ONLINE_KEY_PREFIX = "onlineKey::";
+  const MAX_TRAY_ENTRIES = 200;
+
   const state = {
     view: "chat",
     gatewayUrl: DEFAULT_GATEWAY,
@@ -84,6 +89,8 @@
     authEnabled: false,
     contextChars: 12000,
     clientKey: "",
+    workspaceId: "",
+    workspaceRecords: {},
     currentKeyId: null,
     keys: [],
     keysFile: "",
@@ -91,6 +98,8 @@
     messages: [],
     docs: [],
     proofs: [],
+    tray: [],
+    trayOpen: false,
     nextId: 1,
     busy: false
   };
@@ -187,65 +196,315 @@
     updateChrome();
   }
 
-  /* ---------- Storage ---------- */
+  /* ---------- Storage and workspaces ---------- */
+
+  function onlineKeyStorageKey(workspaceId) {
+    return ONLINE_KEY_PREFIX + (workspaceId || "none");
+  }
+
+  function serializeProviderState(p) {
+    return {
+      mode: p.mode,
+      local: { baseUrl: p.local.baseUrl, model: p.local.model },
+      online: { preset: p.online.preset, baseUrl: p.online.baseUrl, model: p.online.model }
+    };
+  }
+
+  function defaultWorkspaceRecord() {
+    return { provider: serializeProviderState(defaultProvider()), tray: [] };
+  }
+
+  function providerFromRecord(clean, apiKey) {
+    const base = defaultProvider();
+    if (clean && typeof clean === "object") {
+      if (clean.mode === "local" || clean.mode === "online") base.mode = clean.mode;
+      if (clean.local && typeof clean.local === "object") {
+        if (typeof clean.local.baseUrl === "string") base.local.baseUrl = clean.local.baseUrl;
+        if (typeof clean.local.model === "string") base.local.model = clean.local.model;
+      }
+      if (clean.online && typeof clean.online === "object") {
+        if (typeof clean.online.preset === "string" && PRESETS[clean.online.preset]) {
+          base.online.preset = clean.online.preset;
+        }
+        if (typeof clean.online.baseUrl === "string") base.online.baseUrl = clean.online.baseUrl;
+        if (typeof clean.online.model === "string") base.online.model = clean.online.model;
+      }
+    }
+    if (typeof apiKey === "string") base.online.apiKey = apiKey;
+    return base;
+  }
+
+  function normalizeTrayEntry(entry, index) {
+    if (!entry || typeof entry !== "object") return null;
+    const counts = entry.entityCounts && typeof entry.entityCounts === "object"
+      ? entry.entityCounts
+      : {};
+    return {
+      id: typeof entry.id === "string" && entry.id ? entry.id : "tray-restored-" + index,
+      ts: typeof entry.ts === "string" && entry.ts ? entry.ts : new Date().toISOString(),
+      decision: typeof entry.decision === "string" ? entry.decision : "allowed",
+      entityCounts: counts,
+      maskedPrompt: typeof entry.maskedPrompt === "string" ? entry.maskedPrompt : "",
+      maskedReply: typeof entry.maskedReply === "string" ? entry.maskedReply : "",
+      selected: !!entry.selected
+    };
+  }
+
+  function normalizeWorkspaceRecord(raw) {
+    const base = defaultWorkspaceRecord();
+    if (!raw || typeof raw !== "object") return base;
+    base.provider = serializeProviderState(providerFromRecord(raw.provider, ""));
+    if (Array.isArray(raw.tray)) {
+      base.tray = raw.tray
+        .map(normalizeTrayEntry)
+        .filter(Boolean)
+        .slice(-MAX_TRAY_ENTRIES);
+    }
+    return base;
+  }
 
   async function loadState() {
-    const local = await storageGet("local", ["gatewayUrl", "provider"]);
-    const session = await storageGet("session", ["clientKey", "onlineKey"]);
+    const local = await storageGet("local", ["gatewayUrl", "workspaces"]);
+    const session = await storageGet("session", ["clientKey", "workspaceId"]);
     if (typeof local.gatewayUrl === "string") {
       const gateway = normalizeGateway(local.gatewayUrl);
       if (gateway) state.gatewayUrl = gateway;
     }
-    const base = defaultProvider();
-    if (local.provider && typeof local.provider === "object") {
-      const saved = local.provider;
-      if (saved.mode === "local" || saved.mode === "online") base.mode = saved.mode;
-      if (saved.local && typeof saved.local === "object") {
-        if (typeof saved.local.baseUrl === "string") base.local.baseUrl = saved.local.baseUrl;
-        if (typeof saved.local.model === "string") base.local.model = saved.local.model;
-      }
-      if (saved.online && typeof saved.online === "object") {
-        if (typeof saved.online.preset === "string" && PRESETS[saved.online.preset]) {
-          base.online.preset = saved.online.preset;
-        }
-        if (typeof saved.online.baseUrl === "string") base.online.baseUrl = saved.online.baseUrl;
-        if (typeof saved.online.model === "string") base.online.model = saved.online.model;
-      }
-    }
-    if (typeof session.onlineKey === "string") base.online.apiKey = session.onlineKey;
-    state.provider = base;
+    state.workspaceRecords =
+      local.workspaces && typeof local.workspaces === "object" && !Array.isArray(local.workspaces)
+        ? local.workspaces
+        : {};
     if (typeof session.clientKey === "string") state.clientKey = session.clientKey;
+    if (typeof session.workspaceId === "string") state.workspaceId = session.workspaceId;
+    // Legacy versions stored provider and online keys globally; drop those.
+    await storageRemove("local", ["provider"]);
+    await storageRemove("session", ["onlineKey"]);
+  }
+
+  async function persistWorkspaceRecord() {
+    if (!state.workspaceId) return;
+    const record = normalizeWorkspaceRecord(state.workspaceRecords[state.workspaceId]);
+    record.provider = serializeProviderState(state.provider);
+    record.tray = state.tray
+      .map(normalizeTrayEntry)
+      .filter(Boolean)
+      .slice(-MAX_TRAY_ENTRIES);
+    state.workspaceRecords[state.workspaceId] = record;
+    await storageSet("local", { workspaces: state.workspaceRecords });
   }
 
   function persistProviderConfig() {
-    const p = state.provider;
-    storageSet("local", {
-      provider: {
-        mode: p.mode,
-        local: { baseUrl: p.local.baseUrl, model: p.local.model },
-        online: { preset: p.online.preset, baseUrl: p.online.baseUrl, model: p.online.model }
-      }
-    });
-    storageSet("session", { onlineKey: p.online.apiKey || "" });
+    persistWorkspaceRecord().catch(function () {});
+    if (state.workspaceId) {
+      storageSet("session", {
+        [onlineKeyStorageKey(state.workspaceId)]: state.provider.online.apiKey || ""
+      });
+    }
   }
 
-  function storeClientKey(key) {
+  async function setSessionWorkspace(workspaceId, key) {
+    state.workspaceId = workspaceId || "";
     state.clientKey = key || "";
-    if (key) storageSet("session", { clientKey: key });
-    else storageRemove("session", ["clientKey"]);
+    if (key) {
+      await storageSet("session", {
+        clientKey: key,
+        workspaceId: state.workspaceId || ""
+      });
+    } else {
+      await storageRemove("session", ["clientKey", "workspaceId"]);
+    }
   }
 
-  /* ---------- Gateway connection ---------- */
-
-  function showLock(message) {
-    $("lock-message").textContent = message || "Enter a client key to continue.";
-    $("lock-error").textContent = "";
-    $("lock").classList.remove("hidden");
-    window.setTimeout(function () { $("lock-key").focus(); }, 30);
+  async function openWorkspace(workspaceId) {
+    state.workspaceId = workspaceId;
+    state.currentKeyId = workspaceId;
+    await storageSet("session", { workspaceId: workspaceId });
+    const record = normalizeWorkspaceRecord(state.workspaceRecords[workspaceId]);
+    state.workspaceRecords[workspaceId] = record;
+    const session = await storageGet("session", [onlineKeyStorageKey(workspaceId)]);
+    const storedOnlineKey = session[onlineKeyStorageKey(workspaceId)];
+    state.provider = providerFromRecord(
+      record.provider,
+      typeof storedOnlineKey === "string" ? storedOnlineKey : ""
+    );
+    state.tray = Array.isArray(record.tray)
+      ? record.tray.map(normalizeTrayEntry).filter(Boolean)
+      : [];
+    state.messages = [];
+    state.docs = [];
+    state.proofs = [];
+    state.nextId = 1;
+    state.busy = false;
+    state.trayOpen = false;
+    renderChatEmpty();
+    renderDocs();
+    renderProviderForm();
+    renderTray();
+    updateChrome();
+    updateWorkspaceUi();
+    await persistWorkspaceRecord();
   }
 
-  function hideLock() {
-    $("lock").classList.add("hidden");
+  function clearRuntimeWorkspace() {
+    state.workspaceId = "";
+    state.currentKeyId = null;
+    state.clientKey = "";
+    state.keys = [];
+    state.messages = [];
+    state.docs = [];
+    state.proofs = [];
+    state.tray = [];
+    state.nextId = 1;
+    state.busy = false;
+    state.trayOpen = false;
+    state.provider = defaultProvider();
+    if ($("chat-text")) $("chat-text").value = "";
+    if ($("reveal-card")) $("reveal-card").classList.add("hidden");
+    if ($("reveal-key-value")) $("reveal-key-value").value = "";
+    if ($("reveal-key-id")) $("reveal-key-id").textContent = "";
+    renderChatEmpty();
+    renderDocs();
+    renderProviderForm();
+    renderTray();
+    renderKeys();
+    updateChrome();
+    updateWorkspaceUi();
+    setBusy(false, "");
+  }
+
+  function updateWorkspaceUi() {
+    const name = $("workspace-name");
+    const sub = $("workspace-sub");
+    const badge = $("workspace-badge");
+    const label = $("gw-workspace-label");
+    const hasWorkspace = !!state.workspaceId;
+    if (name) name.textContent = hasWorkspace ? state.workspaceId : "No workspace";
+    if (sub) {
+      sub.textContent = hasWorkspace
+        ? "Signed in with a client key held in this browser session"
+        : "Enter a key or generate a workspace.";
+    }
+    if (badge) {
+      badge.textContent = hasWorkspace ? "active" : "locked";
+      badge.className = "badge " + (hasWorkspace ? "allowed" : "neutral");
+    }
+    if (label) {
+      label.textContent = hasWorkspace ? state.workspaceId : "";
+      label.title = hasWorkspace ? state.workspaceId : "";
+      label.classList.toggle("hidden", !hasWorkspace);
+    }
+    updateTrayControls();
+  }
+
+  /* ---------- Gateway connection and workspace gate ---------- */
+
+  function showGate(message) {
+    $("gate-message").textContent = message || DEFAULT_GATE_MESSAGE;
+    $("gate-error").textContent = "";
+    $("workspace-gate").classList.remove("hidden");
+    document.body.classList.add("gate-open");
+    closeTray();
+    window.setTimeout(function () { $("gate-key").focus(); }, 30);
+  }
+
+  function hideGate() {
+    $("workspace-gate").classList.add("hidden");
+    document.body.classList.remove("gate-open");
+    updateTrayControls();
+  }
+
+  async function activateWorkspace(workspaceId, key) {
+    await setSessionWorkspace(workspaceId, key);
+    await openWorkspace(workspaceId);
+    hideGate();
+  }
+
+  async function signOutWorkspace(message) {
+    const oldId = state.workspaceId;
+    if (oldId) {
+      await storageRemove("session", [onlineKeyStorageKey(oldId)]);
+    }
+    await storageRemove("session", ["clientKey", "workspaceId"]);
+    clearRuntimeWorkspace();
+    showGate(message || "");
+  }
+
+  async function generateWorkspace() {
+    const button = $("gate-generate");
+    const error = $("gate-error");
+    if (button) button.disabled = true;
+    if (error) error.textContent = "";
+    try {
+      const response = await apiFetch("/ui/workspaces", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      const body = await readBody(response);
+      if (response.status === 401) {
+        if (error) error.textContent = "Enter an existing client key before creating another workspace.";
+        return;
+      }
+      if (!response.ok || !body || !body.workspace_id || !body.key) {
+        if (error) error.textContent = errorText(body, response.status);
+        return;
+      }
+      const workspaceId = body.workspace_id;
+      const key = body.key;
+      await activateWorkspace(workspaceId, key);
+      state.keys = Array.isArray(body.keys) ? body.keys : [];
+      state.authEnabled = true;
+      state.currentKeyId = workspaceId;
+      renderKeys();
+      renderReveal(workspaceId, key);
+      $("gate-key").value = "";
+      $("gate-error").textContent = "";
+      setView("keys");
+      toast("Workspace created. Copy your key now; it will not be shown again.");
+    } catch (err) {
+      if (error) error.textContent = err.message || "Could not reach the gateway.";
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function enterWorkspace() {
+    const input = $("gate-key");
+    const error = $("gate-error");
+    const button = $("gate-enter");
+    const key = input.value.trim();
+    if (!key) {
+      error.textContent = "Enter a client key.";
+      input.focus();
+      return;
+    }
+    button.disabled = true;
+    try {
+      const response = await fetch(state.gatewayUrl + "/ui/keys", {
+        headers: { Authorization: "Bearer " + key }
+      });
+      if (!response.ok) {
+        error.textContent = "That key was not accepted.";
+        input.select();
+        return;
+      }
+      const body = await readBody(response);
+      const workspaceId = body && body.current_key_id;
+      if (!workspaceId) {
+        error.textContent = "That key is not an active workspace on this gateway.";
+        return;
+      }
+      await activateWorkspace(workspaceId, key);
+      input.value = "";
+      error.textContent = "";
+      applyKeys(body);
+      await refreshKeys();
+      toast("Workspace restored.");
+    } catch (err) {
+      error.textContent = "Could not reach the gateway.";
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function updateGatewayStatus(message, cls) {
@@ -284,11 +543,20 @@
       setConn(true);
       updateGatewayStatus("Connected to " + state.gatewayUrl + " · authentication " + (state.authEnabled ? "enabled" : "off"), "ok");
       updateHostAccessUi();
-      if (state.authEnabled && !state.clientKey) {
-        showLock("This gateway is protected by a client key. Enter one of your keys to continue.");
+      if (!state.authEnabled) {
+        hideGate();
+        if (state.workspaceId && state.clientKey) {
+          await refreshKeys();
+        } else if (state.workspaceId || state.clientKey) {
+          await signOutWorkspace("Your saved workspace is no longer active on this gateway. Generate a workspace or enter a key.");
+        } else {
+          showGate("");
+        }
+      } else if (!state.workspaceId || !state.clientKey) {
+        showGate("");
       } else {
+        hideGate();
         await refreshKeys();
-        if (!state.authEnabled) hideLock();
       }
       return true;
     } catch (error) {
@@ -311,18 +579,16 @@
       return;
     }
     if (response.status === 401) {
-      storeClientKey("");
       state.currentKeyId = null;
       renderKeys();
       if (state.authEnabled) {
-        showLock("Your saved client key was not accepted. Enter a valid key to continue.");
+        await signOutWorkspace("Your saved client key was not accepted. Enter a valid key to continue.");
       }
       return;
     }
     const body = await readBody(response);
     if (response.ok && body) {
       applyKeys(body);
-      if (!state.authEnabled) hideLock();
     }
   }
 
@@ -413,8 +679,6 @@
       return;
     }
     const button = $("generate-key-btn");
-    const wasAuthEnabled = state.authEnabled;
-    const hadClientKey = !!state.clientKey;
     button.disabled = true;
     msg.textContent = "";
     msg.className = "form-msg";
@@ -426,7 +690,7 @@
       });
       const body = await readBody(response);
       if (response.status === 401) {
-        showLock("Enter a valid existing client key before generating another key.");
+        showGate("Enter a valid existing client key before generating another key.");
         return;
       }
       if (!response.ok || !body) {
@@ -437,10 +701,8 @@
       input.value = "";
       state.keys = Array.isArray(body.keys) ? body.keys : state.keys;
       state.authEnabled = true;
-      if (!wasAuthEnabled || !hadClientKey) {
-        storeClientKey(body.key || "");
-        state.currentKeyId = body.id || null;
-        hideLock();
+      if (!state.workspaceId && body.key) {
+        await activateWorkspace(body.id || id, body.key);
       }
       renderKeys();
       renderReveal(body.id || id, body.key || "");
@@ -491,7 +753,7 @@
       const response = await apiFetch("/ui/keys/" + encodeURIComponent(keyId), { method: "DELETE" });
       const body = await readBody(response);
       if (response.status === 401) {
-        showLock("Your client key was not accepted. Enter a valid key to continue.");
+        await signOutWorkspace("Your client key was not accepted. Enter a valid key to continue.");
         return;
       }
       if (!response.ok || !body) {
@@ -506,13 +768,7 @@
       msg.textContent = "Revoked key “" + keyId + "”.";
       msg.className = "form-msg";
       if (wasCurrent) {
-        state.currentKeyId = null;
-        storeClientKey("");
-        if (state.authEnabled) {
-          showLock("This session's key was revoked. Enter another client key to continue.");
-        } else {
-          hideLock();
-        }
+        await signOutWorkspace("This workspace key was revoked. Enter another key or generate a new workspace.");
       } else {
         refreshKeys().catch(function () {});
       }
@@ -521,42 +777,6 @@
     } catch (error) {
       msg.textContent = error.message || "Could not reach the gateway.";
       msg.className = "form-msg error";
-      button.disabled = false;
-    }
-  }
-
-  async function unlock() {
-    const input = $("lock-key");
-    const error = $("lock-error");
-    const key = input.value.trim();
-    if (!key) {
-      error.textContent = "Enter a client key.";
-      input.focus();
-      return;
-    }
-    const button = $("lock-submit");
-    button.disabled = true;
-    try {
-      const response = await fetch(state.gatewayUrl + "/ui/keys", {
-        headers: { Authorization: "Bearer " + key }
-      });
-      if (!response.ok) {
-        error.textContent = "That key was not accepted.";
-        input.select();
-        return;
-      }
-      const body = await readBody(response);
-      storeClientKey(key);
-      input.value = "";
-      error.textContent = "";
-      hideLock();
-      if (body) applyKeys(body);
-      await refreshKeys();
-      updateChrome();
-      toast("Gateway unlocked.");
-    } catch (err) {
-      error.textContent = "Could not reach the gateway.";
-    } finally {
       button.disabled = false;
     }
   }
@@ -885,8 +1105,8 @@
   }
 
   async function downloadExport(payload) {
-    if (state.authEnabled && !state.clientKey) {
-      showLock("Enter a client key before downloading documents.");
+    if (!state.workspaceId || (state.authEnabled && !state.clientKey)) {
+      showGate("Enter a workspace key before downloading documents.");
       return;
     }
     try {
@@ -895,6 +1115,10 @@
         headers: { "Content-Type": "application/json" },
         body: duplicateJson(payload)
       });
+      if (response.status === 401) {
+        showGate("Your client key was not accepted. Enter a valid key to continue.");
+        return;
+      }
       if (!response.ok) {
         const body = await readBody(response);
         toast(errorText(body, response.status));
@@ -919,11 +1143,235 @@
     }
   }
 
+  /* ---------- Masked-only session tray ---------- */
+
+  function formatTimestamp(iso) {
+    try {
+      const date = new Date(iso);
+      if (isNaN(date.getTime())) return String(iso || "");
+      return date.toLocaleString();
+    } catch (error) {
+      return String(iso || "");
+    }
+  }
+
+  function stringifyContent(content) {
+    if (typeof content === "string") return content;
+    if (content === null || content === undefined) return "";
+    try { return JSON.stringify(content); } catch (error) { return String(content); }
+  }
+
+  function traceOutboundMessages(trace) {
+    if (!trace || typeof trace !== "object") return [];
+    const payload = trace.outbound || trace.masked_payload || null;
+    if (payload && Array.isArray(payload.messages)) return payload.messages;
+    if (Array.isArray(trace.outbound_messages)) return trace.outbound_messages;
+    return [];
+  }
+
+  function maskedPromptFromTrace(trace) {
+    if (!trace || typeof trace !== "object") return "";
+    const outbound = traceOutboundMessages(trace);
+    for (let i = outbound.length - 1; i >= 0; i--) {
+      const message = outbound[i];
+      if (message && message.role === "user") return stringifyContent(message.content);
+    }
+    if (outbound.length) return stringifyContent(outbound[outbound.length - 1].content);
+    return stringifyContent(trace.masked_text || "");
+  }
+
+  function maskedReplyFromTrace(trace) {
+    if (!trace || typeof trace !== "object") return "";
+    const raw = trace.upstream_reply_raw || trace.raw_upstream_reply;
+    return stringifyContent(raw);
+  }
+
+  function addTrayEntry(trace, fallbackDecision) {
+    if (!state.workspaceId) return null;
+    const decision = (trace && trace.decision) || fallbackDecision || "allowed";
+    if (decision === "blocked" || decision === "rejected" || decision === "error" || decision === "upstream_error") {
+      return null;
+    }
+    const counts = totalCounts(trace);
+    const entry = {
+      id: "tray-" + Date.now() + "-" + state.nextId++,
+      ts: new Date().toISOString(),
+      decision: decision,
+      entityCounts: counts,
+      maskedPrompt: maskedPromptFromTrace(trace),
+      maskedReply: maskedReplyFromTrace(trace),
+      selected: false
+    };
+    if (!entry.maskedPrompt && !entry.maskedReply) return null;
+    state.tray.push(entry);
+    if (state.tray.length > MAX_TRAY_ENTRIES) {
+      state.tray = state.tray.slice(-MAX_TRAY_ENTRIES);
+    }
+    renderTray();
+    persistWorkspaceRecord().catch(function () {});
+    return entry;
+  }
+
+  function updateTrayControls() {
+    const count = state.tray.length;
+    const selectedCount = state.tray.filter(function (entry) { return entry.selected; }).length;
+    if ($("tray-count")) $("tray-count").textContent = String(count);
+    if ($("tray-handle-count")) $("tray-handle-count").textContent = String(count);
+    const exportBtn = $("tray-export");
+    if (exportBtn) {
+      exportBtn.disabled = selectedCount === 0;
+      exportBtn.textContent = selectedCount
+        ? "Export selected (.docx) · " + selectedCount
+        : "Export selected (.docx)";
+    }
+    const handle = $("tray-handle");
+    if (handle) {
+      handle.classList.toggle("hidden", !state.workspaceId);
+      handle.setAttribute("aria-expanded", state.trayOpen ? "true" : "false");
+    }
+    const tray = $("tray");
+    if (tray) {
+      const open = !!state.trayOpen && !!state.workspaceId;
+      tray.classList.toggle("open", open);
+      tray.setAttribute("aria-hidden", open ? "false" : "true");
+    }
+    const scrim = $("tray-scrim");
+    if (scrim) scrim.classList.toggle("hidden", !(state.trayOpen && state.workspaceId));
+  }
+
+  function renderTray() {
+    const list = $("tray-list");
+    if (!list) {
+      updateTrayControls();
+      return;
+    }
+    list.textContent = "";
+    if (!state.tray.length) {
+      list.appendChild(el(
+        "p",
+        "tray-empty",
+        state.workspaceId
+          ? "No masked exchanges yet. Send a chat message and its masked prompt and masked upstream reply will appear here."
+          : "Open a workspace to keep its masked session tray."
+      ));
+    } else {
+      state.tray.forEach(function (entry) {
+        const item = el("div", "tray-item");
+        const head = el("div", "tray-item-head");
+        const checkLabel = el("label", "tray-check");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = !!entry.selected;
+        check.setAttribute("aria-label", "Select masked exchange from " + formatTimestamp(entry.ts));
+        check.addEventListener("change", function () {
+          entry.selected = check.checked;
+          updateTrayControls();
+          persistWorkspaceRecord().catch(function () {});
+        });
+        checkLabel.appendChild(check);
+        head.appendChild(checkLabel);
+        const meta = el("div", "tray-meta");
+        meta.appendChild(el("span", "tray-time", formatTimestamp(entry.ts)));
+        meta.appendChild(el("span", "badge " + decisionClass(entry.decision), decisionLabel(entry.decision)));
+        const remove = el("button", "mini-btn", "Remove");
+        remove.type = "button";
+        remove.addEventListener("click", function () {
+          state.tray = state.tray.filter(function (itemEntry) { return itemEntry.id !== entry.id; });
+          renderTray();
+          persistWorkspaceRecord().catch(function () {});
+        });
+        meta.appendChild(remove);
+        head.appendChild(meta);
+        item.appendChild(head);
+
+        const countsBox = renderCounts(entry.entityCounts);
+        if (countsBox.childNodes.length) item.appendChild(countsBox);
+
+        const details = document.createElement("details");
+        details.className = "tray-details";
+        details.appendChild(el("summary", "", "Masked prompt & reply"));
+        details.appendChild(el("div", "tray-label", "Masked prompt sent upstream"));
+        details.appendChild(el("pre", "tray-pre", entry.maskedPrompt || "(empty)"));
+        details.appendChild(el("div", "tray-label", "Masked upstream reply"));
+        details.appendChild(el("pre", "tray-pre", entry.maskedReply || "(empty)"));
+        item.appendChild(details);
+        list.appendChild(item);
+      });
+    }
+    updateTrayControls();
+  }
+
+  function closeTray() {
+    state.trayOpen = false;
+    updateTrayControls();
+  }
+
+  function toggleTray() {
+    if (!state.workspaceId) return;
+    state.trayOpen = !state.trayOpen;
+    updateTrayControls();
+    if (state.trayOpen) {
+      const list = $("tray-list");
+      if (list) list.scrollTop = 0;
+    }
+  }
+
+  function setAllTray(selected) {
+    state.tray.forEach(function (entry) { entry.selected = !!selected; });
+    renderTray();
+    persistWorkspaceRecord().catch(function () {});
+  }
+
+  function exportSelectedTray() {
+    if (!state.workspaceId) {
+      showGate("Enter a workspace before exporting the session tray.");
+      return;
+    }
+    const selected = state.tray
+      .filter(function (entry) { return entry.selected; })
+      .slice()
+      .sort(function (a, b) { return String(a.ts || "").localeCompare(String(b.ts || "")); });
+    if (!selected.length) {
+      toast("Select at least one masked exchange to export.");
+      return;
+    }
+    const lines = [
+      "Tijori Lite — masked exchange export",
+      "Workspace: " + state.workspaceId,
+      "Exported: " + new Date().toISOString(),
+      "Entries: " + selected.length,
+      "Only masked prompts and masked upstream replies are included.",
+      ""
+    ];
+    selected.forEach(function (entry, index) {
+      const counts = entry.entityCounts && typeof entry.entityCounts === "object" ? entry.entityCounts : {};
+      const typeKeys = Object.keys(counts);
+      const countText = typeKeys.length
+        ? typeKeys.map(function (type) { return type + " × " + counts[type]; }).join(", ")
+        : "none";
+      lines.push("Exchange " + (index + 1) + " of " + selected.length);
+      lines.push("Timestamp: " + String(entry.ts || ""));
+      lines.push("Decision: " + String(entry.decision || ""));
+      lines.push("Entity types/counts: " + countText);
+      lines.push("Masked prompt sent upstream:");
+      lines.push(String(entry.maskedPrompt || ""));
+      lines.push("Masked upstream reply:");
+      lines.push(String(entry.maskedReply || ""));
+      lines.push("");
+    });
+    return downloadExport({
+      title: "Tijori Lite masked exchanges",
+      content: lines.join("\n"),
+      filename: "tijori-masked-exchanges-" + state.workspaceId + "-" + String(Date.now()),
+      format: "docx"
+    });
+  }
+
   function handleFiles(fileList) {
     const files = Array.prototype.slice.call(fileList || []);
     if (!files.length) return;
-    if (state.authEnabled && !state.clientKey) {
-      showLock("Enter a client key before uploading documents.");
+    if (!state.workspaceId || (state.authEnabled && !state.clientKey)) {
+      showGate("Enter a workspace key before uploading documents.");
       return;
     }
     const queueBox = $("queue");
@@ -953,7 +1401,7 @@
       });
       const body = await readBody(response);
       if (response.status === 401) {
-        showLock("Enter a valid client key to process documents.");
+        showGate("Enter a valid client key to process documents.");
         throw new Error("Client key required.");
       }
       if (!response.ok || !body) throw new Error(errorText(body, response.status));
@@ -1148,8 +1596,8 @@
     const input = $("chat-text");
     const text = input.value.trim();
     if (!text) return;
-    if (state.authEnabled && !state.clientKey) {
-      showLock("Enter a client key before sending a message.");
+    if (!state.workspaceId || (state.authEnabled && !state.clientKey)) {
+      showGate("Enter a workspace key before sending a message.");
       return;
     }
     const mode = state.provider.mode;
@@ -1205,7 +1653,7 @@
         let data = null;
         try { data = JSON.parse(rawBody); } catch (error) {}
         if (response.status === 401 && state.authEnabled) {
-          showLock("Your client key was not accepted. Enter a valid key to continue.");
+          showGate("Your client key was not accepted. Enter a valid key to continue.");
         }
         state.messages.pop();
         const proof = {
@@ -1342,6 +1790,7 @@
         providerMode: mode
       };
       state.proofs.push(proof);
+      addTrayEntry(traceData, traceData.decision);
       const longAnswer = wordCount > 500;
       if (longAnswer) {
         if (streamNode) {
@@ -1402,9 +1851,47 @@
     $("open-model-btn").addEventListener("click", function () { setView("model"); });
     $("offline-settings").addEventListener("click", function () { setView("model"); });
 
-    $("lock-submit").addEventListener("click", unlock);
-    $("lock-key").addEventListener("keydown", function (event) {
-      if (event.key === "Enter") unlock();
+    /* Workspace gate */
+    $("gate-enter-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      enterWorkspace();
+    });
+    $("gate-generate").addEventListener("click", generateWorkspace);
+    $("gate-key-toggle").addEventListener("click", function () {
+      const input = $("gate-key");
+      if (input.type === "password") {
+        input.type = "text";
+        this.textContent = "Hide";
+      } else {
+        input.type = "password";
+        this.textContent = "Show";
+      }
+    });
+    $("gate-settings").addEventListener("click", function () {
+      hideGate();
+      setView("model");
+    });
+    $("workspace-new-btn").addEventListener("click", function () {
+      if (!state.gatewayOk) {
+        toast("Gateway is offline. Check the gateway URL first.");
+        return;
+      }
+      showGate("");
+      generateWorkspace();
+    });
+    $("workspace-signout-btn").addEventListener("click", function () {
+      signOutWorkspace("");
+    });
+
+    /* Masked session tray */
+    $("tray-handle").addEventListener("click", toggleTray);
+    $("tray-close").addEventListener("click", closeTray);
+    $("tray-scrim").addEventListener("click", closeTray);
+    $("tray-select-all").addEventListener("click", function () { setAllTray(true); });
+    $("tray-select-none").addEventListener("click", function () { setAllTray(false); });
+    $("tray-export").addEventListener("click", exportSelectedTray);
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && state.trayOpen) closeTray();
     });
 
     /* Provider mode and fields */
@@ -1554,15 +2041,21 @@
   async function init() {
     await loadState();
     bindEvents();
-    renderChatEmpty();
-    renderProviderForm();
-    renderDocs();
+    if (state.workspaceId && state.clientKey) {
+      await openWorkspace(state.workspaceId);
+      hideGate();
+    } else {
+      clearRuntimeWorkspace();
+    }
     renderKeys();
     updateChrome();
     $("gateway-url").value = state.gatewayUrl;
     updateHostAccessUi();
     const online = await connect();
-    if (!online) setView("model");
+    if (!online) {
+      hideGate();
+      setView("model");
+    }
   }
 
   if (document.readyState === "loading") {

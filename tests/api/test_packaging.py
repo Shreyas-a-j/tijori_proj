@@ -97,6 +97,7 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         } <= names
         manifest = json.loads(archive.read("manifest.json"))
         assert manifest["manifest_version"] == 3
+        assert manifest["version"] == "0.2.0"
         assert manifest["side_panel"]["default_path"] == "sidepanel.html"
         assert manifest["background"]["service_worker"] == "background.js"
         assert set(manifest["permissions"]) >= {"storage", "sidePanel"}
@@ -107,6 +108,15 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         panel_html = archive.read("sidepanel.html").decode("utf-8")
         assert '<script src="sidepanel.js"></script>' in panel_html
         assert "<script>" not in panel_html
+        assert 'id="workspace-gate"' in panel_html
+        assert 'id="gate-generate"' in panel_html
+        assert 'id="tray"' in panel_html
+        assert 'id="tray-export"' in panel_html
+        assert "Nothing exports automatically." in panel_html
+        panel_js = archive.read("sidepanel.js").decode("utf-8")
+        assert "/ui/workspaces" in panel_js
+        assert "/ui/export" in panel_js
+        assert "maskedPromptFromTrace" in panel_js
     second = tmp_path / "second.zip"
     module.build_extension(out_path=second)
     assert output.read_bytes() == second.read_bytes()
