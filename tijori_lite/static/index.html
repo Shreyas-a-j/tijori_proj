@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tijori Lite — private model gateway</title>
+<meta name="theme-color" content="#0f2620">
+<meta name="application-name" content="Tijori Lite">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f2620'/%3E%3Cpath d='M32 14l14 7v11c0 9-6 15-14 18-8-3-14-9-14-18V21z' fill='none' stroke='%23c3a05f' stroke-width='4'/%3E%3Ccircle cx='32' cy='31' r='3.5' fill='%23c3a05f'/%3E%3C/svg%3E">
 <style>
   @font-face {
@@ -372,7 +376,7 @@
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
   .pane { border: 1px solid var(--line); border-radius: 14px; background: #fbfcfa; overflow: hidden; min-width: 0; }
   .pane h4 { margin: 0; padding: 8px 12px; font-size: 11px; font-weight: 650; color: var(--muted); border-bottom: 1px solid var(--line); background: rgba(15, 32, 26, .025); }
-  .pane pre, .pane .textbox { margin: 0; padding: 12px; font-family: var(--mono); font-size: 11px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
+  .pane pre, .pane .textbox { margin: 0; padding: 12px; font-family: var(--mono); font-size: 11px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; content-visibility: auto; contain-intrinsic-size: 120px 240px; }
   .pane .textbox { font-family: var(--sans); font-size: 12px; }
   .doc-actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
   .toggle-label { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer; padding: 5px 9px; border-radius: 9px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); }
@@ -595,6 +599,7 @@
         <p id="page-subtitle">Send a message through the gateway and see exactly what the model receives.</p>
       </div>
       <div class="top-actions">
+        <button class="btn btn-sm hidden" type="button" id="install-app" title="Install Tijori Lite as an app">Install app</button>
         <div class="seg" role="group" aria-label="Model provider">
           <button class="seg-btn active" type="button" data-mode="local"><span class="dot"></span>Local</button>
           <button class="seg-btn" type="button" data-mode="online"><span class="dot"></span>Online</button>
@@ -928,6 +933,7 @@
   const state = {
     view: "chat",
     authEnabled: false,
+    contextChars: 12000,
     clientKey: safeGet(sessionStorage, STORE.clientKey),
     currentKeyId: null,
     keys: [],
@@ -1110,6 +1116,7 @@
     state.keys = Array.isArray(body.keys) ? body.keys : [];
     state.currentKeyId = body.current_key_id || null;
     state.authEnabled = !!body.auth_enabled;
+    if (body.keys_file && $("keys-file-path")) $("keys-file-path").textContent = body.keys_file;
     updateAuthUi();
   }
 
@@ -1405,9 +1412,11 @@
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = !!doc.active;
+      checkbox.setAttribute("data-doc-id", String(doc.id));
       checkbox.addEventListener("change", function () {
         doc.active = checkbox.checked;
-        renderDocs();
+        const cardCheck = doc._card && doc._card.querySelector('input[data-role="use-context"]');
+        if (cardCheck) cardCheck.checked = checkbox.checked;
         renderContext();
       });
       label.appendChild(checkbox);
@@ -1417,94 +1426,105 @@
     });
   }
 
+  function buildDocCard(doc) {
+    const card = el("article", "doc-card" + (doc.decision === "blocked" ? " blocked" : ""));
+    const top = el("div", "doc-top");
+    const idWrap = el("div", "doc-id");
+    idWrap.appendChild(el("span", "file-glyph", fileGlyph(doc.name)));
+    idWrap.appendChild(el("span", "doc-name", doc.name));
+    top.appendChild(idWrap);
+
+    const actions = el("div", "doc-actions");
+    actions.appendChild(makeBadge(doc.decision));
+    const remove = el("button", "btn btn-sm btn-ghost", "Remove");
+    remove.type = "button";
+    remove.addEventListener("click", function () {
+      state.docs = state.docs.filter(function (item) { return item.id !== doc.id; });
+      doc._card = null;
+      renderDocs();
+      renderContext();
+      updateCounts();
+    });
+    actions.appendChild(remove);
+    top.appendChild(actions);
+    card.appendChild(top);
+    card.appendChild(renderCounts(doc.entity_counts, "chip-mask"));
+
+    if (doc.blocked_types && doc.blocked_types.length) {
+      const blockedLine = el("div", "counts");
+      doc.blocked_types.forEach(function (type) {
+        blockedLine.appendChild(el("span", "chip chip-block", type + " blocked"));
+      });
+      card.appendChild(blockedLine);
+    }
+    if (doc.warnings && doc.warnings.length) {
+      const warningList = el("ul", "warnings");
+      doc.warnings.forEach(function (warning) { warningList.appendChild(el("li", "", warning)); });
+      card.appendChild(warningList);
+    }
+
+    const pair = el("div", "pair");
+    const beforePane = el("div", "pane");
+    beforePane.appendChild(el("h4", "", "Before masking — extracted text"));
+    const beforeText = el("div", "textbox");
+    highlightInto(beforeText, doc.original_text, doc.findings);
+    beforePane.appendChild(beforeText);
+    pair.appendChild(beforePane);
+
+    const afterPane = el("div", "pane");
+    afterPane.appendChild(el(
+      "h4", "",
+      doc.decision === "blocked" ? "Blocked — no masked copy" : "Masked text that can be forwarded"
+    ));
+    if (doc.decision === "blocked") {
+      afterPane.appendChild(el("pre", "", "Policy blocked this document. It is excluded from chat context."));
+    } else {
+      const pre = el("pre");
+      fillPlaceholders(pre, doc.masked_text || "");
+      afterPane.appendChild(pre);
+    }
+    pair.appendChild(afterPane);
+    card.appendChild(pair);
+
+    const footerActions = el("div", "doc-actions-row");
+    if (doc.decision !== "blocked") {
+      ["docx", "md"].forEach(function (format) {
+        const button = el("button", "btn btn-sm", "Download masked ." + format);
+        button.type = "button";
+        button.addEventListener("click", function () {
+          const output = addOutput(doc.name + " — masked", doc.name + " (masked)", doc.masked_text, [format]);
+          downloadOutput(output, format);
+        });
+        footerActions.appendChild(button);
+      });
+      const toggle = el("label", "toggle-label");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = !!doc.active;
+      checkbox.setAttribute("data-role", "use-context");
+      checkbox.addEventListener("change", function () {
+        doc.active = checkbox.checked;
+        const chipCheck = $("context-list").querySelector('input[data-doc-id="' + doc.id + '"]');
+        if (chipCheck) chipCheck.checked = checkbox.checked;
+        renderContext();
+      });
+      toggle.appendChild(checkbox);
+      toggle.appendChild(document.createTextNode("Use as chat context"));
+      footerActions.appendChild(toggle);
+    }
+    card.appendChild(footerActions);
+    return card;
+  }
+
   function renderDocs() {
     const box = $("doc-results");
     if (!box) return;
     box.textContent = "";
     state.docs.forEach(function (doc) {
-      const card = el("article", "doc-card" + (doc.decision === "blocked" ? " blocked" : ""));
-      const top = el("div", "doc-top");
-      const idWrap = el("div", "doc-id");
-      idWrap.appendChild(el("span", "file-glyph", fileGlyph(doc.name)));
-      idWrap.appendChild(el("span", "doc-name", doc.name));
-      top.appendChild(idWrap);
-
-      const actions = el("div", "doc-actions");
-      actions.appendChild(makeBadge(doc.decision));
-      const remove = el("button", "btn btn-sm btn-ghost", "Remove");
-      remove.type = "button";
-      remove.addEventListener("click", function () {
-        state.docs = state.docs.filter(function (item) { return item.id !== doc.id; });
-        renderDocs();
-        renderContext();
-        updateCounts();
-      });
-      actions.appendChild(remove);
-      top.appendChild(actions);
-      card.appendChild(top);
-      card.appendChild(renderCounts(doc.entity_counts, "chip-mask"));
-
-      if (doc.blocked_types && doc.blocked_types.length) {
-        const blockedLine = el("div", "counts");
-        doc.blocked_types.forEach(function (type) {
-          blockedLine.appendChild(el("span", "chip chip-block", type + " blocked"));
-        });
-        card.appendChild(blockedLine);
-      }
-      if (doc.warnings && doc.warnings.length) {
-        const warningList = el("ul", "warnings");
-        doc.warnings.forEach(function (warning) { warningList.appendChild(el("li", "", warning)); });
-        card.appendChild(warningList);
-      }
-
-      const pair = el("div", "pair");
-      const beforePane = el("div", "pane");
-      beforePane.appendChild(el("h4", "", "Before masking — extracted text"));
-      const beforeText = el("div", "textbox");
-      highlightInto(beforeText, doc.original_text, doc.findings);
-      beforePane.appendChild(beforeText);
-      pair.appendChild(beforePane);
-
-      const afterPane = el("div", "pane");
-      afterPane.appendChild(el(
-        "h4", "",
-        doc.decision === "blocked" ? "Blocked — no masked copy" : "Masked text that can be forwarded"
-      ));
-      if (doc.decision === "blocked") {
-        afterPane.appendChild(el("pre", "", "Policy blocked this document. It is excluded from chat context."));
-      } else {
-        const pre = el("pre");
-        fillPlaceholders(pre, doc.masked_text || "");
-        afterPane.appendChild(pre);
-      }
-      pair.appendChild(afterPane);
-      card.appendChild(pair);
-
-      const footerActions = el("div", "doc-actions-row");
-      if (doc.decision !== "blocked") {
-        ["docx", "md"].forEach(function (format) {
-          const button = el("button", "btn btn-sm", "Download masked ." + format);
-          button.type = "button";
-          button.addEventListener("click", function () {
-            const output = addOutput(doc.name + " — masked", doc.name + " (masked)", doc.masked_text, [format]);
-            downloadOutput(output, format);
-          });
-          footerActions.appendChild(button);
-        });
-        const toggle = el("label", "toggle-label");
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.checked = !!doc.active;
-        checkbox.addEventListener("change", function () {
-          doc.active = checkbox.checked;
-          renderContext();
-        });
-        toggle.appendChild(checkbox);
-        toggle.appendChild(document.createTextNode("Use as chat context"));
-        footerActions.appendChild(toggle);
-      }
-      card.appendChild(footerActions);
-      box.appendChild(card);
+      if (!doc._card) doc._card = buildDocCard(doc);
+      const cardCheck = doc._card.querySelector('input[data-role="use-context"]');
+      if (cardCheck) cardCheck.checked = !!doc.active;
+      box.appendChild(doc._card);
     });
     renderContext();
     updateCounts();
@@ -1532,59 +1552,70 @@
     }
     const queueBox = $("queue");
     queueBox.textContent = "";
-    let index = 0;
+    $("files").value = "";
+    const total = files.length;
+    const slots = files.map(function (file) {
+      const item = el("div", "queue-item");
+      item.appendChild(el("span", "", file.name));
+      const badge = el("span", "badge neutral", "queued");
+      item.appendChild(badge);
+      queueBox.appendChild(item);
+      return { file: file, badge: badge };
+    });
+    let cursor = 0;
+    let finished = 0;
 
-    function next() {
-      if (index >= files.length) {
-        $("upload-status").textContent = "Batch finished.";
-        $("files").value = "";
-        return;
-      }
-      const file = files[index++];
-      const queueItem = el("div", "queue-item");
-      queueItem.appendChild(el("span", "", file.name));
-      const badge = el("span", "badge neutral", "reading");
-      queueItem.appendChild(badge);
-      queueBox.appendChild(queueItem);
-      $("upload-status").textContent = "Processing " + index + " of " + files.length + ": " + file.name;
-
-      readFileBase64(file).then(function (base64) {
-        badge.textContent = "masking";
-        return apiFetch("/ui/documents/process", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: file.name, data_base64: base64 })
-        });
-      }).then(function (response) {
-        return readBody(response).then(function (body) {
-          if (!response.ok) throw new Error(errorText(body, response.status));
-          return body;
-        });
-      }).then(function (result) {
-        badge.textContent = result.decision;
-        badge.className = "badge " + decisionClass(result.decision);
-        const doc = result;
-        doc.id = state.nextId++;
-        doc.active = result.decision !== "blocked";
-        state.docs.push(doc);
-        renderDocs();
-        renderContext();
-        updateCounts();
-        if (result.decision !== "blocked") {
-          addOutput(doc.name + " — masked", doc.name + " (masked)", doc.masked_text, ["docx", "md"]);
-        }
-        $("upload-status").textContent = "Processed " + doc.name + " — " + decisionLabel(doc.decision);
-        next();
-      }).catch(function (err) {
-        badge.textContent = "failed";
-        badge.className = "badge error";
-        const fail = el("div", "queue-item");
-        fail.appendChild(el("span", "", file.name + ": " + (err.message || "upload failed")));
-        queueBox.appendChild(fail);
-        next();
+    async function processOne(slot) {
+      slot.badge.textContent = "reading";
+      const base64 = await readFileBase64(slot.file);
+      slot.badge.textContent = "masking";
+      const response = await apiFetch("/ui/documents/process", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: slot.file.name, data_base64: base64 })
       });
+      const body = await readBody(response);
+      if (!response.ok) throw new Error(errorText(body, response.status));
+      const doc = body;
+      doc.id = state.nextId++;
+      doc.active = doc.decision !== "blocked";
+      state.docs.push(doc);
+      renderDocs();
+      renderContext();
+      updateCounts();
+      if (doc.decision !== "blocked") {
+        addOutput(doc.name + " — masked", doc.name + " (masked)", doc.masked_text, ["docx", "md"]);
+      }
+      slot.badge.textContent = decisionLabel(doc.decision);
+      slot.badge.className = "badge " + decisionClass(doc.decision);
     }
-    next();
+
+    async function worker() {
+      while (true) {
+        const index = cursor++;
+        if (index >= total) return;
+        const slot = slots[index];
+        $("upload-status").textContent = "Processing " + (finished + 1) + " of " + total + ": " + slot.file.name;
+        try {
+          await processOne(slot);
+        } catch (err) {
+          slot.badge.textContent = "failed";
+          slot.badge.className = "badge error";
+          const fail = el("div", "queue-item");
+          fail.appendChild(el("span", "", slot.file.name + ": " + (err.message || "upload failed")));
+          queueBox.appendChild(fail);
+        }
+        finished++;
+      }
+    }
+
+    const concurrency = Math.min(2, total);
+    const workers = [];
+    for (let i = 0; i < concurrency; i++) workers.push(worker());
+    Promise.all(workers).then(function () {
+      $("upload-status").textContent = "Batch finished — " + total + " file" + (total === 1 ? "" : "s") + " processed.";
+      updateCounts();
+    });
   }
 
   function decisionClass(decision) {
@@ -1832,10 +1863,32 @@
 
   /* Gateway proof */
   function outboundMessages(trace, fallbackMessages) {
-    const payload = trace.masked_payload || trace.outbound_payload || null;
+    const payload = trace.outbound || trace.masked_payload || trace.outbound_payload || null;
     if (payload && Array.isArray(payload.messages)) return payload.messages;
     if (Array.isArray(trace.outbound_messages)) return trace.outbound_messages;
     return Array.isArray(fallbackMessages) ? fallbackMessages : [];
+  }
+
+  function lastFindingList(trace, proof) {
+    if (Array.isArray(trace.findings)) return trace.findings;
+    if (Array.isArray(trace.messages) && trace.messages.length) {
+      const last = trace.messages[trace.messages.length - 1];
+      if (last && Array.isArray(last.findings)) return last.findings;
+    }
+    return (proof && Array.isArray(proof.findings)) ? proof.findings : [];
+  }
+
+  function totalCounts(trace) {
+    if (trace.entity_counts && typeof trace.entity_counts === "object") return trace.entity_counts;
+    if (!Array.isArray(trace.messages)) return {};
+    const total = {};
+    trace.messages.forEach(function (message) {
+      if (!message || !message.entity_counts) return;
+      Object.keys(message.entity_counts).forEach(function (key) {
+        total[key] = (total[key] || 0) + message.entity_counts[key];
+      });
+    });
+    return total;
   }
 
   function renderProof(proof) {
@@ -1900,8 +1953,7 @@
     beforeTitle.appendChild(beforeSub);
     beforeCard.appendChild(beforeTitle);
     const beforeText = el("div", "proof-text proof-before");
-    const findings = trace.findings || (proof.findings || []);
-    highlightInto(beforeText, proof.before || "", findings);
+    highlightInto(beforeText, proof.before || "", lastFindingList(trace, proof));
     beforeCard.appendChild(beforeText);
     stepBefore.appendChild(beforeCard);
     steps.appendChild(stepBefore);
@@ -1923,9 +1975,7 @@
       outboundCard.appendChild(el("p", "proof-text", "Blocked by policy: " + types + ". Nothing was sent to the model provider."));
     } else {
       const outbound = outboundMessages(trace, proof.sentMessages);
-      const lastMasked = trace.masked_payload && Array.isArray(trace.masked_payload.messages)
-        ? trace.masked_payload.messages[trace.masked_payload.messages.length - 1]
-        : outbound[outbound.length - 1];
+      const lastMasked = outbound.length ? outbound[outbound.length - 1] : null;
       const maskedContent = lastMasked
         ? (typeof lastMasked.content === "string" ? lastMasked.content : JSON.stringify(lastMasked.content))
         : (trace.masked_text || "");
@@ -1945,10 +1995,8 @@
         });
         outboundCard.appendChild(details);
       }
-      if (Array.isArray(trace.entity_counts) || (trace.entity_counts && typeof trace.entity_counts === "object")) {
-        const counts = renderCounts(trace.entity_counts, "chip-mask");
-        if (counts.childNodes.length) outboundCard.appendChild(counts);
-      }
+      const counts = renderCounts(totalCounts(trace), "chip-mask");
+      if (counts.childNodes.length) outboundCard.appendChild(counts);
     }
     stepOutbound.appendChild(outboundCard);
     steps.appendChild(stepOutbound);
@@ -1985,14 +2033,15 @@
       steps.appendChild(stepReply);
     }
 
-    if (trace.raw_upstream_reply) {
+    const rawReply = trace.upstream_reply_raw || trace.raw_upstream_reply;
+    if (rawReply) {
       const details = document.createElement("details");
       details.style.marginTop = "14px";
-      details.appendChild(el("summary", "sub-details", "Raw upstream reply (after restoring masked values)"));
+      details.appendChild(el("summary", "sub-details", "Raw upstream reply (before restoring placeholders)"));
       const pre = el("pre", "proof-text");
-      pre.textContent = typeof trace.raw_upstream_reply === "string"
-        ? trace.raw_upstream_reply
-        : JSON.stringify(trace.raw_upstream_reply);
+      pre.textContent = typeof rawReply === "string"
+        ? rawReply
+        : JSON.stringify(rawReply);
       details.appendChild(pre);
       steps.appendChild(details);
     }
@@ -2030,6 +2079,15 @@
     };
   }
 
+  function extractReply(data) {
+    let reply = "";
+    if (data && data.choices && data.choices[0] && data.choices[0].message) {
+      reply = data.choices[0].message.content || "";
+    }
+    if (typeof reply !== "string") reply = JSON.stringify(reply);
+    return reply;
+  }
+
   async function send() {
     if (state.busy) return;
     const textInput = $("text");
@@ -2062,9 +2120,18 @@
     textInput.style.height = "auto";
     setBusy(true, "Waiting for the model…");
 
-    const contextDocs = state.docs.filter(function (doc) {
+    const activeDocs = state.docs.filter(function (doc) {
       return doc.active && doc.decision !== "blocked";
-    }).map(function (doc) { return { name: doc.name, text: doc.original_text }; });
+    });
+    const perDoc = Math.max(500, Math.floor(state.contextChars / Math.max(1, activeDocs.length)));
+    const contextDocs = activeDocs.map(function (doc) {
+      const full = String(doc.original_text || "");
+      return { name: doc.name, text: full.length > perDoc ? full.slice(0, perDoc) : full };
+    });
+
+    let streamNode = null;
+    let streamText = "";
+    let lastPaint = 0;
 
     try {
       const response = await fetch("/ui/chat", {
@@ -2078,19 +2145,19 @@
           messages: state.messages,
           document_context: contextDocs,
           provider: currentProviderPayload(),
-          stream: false
+          stream: true
         })
       });
-      const rawBody = await response.text();
-      let data = null;
-      try { data = JSON.parse(rawBody); } catch (err) {}
+
       if (!response.ok) {
+        const rawBody = await response.text();
+        let data = null;
+        try { data = JSON.parse(rawBody); } catch (err) {}
         if (response.status === 401 && state.authEnabled) {
           showLock("Your client key was not accepted. Enter a valid key to continue.");
         }
         state.messages.pop();
-        const message = errorText(data, response.status);
-        addMessage("error", message);
+        addMessage("error", errorText(data, response.status));
         const proof = {
           before: text,
           trace: data && data.tijori_trace ? data.tijori_trace : {},
@@ -2105,20 +2172,125 @@
         setBusy(false, "");
         return;
       }
-      let reply = "";
-      if (data && data.choices && data.choices[0] && data.choices[0].message) {
-        reply = data.choices[0].message.content || "";
-      }
-      if (typeof reply !== "string") reply = JSON.stringify(reply);
-      const wordCount = typeof data.word_count === "number"
-        ? data.word_count
-        : reply.split(/\s+/).filter(Boolean).length;
-      const longAnswer = wordCount > 500;
-      state.messages.push({ role: "assistant", content: reply });
 
+      const contentType = response.headers.get("content-type") || "";
+      let reply = "";
+      let traceData = {};
+      let wordCount = 0;
+
+      if (contentType.indexOf("text/event-stream") === -1 || !response.body) {
+        const data = await response.json();
+        reply = extractReply(data);
+        traceData = data.tijori_trace || {};
+        wordCount = typeof data.word_count === "number"
+          ? data.word_count
+          : reply.split(/\s+/).filter(Boolean).length;
+      } else {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let finalEvent = null;
+        let streamError = null;
+
+        const paintStream = function (force) {
+          if (!streamNode) return;
+          const now = performance.now();
+          if (!force && now - lastPaint < 50) return;
+          lastPaint = now;
+          streamNode.bubble.textContent = streamText;
+          const log = $("chat-log");
+          if (log) log.scrollTop = log.scrollHeight;
+        };
+
+        const handleEvent = function (event) {
+          if (!event || typeof event !== "object") return;
+          if (event.type === "delta" && typeof event.content === "string") {
+            streamText += event.content;
+            if (!streamNode) {
+              streamNode = addMessage("assistant", "");
+              $("status").textContent = "Streaming response…";
+            }
+            paintStream(false);
+          } else if (event.type === "done") {
+            finalEvent = event;
+          } else if (event.type === "error") {
+            streamError = event;
+          }
+        };
+
+        const processBlock = function (block) {
+          block.split(/\r?\n/).forEach(function (rawLine) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) return;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") return;
+            try { handleEvent(JSON.parse(payload)); } catch (err) {}
+          });
+        };
+
+        let doneReading = false;
+        while (!doneReading) {
+          const chunk = await reader.read();
+          if (chunk.done) {
+            doneReading = true;
+            break;
+          }
+          buffer += decoder.decode(chunk.value, { stream: true });
+          let boundary = buffer.indexOf("\n\n");
+          while (boundary !== -1) {
+            processBlock(buffer.slice(0, boundary));
+            buffer = buffer.slice(boundary + 2);
+            boundary = buffer.indexOf("\n\n");
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) processBlock(buffer);
+        paintStream(true);
+
+        if (streamError) {
+          if (streamNode) {
+            streamNode.row.remove();
+            streamNode = null;
+          }
+          state.messages.pop();
+          const errPayload = streamError.payload || null;
+          addMessage("error", errorText(errPayload, streamError.status || 502));
+          const proof = {
+            before: text,
+            trace: streamError.trace || {},
+            errorData: errPayload,
+            wordCount: 0,
+            longAnswer: false,
+            model: model,
+            providerMode: requestedMode
+          };
+          state.proofs.push(proof);
+          renderProof(proof);
+          setBusy(false, "");
+          return;
+        }
+        if (!finalEvent) {
+          if (streamNode) {
+            streamNode.row.remove();
+            streamNode = null;
+          }
+          state.messages.pop();
+          addMessage("error", "The stream ended before a reply arrived.");
+          setBusy(false, "");
+          return;
+        }
+        reply = typeof finalEvent.reply === "string" ? finalEvent.reply : streamText;
+        traceData = finalEvent.trace || {};
+        wordCount = typeof finalEvent.word_count === "number"
+          ? finalEvent.word_count
+          : reply.split(/\s+/).filter(Boolean).length;
+      }
+
+      state.messages.push({ role: "assistant", content: reply });
+      const longAnswer = wordCount > 500;
       const proof = {
         before: text,
-        trace: data.tijori_trace || {},
+        trace: traceData,
         wordCount: wordCount,
         longAnswer: longAnswer,
         reply: reply,
@@ -2129,7 +2301,11 @@
 
       const answerOutput = addOutput("answer-" + state.proofs.length + ".docx", "Tijori Lite answer", reply, ["docx", "md"]);
 
-      if (wordCount > 500) {
+      if (longAnswer) {
+        if (streamNode) {
+          streamNode.row.remove();
+          streamNode = null;
+        }
         const previewWords = reply.split(/\s+/).filter(Boolean).slice(0, 70).join(" ");
         const note = el("div", "long-note");
         note.appendChild(el(
@@ -2147,8 +2323,11 @@
         const longNode = addMessage("assistant", null, note);
         renderMessageProofButton(longNode, proof);
       } else {
-        const node = addMessage("assistant", reply);
+        const node = streamNode || addMessage("assistant", reply);
+        node.bubble.textContent = reply;
         renderMessageProofButton(node, proof);
+        const log = $("chat-log");
+        if (log) log.scrollTop = log.scrollHeight;
       }
       renderProof(proof);
 
@@ -2158,6 +2337,7 @@
       }
       setBusy(false, "");
     } catch (err) {
+      if (streamNode) streamNode.row.remove();
       state.messages.pop();
       addMessage("error", "Cannot reach the gateway. Check that it is running and try again.");
       setBusy(false, "");
@@ -2172,8 +2352,45 @@
     });
   }
 
+  /* Installable app (PWA) */
+  let deferredInstallPrompt = null;
+
+  function bindInstall() {
+    const button = $("install-app");
+    if (!button) return;
+    const standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+    if (standalone) {
+      button.classList.add("hidden");
+      return;
+    }
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      button.classList.remove("hidden");
+    });
+    window.addEventListener("appinstalled", function () {
+      deferredInstallPrompt = null;
+      button.classList.add("hidden");
+      toast("Tijori Lite installed as an app.");
+    });
+    button.addEventListener("click", async function () {
+      if (!deferredInstallPrompt) {
+        toast("Use the browser menu (Install app / Create shortcut) to install this page.");
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (err) {}
+      deferredInstallPrompt = null;
+      button.classList.add("hidden");
+    });
+    if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+    }
+  }
+
   /* Global bindings */
   function bindEvents() {
+    bindInstall();
     document.querySelectorAll(".nav-btn").forEach(function (btn) {
       btn.addEventListener("click", function () { setView(btn.getAttribute("data-view")); });
     });
@@ -2357,7 +2574,9 @@
       const status = await readBody(statusResponse);
       if (status) {
         state.authEnabled = !!status.auth_enabled;
-        if (status.keys_file && $("keys-file-path")) $("keys-file-path").textContent = status.keys_file;
+        if (typeof status.ui_context_chars === "number" && status.ui_context_chars > 0) {
+          state.contextChars = status.ui_context_chars;
+        }
       }
     } catch (err) {}
 
@@ -2384,6 +2603,7 @@
           state.keys = Array.isArray(body.keys) ? body.keys : [];
           state.currentKeyId = body.current_key_id || null;
           state.authEnabled = !!body.auth_enabled;
+          if (body.keys_file && $("keys-file-path")) $("keys-file-path").textContent = body.keys_file;
         }
         updateAuthUi();
       } catch (err) {

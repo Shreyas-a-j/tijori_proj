@@ -9,6 +9,18 @@ import re
 import secrets
 
 _PLACEHOLDER_RE = re.compile(r"<TJ_[A-Z_]+_\d+_[0-9a-f]{6}>")
+_MAX_PLACEHOLDER_CHARS = 96
+
+
+def _is_partial_placeholder(tail: str) -> bool:
+    """Return True when ``tail`` could still become a placeholder token."""
+    if not tail or len(tail) > _MAX_PLACEHOLDER_CHARS or ">" in tail:
+        return False
+    if "<TJ_".startswith(tail):
+        return True
+    if not tail.startswith("<TJ_"):
+        return False
+    return all(ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_" for ch in tail[1:])
 
 
 class Vault:
@@ -87,3 +99,37 @@ class Vault:
     def __reduce__(self):  # type: ignore[no-untyped-def]
         # Also block pickle's reduce path.
         raise TypeError("Vault cannot be pickled or serialized because it contains sensitive mappings")
+
+
+class StreamRestorer:
+    """Restore vault placeholders incrementally from streamed model chunks.
+
+    Placeholders can be split across chunks. The restorer holds back only a
+    trailing fragment that could still become a placeholder and restores all
+    complete tokens immediately.
+    """
+
+    __slots__ = ("_vault", "_buffer")
+
+    def __init__(self, vault: Vault) -> None:
+        self._vault = vault
+        self._buffer = ""
+
+    def feed(self, chunk: str) -> str:
+        if not chunk:
+            return ""
+        self._buffer += chunk
+        cut = len(self._buffer)
+        last_open = self._buffer.rfind("<")
+        if last_open != -1 and _is_partial_placeholder(self._buffer[last_open:]):
+            cut = last_open
+        if cut <= 0:
+            return ""
+        ready = self._buffer[:cut]
+        self._buffer = self._buffer[cut:]
+        return self._vault.restore(ready)
+
+    def flush(self) -> str:
+        remaining = self._buffer
+        self._buffer = ""
+        return self._vault.restore(remaining)

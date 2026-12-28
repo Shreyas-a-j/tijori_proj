@@ -8,10 +8,12 @@ logged or embedded in exception messages.
 from __future__ import annotations
 
 import io
+import os
 import shutil
 import subprocess
 import tempfile
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -145,14 +147,20 @@ def _extract_pdf(data: bytes) -> tuple[str, list[str]]:
         if proc.returncode != 0:
             raise DocumentError("no readable text found in PDF")
         pages = sorted(Path(tmp).glob("page-*.png"))
-        chunks: list[str] = []
-        for page in pages:
+
+        def _ocr_page(page: Path) -> str:
             ocr = _run_tool([tesseract, str(page), "stdout", "--psm", "6"], timeout=60)
             if ocr.returncode != 0:
-                continue
-            page_text = ocr.stdout.decode("utf-8", errors="replace").strip()
-            if page_text:
-                chunks.append(page_text)
+                return ""
+            return ocr.stdout.decode("utf-8", errors="replace").strip()
+
+        workers = min(len(pages), max(1, min(4, os.cpu_count() or 1)))
+        if workers <= 1:
+            results = [_ocr_page(page) for page in pages]
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                results = list(pool.map(_ocr_page, pages))
+        chunks: list[str] = [page_text for page_text in results if page_text]
         if not chunks:
             raise DocumentError("no readable text found in PDF")
         warnings.append("PDF text was extracted with OCR; check for recognition errors.")

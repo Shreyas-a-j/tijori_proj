@@ -6,7 +6,8 @@ import logging
 import math
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
@@ -20,6 +21,7 @@ from tijori_lite.contracts import (
 )
 from tijori_lite.errors import error_payload
 from tijori_lite.masking import Vault, apply_policy
+from tijori_lite.masking.vault import StreamRestorer
 from tijori_lite.upstream import UpstreamClient
 
 logger = logging.getLogger("tijori_lite.pipeline")
@@ -122,6 +124,37 @@ def _now_iso() -> str:
     )
 
 
+def _init_trace(trace: dict[str, Any] | None) -> None:
+    if trace is not None:
+        trace.clear()
+        trace.update(
+            {
+                "messages": [],
+                "outbound": None,
+                "upstream_reply_raw": None,
+                "restored_reply": None,
+                "decision": None,
+                "blocked_types": [],
+            }
+        )
+
+
+def _finish_trace(trace: dict[str, Any] | None, record: AuditRecord) -> None:
+    if trace is not None:
+        trace["decision"] = record.decision.value
+        trace["latency_ms"] = record.latency_ms
+
+
+@dataclass
+class _Prepared:
+    outbound: dict[str, Any]
+    vault: Vault
+    totals: Counter[str]
+    masked_count: int
+    key_id: str | None
+    started: float
+
+
 class Pipeline:
     """One instance per app; detector, policy and audit live for the process."""
 
@@ -173,39 +206,19 @@ class Pipeline:
         """Write one audit row for an early rejection (auth/size/invalid)."""
         return self._record(decision, counts or {}, key_id, started)
 
-    async def process(
+    def _prepare(
         self,
         request_json: object,
         key_id: str | None,
-        *,
-        trace: dict[str, Any] | None = None,
-        upstream: UpstreamClient | None = None,
-    ) -> tuple[int, dict[str, Any], AuditRecord]:
-        started = self._clock()
-        if trace is not None:
-            trace.clear()
-            trace.update(
-                {
-                    "messages": [],
-                    "outbound": None,
-                    "upstream_reply_raw": None,
-                    "restored_reply": None,
-                    "decision": None,
-                    "blocked_types": [],
-                }
-            )
-
-        def _finish(record: AuditRecord) -> None:
-            if trace is not None:
-                trace["decision"] = record.decision.value
-                trace["latency_ms"] = record.latency_ms
-
+        trace: dict[str, Any] | None,
+        started: float,
+    ) -> tuple[_Prepared | None, tuple[int, dict[str, Any], AuditRecord] | None]:
         try:
             normalized = normalize_chat_request(request_json)
         except RequestError as exc:
             record = self._record(Decision.REJECTED_INVALID, {}, key_id, started)
-            _finish(record)
-            return (
+            _finish_trace(trace, record)
+            return None, (
                 400,
                 error_payload(str(exc), "invalid_request_error", "invalid_request"),
                 record,
@@ -224,12 +237,10 @@ class Pipeline:
                 record = self._record(
                     Decision.REJECTED_DETECTOR_ERROR, dict(totals), key_id, started
                 )
-                _finish(record)
-                return (
+                _finish_trace(trace, record)
+                return None, (
                     500,
-                    error_payload(
-                        "detection failed", "server_error", "detector_error"
-                    ),
+                    error_payload("detection failed", "server_error", "detector_error"),
                     record,
                 )
             try:
@@ -250,8 +261,8 @@ class Pipeline:
                 record = self._record(
                     Decision.REJECTED_DETECTOR_ERROR, dict(totals), key_id, started
                 )
-                _finish(record)
-                return (
+                _finish_trace(trace, record)
+                return None, (
                     500,
                     error_payload(
                         "policy processing failed", "server_error", "policy_error"
@@ -273,14 +284,14 @@ class Pipeline:
             if result.blocked:
                 if trace is not None:
                     trace["blocked_types"] = list(result.blocked_types)
-                record = self._record(
-                    Decision.BLOCKED, dict(totals), key_id, started
-                )
-                _finish(record)
-                return (
+                record = self._record(Decision.BLOCKED, dict(totals), key_id, started)
+                _finish_trace(trace, record)
+                return None, (
                     422,
                     error_payload(
-                        "request blocked by policy", "policy_error", "blocked",
+                        "request blocked by policy",
+                        "policy_error",
+                        "blocked",
                         {"entity_types": list(result.blocked_types)},
                     ),
                     record,
@@ -293,15 +304,38 @@ class Pipeline:
         outbound["messages"] = masked_messages
         if trace is not None:
             trace["outbound"] = outbound
+        return _Prepared(
+            outbound=outbound,
+            vault=vault,
+            totals=totals,
+            masked_count=masked_count,
+            key_id=key_id,
+            started=started,
+        ), None
+
+    async def process(
+        self,
+        request_json: object,
+        key_id: str | None,
+        *,
+        trace: dict[str, Any] | None = None,
+        upstream: UpstreamClient | None = None,
+    ) -> tuple[int, dict[str, Any], AuditRecord]:
+        started = self._clock()
+        _init_trace(trace)
+        prepared, early = self._prepare(request_json, key_id, trace, started)
+        if early is not None:
+            return early
+        assert prepared is not None
 
         try:
             client = upstream if upstream is not None else self._upstream
-            upstream_response = await client.complete(outbound)
+            upstream_response = await client.complete(prepared.outbound)
         except Exception:
             record = self._record(
-                Decision.UPSTREAM_ERROR, dict(totals), key_id, started
+                Decision.UPSTREAM_ERROR, dict(prepared.totals), key_id, started
             )
-            _finish(record)
+            _finish_trace(trace, record)
             return (
                 502,
                 error_payload(
@@ -321,17 +355,98 @@ class Pipeline:
                 if isinstance(message, dict) and isinstance(message.get("content"), str):
                     if raw_reply is None:
                         raw_reply = message["content"]
-                    message["content"] = vault.restore(message["content"])
+                    message["content"] = prepared.vault.restore(message["content"])
                     if restored_reply is None:
                         restored_reply = message["content"]
         if trace is not None:
             trace["upstream_reply_raw"] = raw_reply
             trace["restored_reply"] = restored_reply
 
-        decision = Decision.MASKED if masked_count > 0 else Decision.ALLOWED
-        record = self._record(decision, dict(totals), key_id, started)
-        _finish(record)
+        decision = Decision.MASKED if prepared.masked_count > 0 else Decision.ALLOWED
+        record = self._record(decision, dict(prepared.totals), key_id, started)
+        _finish_trace(trace, record)
         return 200, upstream_response, record
+
+    async def open_stream(
+        self,
+        request_json: object,
+        key_id: str | None,
+        *,
+        trace: dict[str, Any] | None = None,
+        upstream: UpstreamClient | None = None,
+    ) -> tuple[
+        tuple[int, dict[str, Any], AuditRecord] | None,
+        AsyncIterator[dict[str, Any]] | None,
+    ]:
+        """Validate, detect and mask, then return an async stream of events.
+
+        Early rejections return the same ``(status, payload, record)`` tuple as
+        :meth:`process`. On success the iterator yields ``delta``, ``done`` or
+        ``error`` event dicts.
+        """
+        started = self._clock()
+        _init_trace(trace)
+        prepared, early = self._prepare(request_json, key_id, trace, started)
+        if early is not None:
+            return early, None
+        assert prepared is not None
+
+        async def _events() -> AsyncIterator[dict[str, Any]]:
+            client = upstream if upstream is not None else self._upstream
+            restorer = StreamRestorer(prepared.vault)
+            raw_parts: list[str] = []
+            restored_parts: list[str] = []
+            try:
+                async for delta in client.complete_stream(prepared.outbound):
+                    raw_parts.append(delta)
+                    ready = restorer.feed(delta)
+                    if ready:
+                        restored_parts.append(ready)
+                        yield {"type": "delta", "content": ready}
+                tail = restorer.flush()
+                if tail:
+                    restored_parts.append(tail)
+                    yield {"type": "delta", "content": tail}
+            except Exception:
+                restored_so_far = "".join(restored_parts)
+                record = self._record(
+                    Decision.UPSTREAM_ERROR, dict(prepared.totals), key_id, started
+                )
+                _finish_trace(trace, record)
+                yield {
+                    "type": "error",
+                    "status": 502,
+                    "payload": error_payload(
+                        "upstream request failed",
+                        "upstream_error",
+                        "upstream_unavailable",
+                    ),
+                    "trace": trace,
+                    "reply": restored_so_far,
+                    "word_count": len(restored_so_far.split()),
+                }
+                return
+
+            raw_reply = "".join(raw_parts)
+            restored_reply = "".join(restored_parts)
+            if trace is not None:
+                trace["upstream_reply_raw"] = raw_reply
+                trace["restored_reply"] = restored_reply
+            decision = (
+                Decision.MASKED if prepared.masked_count > 0 else Decision.ALLOWED
+            )
+            record = self._record(decision, dict(prepared.totals), key_id, started)
+            _finish_trace(trace, record)
+            yield {
+                "type": "done",
+                "status": 200,
+                "reply": restored_reply,
+                "trace": trace,
+                "word_count": len(restored_reply.split()),
+                "decision": decision.value,
+            }
+
+        return None, _events()
 
 
 _default_pipeline: Pipeline | None = None

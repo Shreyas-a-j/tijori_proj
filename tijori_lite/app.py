@@ -14,8 +14,9 @@ from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 from tijori_lite.audit import AuditLog
 from tijori_lite.auth import (
@@ -38,7 +39,10 @@ from tijori_lite.ui_service import UiError, UiService, export_document
 from tijori_lite.upstream import UpstreamClient
 
 logger = logging.getLogger("tijori_lite.app")
-UI_PAGE = Path(__file__).resolve().parent / "static" / "index.html"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+UI_PAGE = STATIC_DIR / "index.html"
+MANIFEST_PAGE = STATIC_DIR / "manifest.webmanifest"
+SERVICE_WORKER = STATIC_DIR / "sw.js"
 KEY_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 MAX_PROVIDER_KEY_CHARS = 4096
 
@@ -57,7 +61,9 @@ def _clean_base_url(value: object) -> str:
     return url
 
 
-def _build_provider_client(provider: object, cfg: Config) -> UpstreamClient:
+def _build_provider_client(
+    provider: object, cfg: Config, http_client: httpx.AsyncClient | None = None
+) -> UpstreamClient:
     if not isinstance(provider, dict):
         raise ValueError("provider must be an object")
     mode = provider.get("mode")
@@ -69,10 +75,22 @@ def _build_provider_client(provider: object, cfg: Config) -> UpstreamClient:
         raw_key = ""
     if not isinstance(raw_key, str) or len(raw_key) > MAX_PROVIDER_KEY_CHARS:
         raise ValueError("provider api key is invalid")
-    return UpstreamClient(base_url, raw_key, timeout=cfg.upstream_timeout)
+    extra = {"keep_alive": "30m"} if mode == "local" else None
+    return UpstreamClient(
+        base_url,
+        raw_key,
+        timeout=cfg.upstream_timeout,
+        client=http_client,
+        extra_payload=extra,
+    )
 
 
-async def _fetch_provider_models(mode: str, base_url: str, api_key: str) -> list[str]:
+async def _fetch_provider_models(
+    mode: str,
+    base_url: str,
+    api_key: str,
+    http_client: httpx.AsyncClient | None = None,
+) -> list[str]:
     base = base_url.rstrip("/")
     headers = {"Accept": "application/json"}
     if mode == "local":
@@ -83,8 +101,11 @@ async def _fetch_provider_models(mode: str, base_url: str, api_key: str) -> list
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
     timeout = httpx.Timeout(8.0, connect=3.0)
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        response = await client.get(url, headers=headers)
+    if http_client is not None:
+        response = await http_client.get(url, headers=headers, timeout=timeout)
+    else:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.get(url, headers=headers)
     if response.status_code != 200:
         raise ValueError("provider returned an error")
     data = response.json()
@@ -120,11 +141,19 @@ def create_app(config: Config | None = None) -> FastAPI:
         policy = load_policy(cfg.policy_path)
         detector = build_detector(neural=cfg.neural)
         audit = AuditLog(cfg.audit_db)
+        http_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(
+                cfg.upstream_timeout, connect=min(30.0, cfg.upstream_timeout)
+            ),
+            limits=httpx.Limits(max_keepalive_connections=20, max_connections=50),
+        )
         upstream = UpstreamClient(
             cfg.upstream_url,
             cfg.upstream_api_key,
             timeout=cfg.upstream_timeout,
+            client=http_client,
         )
+        app.state.http_client = http_client
         app.state.keys = entries
         app.state.auth_enabled = bool(entries)
         app.state.pipeline = Pipeline(detector, policy, audit, upstream)
@@ -132,11 +161,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         try:
             yield
         finally:
+            await http_client.aclose()
             audit.close()
 
     app = FastAPI(title="Tijori Lite", lifespan=lifespan)
-    static_dir = Path(__file__).resolve().parent / "static"
-    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
     async def _authenticate(
         request: Request, started: float, *, record: bool = True
@@ -213,6 +242,25 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def ui() -> FileResponse:
         return FileResponse(UI_PAGE, media_type="text/html")
 
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    async def manifest() -> FileResponse:
+        return FileResponse(
+            MANIFEST_PAGE,
+            media_type="application/manifest+json",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    @app.get("/sw.js", include_in_schema=False)
+    async def service_worker() -> FileResponse:
+        return FileResponse(
+            SERVICE_WORKER,
+            media_type="text/javascript",
+            headers={
+                "Cache-Control": "no-cache",
+                "Service-Worker-Allowed": "/",
+            },
+        )
+
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:
         return {"status": "ok"}
@@ -223,12 +271,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         return {
             "auth_enabled": bool(app.state.auth_enabled),
             "key_count": len(app.state.keys),
-            "keys_file": cfg.keys_file,
+            "ui_context_chars": cfg.ui_context_chars,
         }
 
     @app.get("/ui/keys")
     async def ui_list_keys(request: Request):
         started = time.perf_counter()
+        cfg: Config = app.state.config
         key_id, auth_error = await _authenticate(request, started, record=False)
         if auth_error is not None:
             return auth_error
@@ -238,6 +287,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "auth_enabled": bool(app.state.auth_enabled),
                 "current_key_id": key_id,
                 "keys": [{"id": entry.id} for entry in app.state.keys],
+                "keys_file": cfg.keys_file,
             },
         )
 
@@ -377,7 +427,9 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "invalid_provider",
             )
         try:
-            models = await _fetch_provider_models(mode, base_url, raw_key)
+            models = await _fetch_provider_models(
+                mode, base_url, raw_key, app.state.http_client
+            )
         except Exception:
             logger.warning("provider model list failed")
             return error_response(
@@ -426,8 +478,12 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "invalid_document",
             )
         try:
-            result = app.state.ui.process_document(
-                parsed.get("name"), parsed.get("data_base64"), key_id, started
+            result = await run_in_threadpool(
+                app.state.ui.process_document,
+                parsed.get("name"),
+                parsed.get("data_base64"),
+                key_id,
+                started,
             )
         except UiError as exc:
             return error_response(exc.status_code, exc.message, exc.error_type, exc.code)
@@ -447,13 +503,17 @@ def create_app(config: Config | None = None) -> FastAPI:
         if body_error is not None:
             return body_error
 
+        stream_requested = isinstance(parsed, dict) and parsed.get("stream") is True
         document_context: Any = None
         provider_client: UpstreamClient | None = None
+        request_payload: Any = parsed
         if isinstance(parsed, dict):
             document_context = parsed.get("document_context")
             if parsed.get("provider") is not None:
                 try:
-                    provider_client = _build_provider_client(parsed.get("provider"), cfg)
+                    provider_client = _build_provider_client(
+                        parsed.get("provider"), cfg, app.state.http_client
+                    )
                 except ValueError:
                     pipeline.record_rejection(Decision.REJECTED_INVALID, key_id, started)
                     return error_response(
@@ -463,17 +523,65 @@ def create_app(config: Config | None = None) -> FastAPI:
                         "invalid_provider",
                     )
         context_text, context_info = app.state.ui.prepare_context(document_context)
-        request_payload: Any = parsed
-        if context_text and isinstance(parsed, dict):
-            raw_messages = parsed.get("messages")
-            if isinstance(raw_messages, list):
-                request_payload = dict(parsed)
-                request_payload["messages"] = [
-                    {"role": "system", "content": context_text},
-                    *raw_messages,
-                ]
+        if isinstance(parsed, dict):
+            request_payload = dict(parsed)
+            request_payload.pop("stream", None)
+            if context_text:
+                raw_messages = request_payload.get("messages")
+                if isinstance(raw_messages, list):
+                    request_payload["messages"] = [
+                        {"role": "system", "content": context_text},
+                        *raw_messages,
+                    ]
 
         trace: dict[str, Any] = {}
+        if stream_requested:
+            early, events = await pipeline.open_stream(
+                request_payload, key_id, trace=trace, upstream=provider_client
+            )
+            if early is not None:
+                status, payload, _record = early
+                body = dict(payload) if isinstance(payload, dict) else {
+                    "error": {"message": "internal error"}
+                }
+                body["tijori_trace"] = trace
+                body["word_count"] = 0
+                body["context"] = context_info
+                return JSONResponse(status_code=status, content=body)
+            assert events is not None
+
+            async def _sse() -> AsyncIterator[str]:
+                try:
+                    async for event in events:
+                        if event.get("type") in ("done", "error"):
+                            event["context"] = context_info
+                        yield "data: " + json.dumps(event, separators=(",", ":")) + "\n\n"
+                except Exception:
+                    logger.warning("streaming response failed")
+                    fallback = {
+                        "type": "error",
+                        "status": 500,
+                        "payload": {
+                            "error": {
+                                "message": "internal error",
+                                "type": "server_error",
+                                "code": "stream_failed",
+                            }
+                        },
+                        "trace": trace,
+                        "reply": "",
+                        "word_count": 0,
+                        "context": context_info,
+                    }
+                    yield "data: " + json.dumps(fallback) + "\n\n"
+                yield "data: [DONE]\n\n"
+
+            return StreamingResponse(
+                _sse(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+
         status, payload, _record = await pipeline.process(
             request_payload, key_id, trace=trace, upstream=provider_client
         )

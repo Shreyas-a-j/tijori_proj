@@ -1,0 +1,332 @@
+"""Tests for streaming UI chat, provider overrides, model lists and key management."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from tests.conftest import mock_received, write_keys_file
+from tijori_lite.app import create_app
+from tijori_lite.config import Config
+from tijori_lite.masking import Vault
+from tijori_lite.masking.vault import StreamRestorer
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+POLICY = REPO_ROOT / "config" / "policy.yaml"
+RAW_KEY = "key-ui-test-raw-123"
+AUTH = {"Authorization": f"Bearer {RAW_KEY}"}
+PAN = "ABCPE1234F"
+PEM = "-----BEGIN RSA PRIVATE KEY-----\nMIIBOgIBAAJBAK\n-----END RSA PRIVATE KEY-----"
+
+
+def _config(tmp_path: Path, upstream: str, **over: object) -> Config:
+    keys = tmp_path / "keys.yaml"
+    write_keys_file(keys, "demo", RAW_KEY)
+    base: dict[str, object] = dict(
+        host="127.0.0.1",
+        port=8080,
+        keys_file=str(keys),
+        policy_path=str(POLICY),
+        audit_db=str(tmp_path / "audit.db"),
+        upstream_url=upstream,
+        upstream_api_key="",
+        max_body_bytes=4096,
+        neural=False,
+        upstream_timeout=180.0,
+    )
+    base.update(over)
+    return Config(**base)  # type: ignore[arg-type]
+
+
+def _chat(content: str, **extra: object) -> dict[str, object]:
+    body: dict[str, object] = {
+        "model": "mock-model",
+        "messages": [{"role": "user", "content": content}],
+    }
+    body.update(extra)
+    return body
+
+
+def _sse_events(raw: str) -> list[dict[str, object]]:
+    events: list[dict[str, object]] = []
+    for block in raw.split("\n\n"):
+        block = block.strip()
+        if not block.startswith("data:"):
+            continue
+        payload = block[5:].strip()
+        if not payload or payload == "[DONE]":
+            continue
+        events.append(json.loads(payload))
+    return events
+
+
+def test_stream_restorer_handles_split_placeholders_and_partial_literals() -> None:
+    vault = Vault()
+    token = vault._issue("PAN", PAN)
+    restorer = StreamRestorer(vault)
+    out = "".join(restorer.feed(chunk) for chunk in [token[:2], token[2:11], token[11:]])
+    out += restorer.flush()
+    assert out == PAN
+    assert token not in out
+
+    restorer = StreamRestorer(vault)
+    pieces = [restorer.feed(ch) for ch in f"before {token} after <Test <TJ_UNKNOWN_1_000000>"]
+    pieces.append(restorer.flush())
+    combined = "".join(pieces)
+    assert combined == f"before {PAN} after <Test <TJ_UNKNOWN_1_000000>"
+
+    restorer = StreamRestorer(vault)
+    assert restorer.feed("<T") == ""
+    assert restorer.feed("est") == "<Test"
+    assert restorer.flush() == ""
+
+
+def test_ui_chat_stream_restores_placeholders_and_hides_them_from_upstream(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        response = client.post(
+            "/ui/chat",
+            json=_chat(f"Mera PAN {PAN} hai. Repeat it.", stream=True),
+            headers=AUTH,
+        )
+        rows = app.state.pipeline._audit.fetch_recent()
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = _sse_events(response.text)
+    deltas = "".join(
+        str(event["content"]) for event in events if event.get("type") == "delta"
+    )
+    done_events = [event for event in events if event.get("type") == "done"]
+    assert done_events
+    done = done_events[-1]
+    assert deltas
+    assert PAN in deltas
+    assert "<TJ_" not in deltas
+    assert done["reply"] == deltas
+    assert done["decision"] == "masked"
+    assert done["word_count"] > 0
+    trace = done["trace"]
+    assert trace["decision"] == "masked"
+    assert trace["outbound"]["messages"][0]["content"].count("<TJ_PAN_") == 1
+    assert "<TJ_PAN_" in trace["upstream_reply_raw"]
+    assert PAN in trace["restored_reply"]
+    received = mock_received(clean_mock)
+    assert len(received) == 1
+    assert PAN not in received[0]
+    assert "<TJ_PAN_" in received[0]
+    assert len(rows) == 1
+    assert rows[0]["decision"] == "masked"
+    assert PAN not in json.dumps(rows)
+
+
+def test_ui_chat_stream_blocked_returns_json_422_without_upstream(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        response = client.post(
+            "/ui/chat",
+            json=_chat(PEM, stream=True),
+            headers=AUTH,
+        )
+    assert response.status_code == 422
+    assert response.headers["content-type"].startswith("application/json")
+    body = response.json()
+    assert body["entity_types"] == ["PEM_PRIVATE_KEY"]
+    assert body["tijori_trace"]["decision"] == "blocked"
+    assert body["tijori_trace"]["outbound"] is None
+    assert mock_received(clean_mock) == []
+
+
+def test_ui_chat_stream_upstream_error_emits_error_event(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        response = client.post(
+            "/ui/chat",
+            json=_chat(
+                "hello",
+                stream=True,
+                provider={"mode": "online", "base_url": "http://127.0.0.1:1", "api_key": ""},
+            ),
+            headers=AUTH,
+        )
+        rows = app.state.pipeline._audit.fetch_recent()
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = _sse_events(response.text)
+    errors = [event for event in events if event.get("type") == "error"]
+    assert errors
+    error = errors[-1]
+    assert error["status"] == 502
+    assert error["trace"]["decision"] == "upstream_error"
+    assert "upstream request failed" in error["payload"]["error"]["message"]
+    assert not any(event.get("type") == "done" for event in events)
+    assert rows[-1]["decision"] == "upstream_error"
+    assert "hello" not in json.dumps(rows)
+
+
+def test_ui_chat_provider_override_local_adds_keep_alive_and_online_does_not(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        local = client.post(
+            "/ui/chat",
+            json=_chat(
+                f"PAN {PAN}",
+                provider={"mode": "local", "base_url": clean_mock, "api_key": ""},
+            ),
+            headers=AUTH,
+        )
+    assert local.status_code == 200
+    first = json.loads(mock_received(clean_mock)[0])
+    assert first["keep_alive"] == "30m"
+    assert "<TJ_PAN_" in json.dumps(first)
+    assert PAN not in json.dumps(first)
+
+    with TestClient(app) as client:
+        online = client.post(
+            "/ui/chat",
+            json=_chat(
+                "hello online",
+                provider={
+                    "mode": "online",
+                    "base_url": clean_mock + "/v1",
+                    "api_key": "provider-secret",
+                },
+            ),
+            headers=AUTH,
+        )
+    assert online.status_code == 200
+    second = json.loads(mock_received(clean_mock)[1])
+    assert "keep_alive" not in second
+    assert second["model"] == "mock-model"
+
+
+def test_ui_chat_rejects_invalid_provider_settings(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock, max_body_bytes=20000))
+    invalid = [
+        {"mode": "other", "base_url": clean_mock},
+        {"mode": "local", "base_url": "ftp://example.invalid"},
+        {"mode": "online", "base_url": clean_mock, "api_key": "x" * 5000},
+        {"mode": "online", "base_url": "http://user:pass@example.com"},
+    ]
+    with TestClient(app) as client:
+        for provider in invalid:
+            response = client.post(
+                "/ui/chat",
+                json=_chat("hello", provider=provider),
+                headers=AUTH,
+            )
+            assert response.status_code == 400
+            assert response.json()["error"]["code"] == "invalid_provider"
+        rows = app.state.pipeline._audit.fetch_recent()
+    assert mock_received(clean_mock) == []
+    assert rows and all(row["decision"] == "rejected_invalid" for row in rows)
+
+
+def test_ui_models_lists_local_and_online_models(tmp_path: Path, clean_mock: str) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        assert (
+            client.post("/ui/models", json={"mode": "local", "base_url": clean_mock}).status_code
+            == 401
+        )
+        local = client.post(
+            "/ui/models",
+            json={"mode": "local", "base_url": clean_mock, "api_key": ""},
+            headers=AUTH,
+        )
+        online = client.post(
+            "/ui/models",
+            json={"mode": "online", "base_url": clean_mock + "/v1", "api_key": ""},
+            headers=AUTH,
+        )
+        bad_mode = client.post(
+            "/ui/models", json={"mode": "other", "base_url": clean_mock}, headers=AUTH
+        )
+        unreachable = client.post(
+            "/ui/models",
+            json={"mode": "online", "base_url": "http://127.0.0.1:1"},
+            headers=AUTH,
+        )
+    assert local.status_code == 200
+    assert local.json()["models"] == ["mock-model", "qwen2.5:3b"]
+    assert online.status_code == 200
+    assert online.json()["models"] == ["mock-model", "mock-model-2"]
+    assert bad_mode.status_code == 400
+    assert unreachable.status_code == 502
+
+
+def test_ui_key_lifecycle_without_initial_keys(tmp_path: Path, clean_mock: str) -> None:
+    keys = tmp_path / "new-keys.yaml"
+    app = create_app(_config(tmp_path, clean_mock, keys_file=str(keys)))
+    with TestClient(app) as client:
+        status = client.get("/ui/status").json()
+        assert status["auth_enabled"] is False
+        assert "keys_file" not in status
+        assert status["ui_context_chars"] == 12000
+
+        created = client.post("/ui/keys", json={"id": "laptop"})
+        assert created.status_code == 201
+        body = created.json()
+        raw_key = body["key"]
+        assert raw_key.startswith("key-")
+        assert body["keys"] == [{"id": "laptop"}]
+        saved = keys.read_text(encoding="utf-8")
+        assert raw_key not in saved
+        assert "sha256" in saved
+
+        assert client.get("/ui/status").json()["auth_enabled"] is True
+        assert client.get("/ui/keys").status_code == 401
+        headers = {"Authorization": f"Bearer {raw_key}"}
+        listed = client.get("/ui/keys", headers=headers)
+        assert listed.status_code == 200
+        listed_body = listed.json()
+        assert listed_body["current_key_id"] == "laptop"
+        assert listed_body["keys_file"] == str(keys)
+
+        duplicate = client.post("/ui/keys", json={"id": "laptop"}, headers=headers)
+        assert duplicate.status_code == 409
+        bad_id = client.post("/ui/keys", json={"id": "bad id"}, headers=headers)
+        assert bad_id.status_code == 400
+        second = client.post("/ui/keys", json={"id": "desktop"}, headers=headers)
+        assert second.status_code == 201
+        second_key = second.json()["key"]
+        saved = keys.read_text(encoding="utf-8")
+        assert raw_key not in saved and second_key not in saved
+
+        revoked = client.delete("/ui/keys/laptop", headers=headers)
+        assert revoked.status_code == 200
+        assert revoked.json()["keys"] == [{"id": "desktop"}]
+        assert client.get("/ui/keys", headers=headers).status_code == 401
+        second_headers = {"Authorization": f"Bearer {second_key}"}
+        assert client.get("/ui/keys", headers=second_headers).json()["current_key_id"] == (
+            "desktop"
+        )
+
+        revoked_last = client.delete("/ui/keys/desktop", headers=second_headers)
+        assert revoked_last.status_code == 200
+        assert revoked_last.json()["auth_enabled"] is False
+        assert client.get("/ui/status").json()["auth_enabled"] is False
+        assert client.get("/ui/keys").status_code == 200
+
+
+def test_ui_keys_cannot_remove_last_key_on_non_localhost(tmp_path: Path, clean_mock: str) -> None:
+    app = create_app(_config(tmp_path, clean_mock, host="0.0.0.0"))
+    with TestClient(app) as client:
+        response = client.delete("/ui/keys/demo", headers=AUTH)
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "last_key_required"
+        still = client.get("/ui/keys", headers=AUTH)
+        assert still.status_code == 200
+        assert still.json()["auth_enabled"] is True
+        assert [item["id"] for item in still.json()["keys"]] == ["demo"]
