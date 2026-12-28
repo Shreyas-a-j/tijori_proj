@@ -109,10 +109,15 @@ Environment: fresh virtualenv `/tmp/tijori-venv`, Python 3.14.4,
 - `eval/REPORT.md` and `eval/results.json` regenerated with the real rule detector on the 286-row synthetic corpus (all 210 gold spans matched; 0 detector errors).
 - `LIMITATIONS.md` updated to describe the real detector and the 286-row synthetic corpus.
 
+## Additions after the integration pass
+
+- `tijori_lite/agentmail_adapter.py` and `tests/integration/test_agentmail_adapter.py` added: optional AgentMail inbox helper. Import has no side effects; inbound mail only becomes a `PendingReply` record; sends and replies need `approved=True`; untrusted events are rejected before their content is read. `agentmail` added to `pyproject.toml` dependencies and `AGENTMAIL_API_KEY` added to `.env.example`.
+- `SETUP.md` and `.env.example` note that all setup credentials are free: local `genkey`, local Ollama, empty upstream key, and the AgentMail free plan (no credit card). `SETUP.md` has an optional AgentMail section.
+
 ## Final status
 
 - `ruff check .`: passed.
-- `python -m pytest -q`: **421 passed, 2 skipped** (the 2 skips are the optional Presidio/GLiNER tests; extras are not installed).
+- `python -m pytest -q`: **430 passed, 2 skipped** (the 2 skips are the optional Presidio/GLiNER tests; extras are not installed).
 - `tests/integration/test_acceptance.py`: all 10 acceptance tests pass against the real modules and the mock provider.
 - Fresh clone of `fix/integration` in a new virtualenv: `SETUP.md` install, `genkey`, mock provider, proxy, `scripts/sdk_smoke.py` and audit CLI all succeeded (mock received a placeholder and reply restored the synthetic PAN).
 - Ollama `qwen2.5:3b` smoke run succeeded on this machine.
