@@ -105,6 +105,29 @@ def test_ui_document_masks_returns_offsets_and_audits(tmp_path: Path, clean_mock
     assert PAN not in json.dumps(rows)
 
 
+def test_ui_document_extracts_and_masks_aadhaar_with_all_first_digits(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    aadhaar = "8000 0000 0008"
+    with TestClient(app) as client:
+        response = client.post(
+            "/ui/documents/process",
+            json=_doc("aadhaar.txt", f"UIDAI Aadhaar No. {aadhaar}\nName: Synthetic"),
+            headers=AUTH,
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["decision"] == "masked"
+    assert body["entity_counts"] == {"AADHAAR": 1}
+    assert aadhaar in body["original_text"]
+    assert aadhaar not in body["masked_text"]
+    assert "<TJ_AADHAAR_" in body["masked_text"]
+    assert any(
+        finding["entity_type"] == "AADHAAR" for finding in body["findings"]
+    )
+
+
 def test_ui_document_blocked_returns_result_without_masked_copy(
     tmp_path: Path, clean_mock: str
 ) -> None:

@@ -2638,7 +2638,7 @@
 
   function fillPlaceholders(container, text) {
     const value = String(text || "");
-    const pattern = /(\[[A-Z0-9_]+_\d+\]|\[REDACTED[^\]]*\])/g;
+    const pattern = /(<TJ_[A-Z0-9_]+_\d+_[0-9a-f]{6}>|\[[A-Z0-9_]+_\d+\]|\[REDACTED[^\]]*\])/g;
     let last = 0;
     let match;
     while ((match = pattern.exec(value)) !== null) {

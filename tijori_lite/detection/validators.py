@@ -29,7 +29,7 @@ _VERHOEFF_P = (
     (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
     (1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
     (5, 8, 0, 3, 7, 9, 6, 1, 4, 2),
-    (8, 9, 1, 6, 0, 4, 3, 5, 7, 2),
+    (8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
     (9, 4, 5, 3, 1, 2, 6, 8, 7, 0),
     (4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
     (2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
@@ -83,9 +83,12 @@ DEFAULT_UPI_PROVIDERS = frozenset(
 )
 
 
+_AADHAAR_SEPARATOR_RE = re.compile(r"[\s\-\u2013\u2014]+")
+
+
 def verhoeff_valid(s: str) -> bool:
-    """Return True if ``s`` (digits, optional space/hyphen) passes Verhoeff."""
-    digits = s.replace(" ", "").replace("-", "")
+    """Return True if ``s`` (digits, optional separators) passes Verhoeff."""
+    digits = _AADHAAR_SEPARATOR_RE.sub("", s)
     if not digits or not digits.isascii() or not digits.isdigit():
         return False
 
@@ -97,7 +100,7 @@ def verhoeff_valid(s: str) -> bool:
 
 def aadhaar_valid(s: str) -> bool:
     """Validate a 12-digit Aadhaar number using shape and the Verhoeff checksum."""
-    digits = re.sub(r"[ -]", "", s)
+    digits = _AADHAAR_SEPARATOR_RE.sub("", s)
     if len(digits) != 12 or not digits.isascii() or not digits.isdigit():
         return False
     if digits[0] not in "23456789":
