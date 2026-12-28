@@ -188,7 +188,9 @@ def apply_policy(
     for f, _action in resolved:
         counts[f.entity_type] = counts.get(f.entity_type, 0) + 1
 
-    blocked_types = tuple(sorted({f.entity_type for f, action in resolved if _norm_action(action) == "block"}))
+    blocked_types = sorted(
+        {f.entity_type for f, action in resolved if _norm_action(action) == "block"}
+    )
     blocked = len(blocked_types) > 0
 
     if blocked:
@@ -215,7 +217,7 @@ def apply_policy(
     return MaskResult(
         text=out,
         blocked=False,
-        blocked_types=(),
+        blocked_types=[],
         counts=counts,
         masked_count=masked_count,
     )

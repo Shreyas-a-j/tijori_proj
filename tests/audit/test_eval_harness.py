@@ -61,8 +61,11 @@ def test_results_json_shape(tmp_path: Path) -> None:
 
     assert data["corpus"]["rows"] == 10
     assert data["corpus"]["file_name"] == "sample_stub.jsonl"
-    assert "FakeDetector" in data["detector"]["name"]
-    assert data["warnings"], "stand-in detector must warn"
+    # P2 detection is merged, so the harness must use build_detector, not the
+    # old stand-in FakeDetector.
+    assert "build_detector" in data["detector"]["name"]
+    assert "FakeDetector" not in data["detector"]["name"]
+    assert data["warnings"] == []
 
     overall = data["overall"]
     for key in ("tp", "fp", "fn", "n_gold", "n_pred", "precision", "recall", "f1"):

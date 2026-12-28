@@ -31,17 +31,16 @@ def fake_detector(text: str) -> list[Finding]:
     """Plain detector stand-in with hard-coded findings and offsets."""
     if text == MESSAGE_ONE:
         return [
-            Finding(entity_type="PAN", start=4, end=14, value=PAN_VALUE, score=0.95),
-            Finding(entity_type="EMAIL", start=25, end=32, value=EMAIL_VALUE, score=0.9),
+            Finding(entity_type="PAN", start=4, end=14, score=0.95),
+            Finding(entity_type="EMAIL", start=25, end=32, score=0.9),
         ]
     if text == MESSAGE_TWO:
         return [
-            Finding(entity_type="PAN", start=10, end=20, value=PAN_VALUE, score=0.95),
+            Finding(entity_type="PAN", start=10, end=20, score=0.95),
             Finding(
                 entity_type="IN_MOBILE",
                 start=28,
                 end=38,
-                value=MOBILE_VALUE,
                 score=0.9,
             ),
         ]
@@ -51,7 +50,6 @@ def fake_detector(text: str) -> list[Finding]:
                 entity_type="PEM_PRIVATE_KEY",
                 start=7,
                 end=34,
-                value=PEM_VALUE,
                 score=1.0,
             ),
         ]

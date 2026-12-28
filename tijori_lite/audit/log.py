@@ -22,11 +22,10 @@ import math
 import sqlite3
 import threading
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from tijori_lite.contracts import ENTITY_TYPES, Decision
+from tijori_lite.contracts import ENTITY_TYPES, AuditRecord, Decision
 
 # Decision is the frozen contract enum stored in the audit.decision column.
 _DECISIONS: frozenset[str] = frozenset(decision.value for decision in Decision)
@@ -59,17 +58,6 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace(
         "+00:00", "Z"
     )
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class AuditRecord:
-    """One audit row. Holds counts only, never detected values."""
-
-    decision: Decision
-    entity_counts: Mapping[str, int] = field(default_factory=dict)
-    latency_ms: float = 0.0
-    ts: str | None = None
-    key_id: str | None = None
 
 
 # --- validation -------------------------------------------------------------

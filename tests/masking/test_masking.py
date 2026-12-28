@@ -19,8 +19,10 @@ class FakePolicy:
         return self._mapping.get(entity_type, self.default_action)
 
 
-def F(entity_type: str, start: int, end: int, value: str, score: float = 1.0) -> Finding:
-    return Finding(entity_type=entity_type, start=start, end=end, value=value, score=score)
+# The frozen contract Finding deliberately has no `value` field; offsets are
+# authoritative. Tests that still pass a value keep checking offset behaviour.
+def F(entity_type: str, start: int, end: int, _value: str = "", score: float = 1.0) -> Finding:
+    return Finding(entity_type=entity_type, start=start, end=end, score=score)
 
 
 # --- Vault tests ---
@@ -134,7 +136,7 @@ def test_single_mask_finding() -> None:
     res = apply_policy(text, findings, policy, v)
     assert isinstance(res, MaskResult)
     assert res.blocked is False
-    assert res.blocked_types == ()
+    assert res.blocked_types == []
     assert res.counts == {"PAN": 1}
     assert res.masked_count == 1
     assert "ABCDE1234F" not in res.text
@@ -172,7 +174,7 @@ def test_overlapping_findings_different_actions_block_wins() -> None:
     ]
     res = apply_policy(text, findings, policy, v)
     assert res.blocked is True
-    assert res.blocked_types == ("PAN",)
+    assert res.blocked_types == ["PAN"]
     assert res.counts == {"PAN": 1}
     assert res.text == ""
     assert res.masked_count == 0
@@ -238,7 +240,7 @@ def test_block_returns_blocked_true_and_empty_text() -> None:
     ]
     res = apply_policy(text, findings, policy, v)
     assert res.blocked is True
-    assert res.blocked_types == ("PEM_PRIVATE_KEY",)
+    assert res.blocked_types == ["PEM_PRIVATE_KEY"]
     assert res.counts == {"PAN": 1, "PEM_PRIVATE_KEY": 1}
     assert res.text == ""
     assert res.masked_count == 0
@@ -304,7 +306,7 @@ def test_huge_text_10k_findings_runs_fast() -> None:
     text = " ".join(parts)
     findings: list[Finding] = []
     offset = 0
-    for i, p in enumerate(parts):
+    for p in parts:
         start = offset
         end = start + len(p)
         findings.append(F("PAN", start, end, p))
@@ -349,7 +351,6 @@ def test_non_integer_offsets_are_ignored_safely(bad_span: tuple[object, object])
         entity_type="PAN",
         start=bad_span[0],  # type: ignore[arg-type]
         end=bad_span[1],  # type: ignore[arg-type]
-        value="ABCDE1234F",
     )
     res = apply_policy(text, [bad], policy, v)
     assert res.blocked is False
@@ -363,8 +364,8 @@ def test_invalid_score_does_not_crash_overlap_resolution() -> None:
     policy = FakePolicy({"PAN": "mask", "EMAIL": "mask"})
     text = "ABCDE1234F"
     findings = [
-        Finding(entity_type="PAN", start=0, end=10, value="ABCDE1234F", score=None),  # type: ignore[arg-type]
-        Finding(entity_type="EMAIL", start=0, end=10, value="ABCDE1234F", score="high"),  # type: ignore[arg-type]
+        Finding(entity_type="PAN", start=0, end=10, score=None),  # type: ignore[arg-type]
+        Finding(entity_type="EMAIL", start=0, end=10, score="high"),  # type: ignore[arg-type]
     ]
     res = apply_policy(text, findings, policy, v)
     assert res.masked_count == 1
