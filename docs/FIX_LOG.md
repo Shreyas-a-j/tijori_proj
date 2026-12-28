@@ -105,6 +105,7 @@ Environment: fresh virtualenv `/tmp/tijori-venv`, Python 3.14.4,
 - `.env.example` updated to all TIJORI_* variables and defaults.
 - `Dockerfile` and `docker-compose.yml` updated: copy `mock_provider`, use `policy.yaml` and `keys.yaml`, timeout 180, upstream real default without `/v1`.
 - `config/README.md`, `docs/DEMO.md`, `scripts/demo.sh` updated to YAML policy/keys and `/v1/chat/completions`; removed stale `config/policy.example.json` (JSON example had no `version` and did not load).
+- `scripts/demo.sh`, `SETUP.md` and `docs/DEMO.md` fixed: generate the keys file before `docker compose up`, because the proxy refuses to start on `0.0.0.0` without it.
 - `eval/REPORT.md` and `eval/results.json` regenerated with the real rule detector on the 286-row synthetic corpus (all 210 gold spans matched; 0 detector errors).
 - `LIMITATIONS.md` updated to describe the real detector and the 286-row synthetic corpus.
 
@@ -115,7 +116,8 @@ Environment: fresh virtualenv `/tmp/tijori-venv`, Python 3.14.4,
 - `tests/integration/test_acceptance.py`: all 10 acceptance tests pass against the real modules and the mock provider.
 - Fresh clone of `fix/integration` in a new virtualenv: `SETUP.md` install, `genkey`, mock provider, proxy, `scripts/sdk_smoke.py` and audit CLI all succeeded (mock received a placeholder and reply restored the synthetic PAN).
 - Ollama `qwen2.5:3b` smoke run succeeded on this machine.
-- Not verified: Docker image build/run (compose config syntax checked only), Windows PowerShell commands, optional neural extras path.
+- Docker: `docker build -t tijori-lite:local .` succeeded; `docker compose -p tijori_check up -d` ran the proxy and mock provider (healthz 200, no-key 401, masked request, placeholder seen by mock, audit rows, container runs as uid 10001); `bash scripts/demo.sh` succeeded from a clean state in 60 s.
+- Not verified: Windows PowerShell commands, optional neural extras path.
 
 ### Test changes that were needed (reason recorded before change)
 

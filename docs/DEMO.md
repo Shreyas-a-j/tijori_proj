@@ -6,9 +6,10 @@ A timed walkthrough for one person at a terminal and one viewer.
 
 ```bash
 cp .env.example .env
-docker compose up --build --detach
+# The proxy needs a keys file on a non-localhost address, so make the key first.
 docker compose run --rm --no-deps tijori \
   python -m tijori_lite.auth genkey --id demo --out /data/keys.yaml
+docker compose up --build --detach
 docker compose ps
 ```
 

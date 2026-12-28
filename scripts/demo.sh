@@ -37,6 +37,17 @@ if [ ! -f .env ]; then
   echo "created .env from .env.example (add your upstream key for the real profile)"
 fi
 
+echo "== generating a client key for '${KEY_ID}' =="
+# The proxy refuses to start on a non-localhost address without a keys file,
+# so create the key in the data volume before starting the stack.
+key_out=$(docker compose run --rm --no-deps tijori \
+  python -m tijori_lite.auth genkey --id "$KEY_ID" --out "$KEYS_IN_CONTAINER")
+client_key=$(printf '%s\n' "$key_out" | grep -oE '[A-Za-z0-9_.-]*key[-_][A-Za-z0-9._-]+' | tail -n 1 || true)
+if [ -z "$client_key" ]; then
+  echo "error: could not read the generated key from genkey output." >&2
+  exit 1
+fi
+
 echo "== building and starting the stack =="
 docker compose up --build --detach
 
@@ -52,15 +63,6 @@ done
 if [ "$ready" -ne 1 ]; then
   echo "error: the proxy did not answer. Recent logs:" >&2
   docker compose logs --tail 40 tijori >&2 || true
-  exit 1
-fi
-
-echo "== generating a client key for '${KEY_ID}' =="
-key_out=$(docker compose run --rm --no-deps tijori \
-  python -m tijori_lite.auth genkey --id "$KEY_ID" --out "$KEYS_IN_CONTAINER")
-client_key=$(printf '%s\n' "$key_out" | grep -oE '[A-Za-z0-9_.-]*key[-_][A-Za-z0-9._-]+' | tail -n 1 || true)
-if [ -z "$client_key" ]; then
-  echo "error: could not read the generated key from genkey output." >&2
   exit 1
 fi
 

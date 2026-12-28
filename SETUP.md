@@ -232,14 +232,16 @@ The demo stack runs the proxy and the mock provider:
 
 ```bash
 cp .env.example .env
-cp config/policy.yaml config/policy.yaml   # already present in a fresh clone
-docker compose up --build --detach
+# Generate the key first: the proxy refuses to start on 0.0.0.0 without it.
 docker compose run --rm --no-deps tijori \
   python -m tijori_lite.auth genkey --id demo --out /data/keys.yaml
+docker compose up --build --detach
 ```
 
-Then point `scripts/sdk_smoke.py` at `http://localhost:8080/v1` with the printed
-key. `docker compose down` stops the stack.
+The policy comes from `config/policy.yaml`, which is already present in a
+fresh clone and mounted at `/config/policy.yaml`. Point `scripts/sdk_smoke.py`
+at `http://localhost:8080/v1` with the printed key. `docker compose down`
+stops the stack.
 
 ## 10. Common errors
 
@@ -256,3 +258,4 @@ key. `docker compose down` stops the stack.
 | Port already in use | Change `TIJORI_PORT` or stop the process using the port. |
 | PowerShell cannot run `Activate.ps1` | Run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that shell. |
 | `genkey` key not saved | The raw key is printed once. If you lost it, generate another entry with `genkey` and use the new raw key. |
+| `docker compose down` fails with `permission denied` while stopping a container | On a Snap Docker install, the daemon may fail to stop a non-root container user. Stop the stack with administrator rights, or run `docker update --restart=no tijori-lite-tijori-1 tijori-lite-mock-provider-1` first. If `restart: unless-stopped` restarts the container, run `docker compose down` after the admin stop. |
