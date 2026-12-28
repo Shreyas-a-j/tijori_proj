@@ -92,6 +92,29 @@ def test_ui_page_has_navigation_tray_theme_and_removal_controls(
     assert "Remove this output" in html
 
 
+def test_ui_floating_panels_support_horizontal_resize(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    html = _html(tmp_path, clean_mock)
+    for marker in [
+        'id="workspace-menu-resize"',
+        'id="reveal-resize-left"',
+        'id="reveal-resize-right"',
+        'id="toast-resize"',
+        'role="separator"',
+        'aria-orientation="vertical"',
+        "cursor: ew-resize",
+        "bindHorizontalResize",
+        "positionWorkspaceMenu",
+        "tijori_workspace_menu_width_v1",
+        "tijori_modal_width_v1",
+        "tijori_toast_width_v1",
+    ]:
+        assert marker in html
+    assert html.count('id="workspace-menu"') == 1
+    assert html.count('id="workspace-menu-resize"') == 1
+
+
 def test_ui_script_persists_workspaces_locally_and_masks_tray(
     tmp_path: Path, clean_mock: str
 ) -> None:

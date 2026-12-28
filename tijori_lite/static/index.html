@@ -298,7 +298,9 @@
   .workspace-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .workspace-chevron { color: var(--faint); width: 16px; height: 16px; flex: none; }
   .workspace-menu {
-    position: absolute; top: 52px; left: 0; right: 0; z-index: 30;
+    position: fixed; top: 52px; left: 0; z-index: 70;
+    width: min(240px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
     padding: 6px; border-radius: 14px;
     background: var(--surface-strong);
     border: 1px solid var(--line-strong);
@@ -736,14 +738,31 @@
 
   /* Modal, toasts */
   .modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(8, 12, 20, .5); backdrop-filter: blur(10px); }
-  .modal-card { width: min(520px, 100%); border-radius: 22px; padding: 24px; background: linear-gradient(180deg, var(--surface-strong), var(--panel)); border: 1px solid var(--line); box-shadow: var(--shadow-lg); display: grid; gap: 13px; }
+  .modal-card { position: relative; width: min(520px, 100%); max-width: 100%; min-width: min(320px, 100%); border-radius: 22px; padding: 24px; background: linear-gradient(180deg, var(--surface-strong), var(--panel)); border: 1px solid var(--line); box-shadow: var(--shadow-lg); display: grid; gap: 13px; }
   .modal-card h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.025em; }
   .modal-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
   .reveal-box { display: flex; gap: 7px; align-items: center; }
   .reveal-box input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 11px; padding: 10px 11px; border-radius: 11px; border: 1px solid var(--mask-border); background: var(--mask-bg); color: var(--ink); }
   .modal-actions { display: flex; justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
-  .toast-stack { position: fixed; right: 18px; bottom: 18px; z-index: 90; display: grid; gap: 7px; max-width: min(360px, calc(100vw - 36px)); }
+  .toast-stack { position: fixed; right: 18px; bottom: 18px; z-index: 90; display: grid; gap: 7px; max-width: calc(100vw - 36px); }
   .toast { padding: 10px 13px; border-radius: 12px; background: #111827; color: #f8fafc; font-size: 11.5px; line-height: 1.5; box-shadow: 0 20px 40px -18px rgba(0, 0, 0, .55); border-left: 3px solid var(--primary); animation: toastIn .22s ease; }
+  /* Horizontal resize handles for floating panels */
+  .h-resize {
+    position: absolute; top: 0; bottom: 0; width: 12px; z-index: 8;
+    display: flex; align-items: center; justify-content: center;
+    cursor: ew-resize; touch-action: none; outline: none;
+  }
+  .h-resize-left { left: -6px; }
+  .h-resize-right { right: -6px; }
+  .h-resize::after {
+    content: ""; width: 3px; height: 34px; border-radius: 999px;
+    background: var(--line-strong); opacity: .55;
+    transition: background .15s ease, opacity .15s ease, height .15s ease;
+  }
+  .h-resize:hover::after, .h-resize:focus-visible::after, .h-resize.dragging::after {
+    background: var(--primary); opacity: 1; height: 54px;
+  }
+  body.resizing-h, body.resizing-h * { cursor: ew-resize !important; user-select: none !important; }
   .toast.leaving { opacity: 0; transform: translateY(5px); transition: opacity .2s ease, transform .2s ease; }
   @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   footer { flex: none; margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.6; padding: 8px clamp(14px, 2.4vw, 28px) 12px; text-align: center; }
@@ -852,11 +871,6 @@
           </span>
           <svg class="workspace-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
         </button>
-        <div class="workspace-menu hidden" id="workspace-menu" role="menu" aria-label="Workspace menu">
-          <button class="menu-item" id="workspace-new" type="button" role="menuitem">New workspace</button>
-          <button class="menu-item" id="workspace-switch" type="button" role="menuitem">Switch workspace / sign out</button>
-          <button class="menu-item" id="workspace-copy-id" type="button" role="menuitem">Copy workspace id</button>
-        </div>
         <button class="btn btn-primary new-chat-btn" id="new-chat-btn" type="button">+ New chat</button>
       </div>
 
@@ -1178,7 +1192,9 @@
 </div>
 
 <div class="modal hidden" id="key-reveal-modal" role="dialog" aria-modal="true" aria-labelledby="reveal-title">
-  <div class="modal-card">
+  <div class="modal-card" id="key-reveal-card">
+    <div class="h-resize h-resize-left" id="reveal-resize-left" role="separator" aria-orientation="vertical" aria-label="Resize dialog from left" aria-controls="key-reveal-card" tabindex="0" title="Drag horizontally to resize"></div>
+    <div class="h-resize h-resize-right" id="reveal-resize-right" role="separator" aria-orientation="vertical" aria-label="Resize dialog from right" aria-controls="key-reveal-card" tabindex="0" title="Drag horizontally to resize"></div>
     <h2 id="reveal-title">Copy your client key</h2>
     <p id="reveal-note">This is the only time the raw key for <strong id="reveal-key-id"></strong> is shown. Store it somewhere safe — the server keeps only its hash.</p>
     <div class="reveal-box">
@@ -1192,7 +1208,16 @@
   </div>
 </div>
 
-<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+<div class="workspace-menu hidden" id="workspace-menu" role="menu" aria-label="Workspace menu">
+  <button class="menu-item" id="workspace-new" type="button" role="menuitem">New workspace</button>
+  <button class="menu-item" id="workspace-switch" type="button" role="menuitem">Switch workspace / sign out</button>
+  <button class="menu-item" id="workspace-copy-id" type="button" role="menuitem">Copy workspace id</button>
+  <div class="h-resize h-resize-right" id="workspace-menu-resize" role="separator" aria-orientation="vertical" aria-label="Resize workspace menu" aria-controls="workspace-menu" tabindex="0" title="Drag horizontally to resize"></div>
+</div>
+
+<div class="toast-stack" id="toast-stack" aria-live="polite">
+  <div class="h-resize h-resize-left" id="toast-resize" role="separator" aria-orientation="vertical" aria-label="Resize notification stack" aria-controls="toast-stack" tabindex="0" title="Drag horizontally to resize"></div>
+</div>
 <script>
 (function () {
   "use strict";
@@ -1214,8 +1239,92 @@
     theme: "tijori_theme_v1",
     sidebar: "tijori_sidebar_collapsed_v1",
     proof: "tijori_proof_visible_v1",
+    workspaceMenuWidth: "tijori_workspace_menu_width_v1",
+    modalWidth: "tijori_modal_width_v1",
+    toastWidth: "tijori_toast_width_v1",
     onlineKeyPrefix: "tijori_online_key_v1::"
   };
+
+  function clampWidth(value, min, max) {
+    return Math.min(Math.max(value, min), Math.max(min, max));
+  }
+
+  function storedWidth(key) {
+    const value = parseFloat(safeGet(localStorage, key));
+    return isFinite(value) && value > 0 ? value : 0;
+  }
+
+  function bindHorizontalResize(handle, target, options) {
+    if (!handle || !target) return null;
+    const opts = options || {};
+    const minWidth = typeof opts.minWidth === "number" ? opts.minWidth : 200;
+    const maxWidth = typeof opts.maxWidth === "function" ? opts.maxWidth : function () { return opts.maxWidth || 1000; };
+    const side = opts.side === "left" ? "left" : "right";
+    const factor = (opts.centered ? 2 : 1) * (side === "right" ? 1 : -1);
+    function applyWidth(width, persist) {
+      const upper = Math.max(1, maxWidth());
+      const lower = Math.min(minWidth, upper);
+      const next = Math.round(clampWidth(width, lower, upper));
+      target.style.width = next + "px";
+      if (persist && opts.storageKey) safeSet(localStorage, opts.storageKey, String(next));
+      return next;
+    }
+    function widthNow() { return target.getBoundingClientRect().width; }
+    handle.addEventListener("pointerdown", function (event) {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      event.preventDefault();
+      const startX = event.clientX;
+      const startWidth = widthNow();
+      handle.classList.add("dragging");
+      document.body.classList.add("resizing-h");
+      try { handle.setPointerCapture(event.pointerId); } catch (err) {}
+      function onMove(moveEvent) {
+        applyWidth(startWidth + (moveEvent.clientX - startX) * factor, false);
+      }
+      function stop() {
+        handle.classList.remove("dragging");
+        document.body.classList.remove("resizing-h");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", stop);
+        window.removeEventListener("pointercancel", stop);
+        applyWidth(widthNow(), true);
+      }
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", stop);
+      window.addEventListener("pointercancel", stop);
+    });
+    handle.addEventListener("keydown", function (event) {
+      const step = event.shiftKey ? 32 : 12;
+      let delta = 0;
+      if (event.key === "ArrowRight") delta = step * factor;
+      else if (event.key === "ArrowLeft") delta = -step * factor;
+      else if (event.key === "Home") delta = -99999;
+      else if (event.key === "End") delta = 99999;
+      else return;
+      event.preventDefault();
+      applyWidth(widthNow() + delta, true);
+    });
+    const saved = opts.storageKey ? storedWidth(opts.storageKey) : 0;
+    if (saved) applyWidth(saved, false);
+    return {
+      constrain: function () { applyWidth(widthNow(), false); }
+    };
+  }
+
+  function positionWorkspaceMenu() {
+    const menu = $("workspace-menu");
+    const switcher = $("workspace-switcher");
+    if (!menu || !switcher) return;
+    const rect = switcher.getBoundingClientRect();
+    const margin = 8;
+    const left = clampWidth(rect.left, margin, Math.max(margin, window.innerWidth - margin - 190));
+    const maxWidth = Math.max(190, window.innerWidth - left - margin);
+    menu.style.left = Math.round(left) + "px";
+    menu.style.top = Math.round(rect.bottom + 6) + "px";
+    const saved = storedWidth(STORE.workspaceMenuWidth);
+    const preferred = saved || Math.max(rect.width, 220);
+    menu.style.width = Math.round(clampWidth(preferred, Math.min(190, maxWidth), maxWidth)) + "px";
+  }
   const DB_NAME = "tijori_lite_workspaces_v1";
   const DB_STORE = "workspaces";
   const LOCAL_WS_PREFIX = "tijori_workspace_v1::";
@@ -1669,6 +1778,7 @@
   }
 
   function showWelcome(message) {
+    closeWorkspaceMenu();
     if ($("app")) $("app").classList.add("hidden");
     if ($("welcome-screen")) $("welcome-screen").classList.remove("hidden");
     if ($("welcome-key")) $("welcome-key").value = "";
@@ -3654,12 +3764,56 @@
     on("tray-select-none", "click", function () { setAllTray(false); });
     on("tray-export", "click", exportSelectedTray);
 
+    /* Horizontal resizing for floating panels */
+    const workspaceMenuResize = bindHorizontalResize(
+      $("workspace-menu-resize"),
+      $("workspace-menu"),
+      {
+        side: "right",
+        minWidth: 190,
+        storageKey: STORE.workspaceMenuWidth,
+        maxWidth: function () {
+          const menu = $("workspace-menu");
+          const left = menu ? (parseFloat(menu.style.left) || 8) : 8;
+          return Math.max(190, window.innerWidth - left - 8);
+        }
+      }
+    );
+    bindHorizontalResize($("reveal-resize-left"), $("key-reveal-card"), {
+      side: "left",
+      centered: true,
+      minWidth: 320,
+      storageKey: STORE.modalWidth,
+      maxWidth: function () { return Math.max(320, window.innerWidth - 40); }
+    });
+    bindHorizontalResize($("reveal-resize-right"), $("key-reveal-card"), {
+      side: "right",
+      centered: true,
+      minWidth: 320,
+      storageKey: STORE.modalWidth,
+      maxWidth: function () { return Math.max(320, window.innerWidth - 40); }
+    });
+    bindHorizontalResize($("toast-resize"), $("toast-stack"), {
+      side: "left",
+      minWidth: 220,
+      storageKey: STORE.toastWidth,
+      maxWidth: function () { return Math.max(220, window.innerWidth - 36); }
+    });
+    window.addEventListener("resize", function () {
+      const menu = $("workspace-menu");
+      if (menu && !menu.classList.contains("hidden")) {
+        positionWorkspaceMenu();
+        if (workspaceMenuResize) workspaceMenuResize.constrain();
+      }
+    });
+
     /* Workspace menu */
     on("workspace-switcher", "click", function (event) {
       event.stopPropagation();
       const menu = $("workspace-menu");
       if (!menu) return;
       const willOpen = menu.classList.contains("hidden");
+      if (willOpen) positionWorkspaceMenu();
       menu.classList.toggle("hidden", !willOpen);
       $("workspace-switcher").setAttribute("aria-expanded", willOpen ? "true" : "false");
     });
