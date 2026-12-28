@@ -1,12 +1,12 @@
 {
   "name": "Tijori Lite",
   "short_name": "Tijori",
-  "description": "Private model gateway with local masking, document tools and proof view.",
+  "description": "Private model gateway with workspace chat, local masking, document tools and proof view.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0b1c17",
-  "theme_color": "#0f2620",
+  "background_color": "#eef1f5",
+  "theme_color": "#eef1f5",
   "categories": ["productivity", "utilities"],
   "icons": [
     {

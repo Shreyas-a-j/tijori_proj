@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
+import secrets
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -156,6 +158,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         app.state.http_client = http_client
         app.state.keys = entries
         app.state.auth_enabled = bool(entries)
+        app.state.keys_lock = asyncio.Lock()
         app.state.pipeline = Pipeline(detector, policy, audit, upstream)
         app.state.ui = UiService(detector, policy, audit, cfg)
         try:
@@ -335,6 +338,60 @@ def create_app(config: Config | None = None) -> FastAPI:
             status_code=201,
             content={
                 "id": new_id,
+                "key": raw_key,
+                "keys": [{"id": entry.id} for entry in entries],
+            },
+        )
+
+    @app.post("/ui/workspaces")
+    async def ui_create_workspace(request: Request):
+        started = time.perf_counter()
+        cfg: Config = app.state.config
+        pipeline: Pipeline = app.state.pipeline
+        # On localhost any local user may start a workspace. A network bind
+        # requires an already-authenticated client key.
+        if requires_keys(cfg.host):
+            _, auth_error = await _authenticate(request, started)
+            if auth_error is not None:
+                return auth_error
+
+        async with app.state.keys_lock:
+            existing = list(app.state.keys)
+            workspace_id: str | None = None
+            for _ in range(10):
+                candidate = "workspace-" + secrets.token_hex(4)
+                if all(entry.id != candidate for entry in existing):
+                    workspace_id = candidate
+                    break
+            if workspace_id is None:
+                return error_response(
+                    500,
+                    "could not allocate a workspace id",
+                    "server_error",
+                    "workspace_id_failed",
+                )
+            raw_key = generate_key()
+            entries = [*existing, KeyEntry(id=workspace_id, sha256=hash_key(raw_key))]
+            try:
+                await run_in_threadpool(save_keys, cfg.keys_file, entries)
+            except OSError:
+                logger.warning("could not write keys file")
+                return error_response(
+                    500,
+                    "could not write keys file",
+                    "server_error",
+                    "keys_write_failed",
+                )
+            app.state.keys = entries
+            app.state.auth_enabled = True
+
+        pipeline.record_rejection(Decision.ALLOWED, workspace_id, started)
+        logger.info("created workspace key id=%s", workspace_id)
+        return JSONResponse(
+            status_code=201,
+            content={
+                "workspace_id": workspace_id,
+                "id": workspace_id,
                 "key": raw_key,
                 "keys": [{"id": entry.id} for entry in entries],
             },

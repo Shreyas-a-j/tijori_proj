@@ -41,13 +41,18 @@ standard, and it does not claim to prevent all leaks.
 Supported:
 
 - `POST /v1/chat/completions` (non-streaming) and `GET /healthz`
-- Browser UI at `GET /` (plain HTML and JavaScript, no extra service): chat
-  with a moment-by-moment Gateway proof (before masking, masked payload sent
-  upstream, policy decision, raw vs restored reply), bulk document upload
-  (PDF/DOC/DOCX/TXT/MD/JPG/JPEG/PNG) with masked-document downloads, document
-  context for chat, and answer documents (answers over 500 words are delivered
-  as downloadable documents instead of long chat messages). Uploaded files and
-  text are not stored on the server.
+- Browser app at `GET /` (plain HTML and JavaScript, installable PWA): welcome
+  screen to generate a new workspace or enter an existing client key, workspace
+  persistence in this browser (IndexedDB), multiple conversations, streaming
+  browser chat with a moment-by-moment Gateway proof (before masking, masked
+  payload sent upstream, policy decision, raw vs restored reply), bulk document
+  upload (PDF/DOC/DOCX/TXT/MD/JPG/JPEG/PNG) with masked-document downloads,
+  document context for chat, and answer documents (answers over 500 words are
+  delivered as downloadable documents instead of long chat messages). Also
+  includes collapsible sidebar, document/output removal, model-provider
+  switching, in-browser client-key management, a masked-only select-and-export
+  `.docx` tray, and light/dark/system theme. Uploaded files and workspace chat
+  text stay in the browser workspace; the gateway does not store them.
 - Message roles `system`, `user`, `assistant`
 - Content as a string or a list of `{"type": "text", "text": "..."}` parts
 - `model`, `temperature`, `max_tokens`, `n=1`
@@ -62,7 +67,8 @@ Supported:
 
 Unsupported:
 
-- Streaming (`stream=true` gives 400)
+- Streaming on `/v1/chat/completions` (`stream=true` gives 400; the browser
+  `/ui/chat` endpoint streams over SSE)
 - Images, audio, files, non-text content parts (400)
 - Tool/function calling (400)
 - Fields outside the allow-list (`name`, `user`, `metadata`, etc. are dropped)

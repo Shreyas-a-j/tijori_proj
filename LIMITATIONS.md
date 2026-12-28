@@ -6,8 +6,10 @@ the listed identifiers in the tested scenarios", not more.
 
 ## Shape of the API
 
-- **One endpoint, non-streaming.** It answers a single OpenAI-style request and
-  returns one complete reply. `stream: true` is out of scope.
+- **API endpoint is non-streaming.** `POST /v1/chat/completions` answers one
+  OpenAI-style request with one complete reply; `stream: true` is out of scope
+  there. The browser app's `/ui/chat` endpoint streams over SSE and restores
+  placeholders incrementally in the browser.
 - **Text only.** Images, files, audio and tool call arguments are out of scope.
 - **One upstream call per request.** No retries, failover or fan-out.
 - **Prompt injection is out of scope.** Text that tells the model to leak data is
@@ -47,11 +49,20 @@ the listed identifiers in the tested scenarios", not more.
 
 ## Identity, keys and data
 
-- **Static API keys only.** A key is a static string in a keys file. There is no
-  rotation, expiry, scope or revocation flow.
+- **Static API keys only.** A key is a static string in a keys file. The browser
+  app can generate named keys and revoke them, but there is no automatic
+  rotation, expiry or per-key scope.
 - **No tenant isolation.** All keys share one process, one policy and one audit
   database. There is no per-tenant policy, quota, rate limit or data separation.
-  Do not serve two customers from one instance.
+  Do not serve two customers from one instance. Browser workspaces are separate
+  local records keyed by client key in one browser profile; they are not a
+  server-side tenancy boundary.
+- **Browser workspace data is local and unencrypted.** Conversations, uploaded
+  document text, outputs, provider settings and the masked export tray are
+  stored in this browser's IndexedDB. Raw client keys stay in tab session
+  storage; online provider API keys are session-only and are not persisted in
+  the workspace record. Anyone with access to the browser profile can read the
+  workspace data, so use a separate browser profile and device controls.
 - **The vault is per request, in memory.** Placeholders are mapped back to values
   for the reply of the same request only. Nothing is stored for a later request,
   so a follow-up call cannot re-use an earlier placeholder.

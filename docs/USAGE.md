@@ -132,39 +132,67 @@ export TIJORI_SMOKE_MODEL=mock-model   # or qwen2.5:3b for Ollama
 python scripts/sdk_smoke.py
 ```
 
-### Browser chat page
+### Browser workspace app
 
-Open `http://127.0.0.1:8080/`, paste the client key into **Client key**, and use
-the chat or document panels. The key stays in that browser tab. The page loads
-without a key.
+Open `http://127.0.0.1:8080/` in a browser. A workspace is tied to a client key
+and keeps its own conversations, documents, outputs, provider settings and
+masked export tray in this browser.
 
-The page has three parts:
-
+- **Welcome screen**: choose **Generate a new workspace** to create a fresh
+  client key and blank workspace. On localhost this works without an existing
+  key; on a network bind it requires an already-authenticated key. The raw key
+  is shown once; only a SHA-256 hash is stored in the keys file. Or enter an
+  existing key under **Enter with an existing client key** to restore that
+  workspace's saved browser data. Raw keys stay in session storage for the
+  browser tab only.
+- **Sidebar**: collapsible on desktop and an off-canvas tray on narrow screens.
+  It contains the workspace menu, **New chat**, the conversation list,
+  **Documents**, **Outputs**, **Client keys**, **Model provider**, the masked
+  export tray, active provider/access cards, and a Light/Dark/System theme
+  switch. Theme preference is browser-wide; workspace data is stored locally in
+  IndexedDB and never on the gateway.
+- **Chat**: write a message and choose which non-blocked documents are attached
+  with the context chips; the bottom composer shows the active model pill.
+  Replies stream in through `/ui/chat`. The **Gateway proof** panel shows the
+  original message with detected spans highlighted, the masked payload sent to
+  the model, the policy decision, entity counts, and the masked upstream reply
+  next to the restored reply returned to the browser. A blocked request shows
+  that nothing was sent upstream. **Clear chat** empties the active
+  conversation; **New chat** starts another persisted conversation. Multiple
+  conversations per workspace are kept in the sidebar.
 - **Documents**: upload PDF, DOC/DOCX, TXT, MD or JPG/JPEG/PNG files in bulk.
   Each file is extracted, scanned and masked. The result card shows the
   extracted text with highlighted findings next to the masked text, warnings,
-  and buttons to download the masked document as `.docx` or `.md`. Blocked files
-  show the blocking entity types and are excluded from chat context. Uploads are
-  not stored by the server.
-- **Chat**: write a message and include any attached documents as context
-  (use the document chips to include or exclude each non-blocked file). The
-  **Gateway proof** panel shows the original message with detected spans
-  highlighted, the masked payload sent to the model, the policy decision,
-  entity counts and latency. For successful replies it also shows the raw model
-  reply with placeholders next to the restored reply returned to the user. A
-  blocked request shows that nothing was sent upstream.
-- **Output files**: masked documents and answer documents are listed for
-  download as `.docx` or `.md`.
+  download buttons (`.docx` / `.md`), a context toggle, and **Remove**. **Clear
+  all documents** removes every document in the workspace. Blocked files are
+  excluded from chat context. Uploads are not stored by the server.
+- **Outputs**: masked documents and answer documents are listed for download as
+  `.docx` or `.md`. Every output item has **Remove**, and **Clear all outputs**
+  removes them all. Counts and context chips update immediately.
+- **Model provider**: switch between a local model (Ollama or a compatible
+  server) and an online OpenAI-compatible provider, set the model/base URL, and
+  optionally load available models. Online provider keys stay in session
+  storage for this tab and workspace only.
+- **Client keys**: generate extra named keys for API clients and revoke keys.
+  The keys file stores only hashes. On a non-localhost bind the last key cannot
+  be revoked.
+- **Select & export tray**: lists masked exchanges from this workspace with
+  timestamp, decision, entity types/counts, the masked prompt sent upstream and
+  the masked upstream reply. It never stores or exports the restored/raw prompt
+  or reply. Use per-entry checkboxes, **Select all**, **Select none**, then
+  **Export selected (.docx)**. Nothing exports automatically.
 
 If an answer is more than 500 words, the chat shows a short preview instead of
 the whole reply, attempts to download the answer as a `.docx`, and keeps
 download buttons for `.docx` and `.md`. Document context is capped by
 `TIJORI_UI_CONTEXT_CHARS`; truncation is shown in the upload/chat response.
 
-The browser UI uses the same auth, policy, masking and audit rules as the API.
-The legacy OpenAI-compatible endpoint `POST /v1/chat/completions` is unchanged.
-The UI also exposes authenticated helper endpoints under `/ui/` (`/ui/chat`,
-`/ui/documents/process`, `/ui/export`) for the page itself.
+The browser app uses the same auth, policy, masking and audit rules as the API.
+The legacy OpenAI-compatible endpoint `POST /v1/chat/completions` is unchanged
+and remains non-streaming. Authenticated browser helper endpoints under `/ui/`
+include `/ui/chat`, `/ui/documents/process`, `/ui/export`, `/ui/models`,
+`/ui/keys`, and workspace creation at `POST /ui/workspaces` (localhost
+self-service; network bind requires an authenticated key).
 
 ### Supported request shape
 

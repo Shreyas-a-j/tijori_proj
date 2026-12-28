@@ -1,21 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tijori Lite — private model gateway</title>
-<meta name="theme-color" content="#0f2620">
+<meta name="theme-color" content="#eef1f5">
 <meta name="application-name" content="Tijori Lite">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f2620'/%3E%3Cpath d='M32 14l14 7v11c0 9-6 15-14 18-8-3-14-9-14-18V21z' fill='none' stroke='%23c3a05f' stroke-width='4'/%3E%3Ccircle cx='32' cy='31' r='3.5' fill='%23c3a05f'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M32 14l14 7v11c0 9-6 15-14 18-8-3-14-9-14-18V21z' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Ccircle cx='32' cy='31' r='3.5' fill='%23ffffff'/%3E%3C/svg%3E">
+<script>
+  (function () {
+    try {
+      var p = localStorage.getItem("tijori_theme_v1") || "system";
+      var dark = p === "dark" || (p === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    } catch (e) {}
+  })();
+</script>
 <style>
-  @font-face {
-    font-family: "Fraunces";
-    src: url("/static/fonts/fraunces-latin.woff2") format("woff2");
-    font-weight: 100 900;
-    font-display: swap;
-  }
   @font-face {
     font-family: "Manrope";
     src: url("/static/fonts/manrope-latin.woff2") format("woff2");
@@ -29,41 +33,100 @@
     font-display: swap;
   }
   :root {
-    --ink: #10231d;
-    --ink-soft: #33463f;
-    --muted: #6b7c75;
-    --line: rgba(16, 35, 29, .10);
-    --line-strong: rgba(16, 35, 29, .17);
-    --surface: rgba(255, 255, 255, .78);
+    color-scheme: light;
+    --bg: #eef1f5;
+    --bg-grad-a: rgba(37, 99, 235, .11);
+    --bg-grad-b: rgba(13, 148, 136, .12);
+    --surface: rgba(255, 255, 255, .76);
+    --surface-strong: rgba(255, 255, 255, .95);
     --surface-solid: #ffffff;
-    --jade: #0c5c4b;
-    --jade-2: #127a64;
-    --jade-soft: #dcefe8;
-    --brass: #c3a05f;
-    --brass-deep: #83632b;
-    --brass-soft: #f4ead4;
-    --danger: #a8403a;
-    --danger-soft: #f8e3e0;
-    --amber: #a86a16;
-    --amber-soft: #f8ecd2;
-    --violet: #5f4f92;
-    --violet-soft: #ebe6f7;
-    --shadow-sm: 0 1px 2px rgba(15, 32, 26, .05), 0 10px 28px -18px rgba(15, 32, 26, .35);
-    --shadow-lg: 0 34px 90px -46px rgba(10, 30, 24, .5), 0 2px 8px rgba(10, 30, 24, .05);
+    --surface-muted: rgba(255, 255, 255, .48);
+    --sidebar: rgba(244, 246, 250, .89);
+    --panel: #ffffff;
+    --ink: #151b23;
+    --ink-soft: #334155;
+    --muted: #64748b;
+    --faint: #94a3b8;
+    --line: rgba(15, 23, 42, .08);
+    --line-strong: rgba(15, 23, 42, .15);
+    --primary: #2563eb;
+    --primary-2: #4f46e5;
+    --primary-grad: linear-gradient(135deg, #2563eb, #4f46e5);
+    --primary-soft: rgba(37, 99, 235, .10);
+    --primary-ink: #1d4ed8;
+    --primary-ring: rgba(37, 99, 235, .28);
+    --jade: #0f766e;
+    --jade-2: #0d9488;
+    --jade-soft: rgba(13, 148, 136, .12);
+    --jade-text: #0f766e;
+    --mask-bg: rgba(245, 158, 11, .16);
+    --mask-fg: #92400e;
+    --mask-border: rgba(245, 158, 11, .32);
+    --danger: #b91c1c;
+    --danger-soft: rgba(220, 38, 38, .10);
+    --danger-border: rgba(220, 38, 38, .24);
+    --allow-bg: rgba(13, 148, 136, .12);
+    --allow-fg: #0f766e;
+    --allow-border: rgba(13, 148, 136, .22);
+    --violet-soft: rgba(99, 102, 241, .12);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 22px -16px rgba(15, 23, 42, .28);
+    --shadow-md: 0 18px 44px -30px rgba(15, 23, 42, .45), 0 2px 6px rgba(15, 23, 42, .04);
+    --shadow-lg: 0 34px 90px -46px rgba(15, 23, 42, .55), 0 2px 8px rgba(15, 23, 42, .05);
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Manrope", "Segoe UI", system-ui, sans-serif;
     --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-    --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-    --sans: "Manrope", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0f14;
+    --bg-grad-a: rgba(59, 130, 246, .16);
+    --bg-grad-b: rgba(20, 184, 166, .12);
+    --surface: rgba(21, 27, 36, .76);
+    --surface-strong: rgba(27, 34, 45, .94);
+    --surface-solid: #121821;
+    --surface-muted: rgba(21, 27, 36, .46);
+    --sidebar: rgba(15, 20, 28, .90);
+    --panel: #121821;
+    --ink: #eef2f7;
+    --ink-soft: #cbd5e1;
+    --muted: #94a3b8;
+    --faint: #64748b;
+    --line: rgba(255, 255, 255, .08);
+    --line-strong: rgba(255, 255, 255, .15);
+    --primary: #60a5fa;
+    --primary-2: #818cf8;
+    --primary-grad: linear-gradient(135deg, #3b82f6, #6366f1);
+    --primary-soft: rgba(59, 130, 246, .16);
+    --primary-ink: #93c5fd;
+    --primary-ring: rgba(96, 165, 250, .35);
+    --jade: #2dd4bf;
+    --jade-2: #14b8a6;
+    --jade-soft: rgba(20, 184, 166, .16);
+    --jade-text: #5eead4;
+    --mask-bg: rgba(245, 158, 11, .16);
+    --mask-fg: #fcd34d;
+    --mask-border: rgba(251, 191, 36, .28);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, .14);
+    --danger-border: rgba(248, 113, 113, .28);
+    --allow-bg: rgba(20, 184, 166, .16);
+    --allow-fg: #5eead4;
+    --allow-border: rgba(45, 212, 191, .25);
+    --violet-soft: rgba(129, 140, 248, .16);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 24px -18px rgba(0, 0, 0, .8);
+    --shadow-md: 0 20px 50px -30px rgba(0, 0, 0, .85), 0 2px 6px rgba(0, 0, 0, .3);
+    --shadow-lg: 0 40px 100px -46px rgba(0, 0, 0, .9), 0 2px 8px rgba(0, 0, 0, .3);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
+    min-height: 100vh;
     font-family: var(--sans);
     color: var(--ink);
     background:
-      radial-gradient(1000px 560px at 88% -12%, rgba(195, 160, 95, .26), transparent 62%),
-      radial-gradient(900px 620px at -8% 32%, rgba(18, 122, 100, .17), transparent 60%),
-      linear-gradient(160deg, #eef2ee 0%, #e4eae5 100%);
+      radial-gradient(900px 520px at 88% -10%, var(--bg-grad-a), transparent 62%),
+      radial-gradient(820px 580px at -8% 30%, var(--bg-grad-b), transparent 60%),
+      var(--bg);
     background-attachment: fixed;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -71,436 +134,655 @@
   button, input, textarea, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
   button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
-    outline: 3px solid rgba(18, 122, 100, .38);
+    outline: 3px solid var(--primary-ring);
     outline-offset: 2px;
   }
   .hidden { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  code { font-family: var(--mono); font-size: .92em; }
 
-  /* Shell */
-  .app { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; }
-  .sidebar {
-    position: sticky; top: 0; height: 100vh; z-index: 5;
-    display: flex; flex-direction: column; gap: 24px;
-    padding: 26px 18px 20px;
-    color: #e9f0eb;
+  /* Welcome / login */
+  .welcome {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .welcome::before {
+    content: "";
+    position: absolute;
+    inset: -20% -10% auto -10%;
+    height: 70vh;
     background:
-      radial-gradient(280px 200px at 110% 0%, rgba(195, 160, 95, .16), transparent 70%),
-      radial-gradient(260px 280px at -30% 100%, rgba(18, 122, 100, .28), transparent 70%),
-      linear-gradient(180deg, #102822 0%, #0b1c17 100%);
-    border-right: 1px solid rgba(255, 255, 255, .06);
-    overflow-y: auto;
+      radial-gradient(closest-side at 30% 30%, var(--bg-grad-a), transparent),
+      radial-gradient(closest-side at 70% 45%, var(--bg-grad-b), transparent);
+    filter: blur(10px);
+    pointer-events: none;
   }
-  .brand { display: flex; align-items: center; gap: 12px; padding: 0 6px; }
+  .welcome-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 20px clamp(18px, 4vw, 40px);
+  }
+  .welcome-brand { display: flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: -.01em; }
   .brand-mark {
-    width: 40px; height: 40px; flex: none; border-radius: 13px;
+    width: 38px; height: 38px; flex: none; border-radius: 12px;
     display: grid; place-items: center;
-    background: linear-gradient(145deg, #dec486, #a98545);
-    color: #14261f;
-    box-shadow: 0 10px 22px -12px rgba(195, 160, 95, .8), inset 0 1px 0 rgba(255, 255, 255, .45);
-  }
-  .brand-name { font-family: var(--serif); font-size: 25px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
-  .brand-sub { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 10.5px; color: rgba(233, 240, 235, .55); letter-spacing: .02em; }
-  .brand-tag { padding: 1px 6px; border-radius: 999px; border: 1px solid rgba(195, 160, 95, .42); color: #e3cb98; font-size: 9.5px; font-weight: 600; }
-  .nav-label { font-size: 11px; font-weight: 600; color: rgba(233, 240, 235, .4); padding: 0 12px; margin-bottom: 8px; }
-  .nav { display: grid; gap: 4px; }
-  .nav-btn {
-    display: flex; align-items: center; gap: 11px; width: 100%;
-    padding: 10px 12px; border-radius: 12px;
-    border: 1px solid transparent; background: transparent;
-    color: rgba(233, 240, 235, .68); font-weight: 600; font-size: 13.5px; text-align: left;
-    transition: background .18s ease, color .18s ease, border-color .18s ease;
-  }
-  .nav-btn svg { width: 18px; height: 18px; flex: none; }
-  .nav-btn:hover { background: rgba(255, 255, 255, .06); color: #fff; }
-  .nav-btn.active {
+    background: var(--primary-grad);
     color: #fff;
-    background: linear-gradient(135deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .055));
-    border-color: rgba(255, 255, 255, .09);
-    box-shadow: inset 2px 0 0 var(--brass);
+    box-shadow: 0 12px 24px -14px rgba(37, 99, 235, .9), inset 0 1px 0 rgba(255, 255, 255, .35);
   }
+  .brand-mark svg { width: 21px; height: 21px; }
+  .brand-name { font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  .brand-sub { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+  .welcome-main {
+    position: relative;
+    z-index: 1;
+    width: min(680px, calc(100% - 36px));
+    margin: auto;
+    padding: 24px 0 36px;
+    display: grid;
+    gap: 18px;
+  }
+  .welcome-hero { text-align: center; padding: 6px 8px 8px; }
+  .welcome-mark {
+    width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 21px;
+    display: grid; place-items: center;
+    color: var(--primary-ink);
+    background: linear-gradient(160deg, var(--surface-strong), var(--surface));
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-md);
+  }
+  .welcome-mark svg { width: 30px; height: 30px; }
+  .welcome-hero h1 {
+    margin: 0 0 10px;
+    font-size: clamp(29px, 5vw, 42px);
+    line-height: 1.05;
+    letter-spacing: -.035em;
+    font-weight: 700;
+  }
+  .welcome-lead {
+    margin: 0 auto;
+    max-width: 56ch;
+    color: var(--ink-soft);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .welcome-sub {
+    margin: 10px auto 0;
+    max-width: 54ch;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .welcome-card {
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, var(--surface-strong), var(--surface));
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(20px);
+  }
+  .welcome-enter { padding: 18px 20px 16px; display: grid; gap: 10px; }
+  .welcome-enter label { font-size: 12px; font-weight: 700; color: var(--ink-soft); letter-spacing: .01em; }
+  .welcome-enter-row { display: flex; gap: 9px; align-items: stretch; }
+  .welcome-enter-row input {
+    flex: 1; min-width: 0;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    border-radius: 13px;
+    padding: 11px 13px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  .welcome-enter-row input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+  .welcome-error { min-height: 17px; color: var(--danger); font-size: 12px; }
+  .welcome-hint { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+  .welcome-generate {
+    padding: 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+    border-color: color-mix(in srgb, var(--primary) 24%, var(--line));
+    background:
+      radial-gradient(320px 180px at 100% 0%, var(--primary-soft), transparent 70%),
+      linear-gradient(180deg, var(--surface-strong), var(--surface));
+  }
+  .welcome-generate h2 { margin: 0 0 6px; font-size: 17px; font-weight: 700; letter-spacing: -.015em; }
+  .welcome-generate p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.62; max-width: 54ch; }
+  .welcome-status { width: 100%; min-height: 16px; font-size: 12px; color: var(--muted); }
+  .welcome-status.error { color: var(--danger); }
+  .welcome-foot {
+    position: relative; z-index: 1;
+    text-align: center; padding: 0 20px 22px;
+    color: var(--muted); font-size: 11.5px;
+  }
+  .btn-lg { padding: 12px 20px; border-radius: 14px; font-size: 13.5px; }
+
+  /* App shell */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar {
+    width: 280px; flex: 0 0 280px; height: 100vh;
+    background: var(--sidebar);
+    border-right: 1px solid var(--line);
+    backdrop-filter: blur(22px);
+    overflow: hidden;
+    transition: width .24s cubic-bezier(.2, .7, .2, 1), flex-basis .24s cubic-bezier(.2, .7, .2, 1);
+    z-index: 40;
+  }
+  .app.collapsed .sidebar { width: 0; flex-basis: 0; border-right-width: 0; }
+  .sidebar-inner {
+    width: 280px; height: 100vh;
+    display: flex; flex-direction: column;
+    padding: 14px 12px 12px;
+    gap: 10px;
+  }
+  .side-top { position: relative; display: grid; gap: 10px; }
+  .workspace-switcher {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 9px; border-radius: 15px;
+    border: 1px solid var(--line);
+    background: var(--surface-muted);
+    text-align: left;
+    transition: background .18s ease, border-color .18s ease;
+  }
+  .workspace-switcher:hover { background: var(--surface-strong); border-color: var(--line-strong); }
+  .workspace-switcher .brand-mark { width: 34px; height: 34px; border-radius: 11px; }
+  .workspace-switcher .brand-mark svg { width: 18px; height: 18px; }
+  .workspace-copy { display: grid; min-width: 0; flex: 1; }
+  .workspace-label { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .workspace-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .workspace-chevron { color: var(--faint); width: 16px; height: 16px; flex: none; }
+  .workspace-menu {
+    position: absolute; top: 52px; left: 0; right: 0; z-index: 30;
+    padding: 6px; border-radius: 14px;
+    background: var(--surface-strong);
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(22px);
+    display: grid; gap: 2px;
+  }
+  .menu-item {
+    border: 0; background: transparent; color: var(--ink-soft);
+    text-align: left; padding: 9px 10px; border-radius: 9px;
+    font-size: 12.5px; font-weight: 600;
+  }
+  .menu-item:hover { background: var(--primary-soft); color: var(--primary-ink); }
+  .new-chat-btn { width: 100%; justify-content: center; border-radius: 13px; }
+  .side-scroll { flex: 1; overflow-y: auto; display: grid; gap: 14px; align-content: start; padding-right: 2px; }
+  .side-section { display: grid; gap: 5px; }
+  .nav-label {
+    font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); padding: 0 9px; margin: 2px 0 3px;
+  }
+  .conversation-list { display: grid; gap: 2px; max-height: 210px; overflow-y: auto; }
+  .side-empty { margin: 2px 8px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .conversation-item {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    border: 0; background: transparent; color: var(--ink-soft);
+    padding: 8px 9px; border-radius: 10px; text-align: left;
+    font-size: 12.5px; font-weight: 600;
+    transition: background .16s ease, color .16s ease;
+  }
+  .conversation-item:hover { background: var(--surface-strong); color: var(--ink); }
+  .conversation-item.active { background: var(--primary-soft); color: var(--primary-ink); }
+  .conv-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav { display: grid; gap: 2px; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 10px; border-radius: 10px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--ink-soft); font-weight: 600; font-size: 12.5px; text-align: left;
+    transition: background .16s ease, color .16s ease, border-color .16s ease;
+  }
+  .nav-btn svg { width: 16px; height: 16px; flex: none; opacity: .78; }
+  .nav-btn:hover { background: var(--surface-strong); color: var(--ink); }
+  .nav-btn.active { background: var(--surface-strong); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow-sm); }
   .nav-count {
     margin-left: auto; min-width: 20px; text-align: center;
     padding: 1px 6px; border-radius: 999px;
-    background: rgba(255, 255, 255, .1); color: rgba(240, 246, 242, .85);
-    font-size: 10.5px; font-weight: 600;
+    background: var(--primary-soft); color: var(--primary-ink);
+    font-size: 10.5px; font-weight: 700;
   }
-  .side-foot { margin-top: auto; display: grid; gap: 10px; }
+  /* Tray */
+  .tray-section { border-top: 1px solid var(--line); padding-top: 12px; }
+  .tray-toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; border: 0; background: transparent; color: var(--ink-soft);
+    padding: 4px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 700; letter-spacing: .01em;
+  }
+  .tray-toggle:hover { background: var(--surface-strong); color: var(--ink); }
+  .tray-count {
+    min-width: 20px; text-align: center; padding: 1px 6px; border-radius: 999px;
+    background: var(--mask-bg); color: var(--mask-fg); font-size: 10.5px; font-weight: 700;
+  }
+  .tray-body { display: grid; gap: 8px; margin-top: 7px; }
+  .tray-note { margin: 0 4px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+  .tray-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tray-list { display: grid; gap: 7px; max-height: 270px; overflow-y: auto; padding-right: 2px; }
+  .tray-empty { margin: 0 4px; font-size: 11px; color: var(--muted); line-height: 1.55; }
+  .tray-item { border: 1px solid var(--line); border-radius: 12px; padding: 8px 9px; background: var(--surface-muted); display: grid; gap: 6px; }
+  .tray-item-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .tray-check { display: inline-flex; align-items: center; }
+  .tray-check input { accent-color: var(--primary); width: 14px; height: 14px; margin: 0; cursor: pointer; }
+  .tray-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .tray-time { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tray-item .badge { font-size: 9.5px; padding: 1px 6px; }
+  .tray-item .chip { font-size: 9.5px; padding: 1px 5px; }
+  .tray-details summary { cursor: pointer; color: var(--primary-ink); font-size: 10.5px; font-weight: 650; }
+  .tray-label { margin: 6px 0 2px; font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .tray-pre {
+    margin: 0; padding: 6px 7px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink-soft);
+    font-family: var(--mono); font-size: 9.5px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-word; max-height: 110px; overflow: auto;
+  }
+  .tray-export-btn { width: 100%; justify-content: center; }
+  .side-foot { display: grid; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
   .side-card {
-    width: 100%; text-align: left; padding: 13px 14px; border-radius: 16px;
-    background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .08);
-    color: #e7efe9; display: grid; gap: 7px; transition: background .18s ease, border-color .18s ease;
+    width: 100%; text-align: left; padding: 9px 10px; border-radius: 12px;
+    background: var(--surface-muted); border: 1px solid var(--line);
+    display: grid; gap: 4px; transition: background .18s ease, border-color .18s ease;
   }
-  .side-card:hover { background: rgba(255, 255, 255, .085); border-color: rgba(255, 255, 255, .14); }
-  .side-kicker { display: flex; align-items: center; gap: 7px; font-size: 10.5px; color: rgba(233, 240, 235, .5); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--jade-2); box-shadow: 0 0 0 3px rgba(18, 122, 100, .18); flex: none; }
-  .dot.brass { background: var(--brass); box-shadow: 0 0 0 3px rgba(195, 160, 95, .17); }
-  .dot.dim { background: #7e8d87; box-shadow: none; }
-  .side-main { font-size: 13px; font-weight: 600; line-height: 1.3; word-break: break-word; }
-  .side-sub { font-size: 11px; color: rgba(233, 240, 235, .5); word-break: break-word; }
+  .side-card:hover { background: var(--surface-strong); border-color: var(--line-strong); }
+  .side-kicker { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); font-weight: 600; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--jade-2); box-shadow: 0 0 0 3px var(--jade-soft); flex: none; }
+  .dot.brass { background: #d97706; box-shadow: 0 0 0 3px var(--mask-bg); }
+  .dot.dim { background: var(--faint); box-shadow: none; }
+  .side-main { font-size: 12px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+  .side-sub { font-size: 10px; color: var(--muted); word-break: break-word; line-height: 1.4; }
+  .theme-switch {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
+    padding: 3px; border-radius: 11px;
+    background: var(--surface-muted); border: 1px solid var(--line);
+  }
+  .theme-btn {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 5px 6px; border-radius: 8px; font-size: 10.5px; font-weight: 650;
+    transition: background .16s ease, color .16s ease;
+  }
+  .theme-btn:hover { color: var(--ink); }
+  .theme-btn.active { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-sm); }
+  .sidebar-scrim { display: none; }
 
-  .main { min-width: 0; padding: 26px clamp(16px, 3vw, 38px) 34px; display: flex; flex-direction: column; gap: 22px; }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
-  .topbar h1 { margin: 0; font-family: var(--serif); font-size: clamp(27px, 3vw, 35px); font-weight: 550; letter-spacing: -.025em; line-height: 1.08; }
-  .topbar p { margin: 5px 0 0; color: var(--muted); font-size: 13px; max-width: 62ch; }
-  .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  /* Main */
+  .main { flex: 1; min-width: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    padding: 12px clamp(14px, 2.4vw, 28px) 10px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .topbar-title { min-width: 0; }
+  .topbar h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+  .topbar p { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; max-width: 70ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .seg {
-    display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px;
-    background: rgba(255, 255, 255, .66); border: 1px solid var(--line);
+    display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line);
     box-shadow: var(--shadow-sm); backdrop-filter: blur(14px);
   }
   .seg-btn {
-    display: inline-flex; align-items: center; gap: 7px;
+    display: inline-flex; align-items: center; gap: 6px;
     border: 0; background: transparent; color: var(--muted);
-    padding: 7px 14px; border-radius: 999px; font-weight: 650; font-size: 12.5px;
+    padding: 6px 11px; border-radius: 999px; font-weight: 650; font-size: 11.5px;
     transition: background .18s ease, color .18s ease;
   }
-  .seg-btn .dot { width: 6px; height: 6px; box-shadow: none; background: #9aa8a2; }
+  .seg-btn .dot { width: 6px; height: 6px; box-shadow: none; background: var(--faint); }
   .seg-btn[data-mode="local"].active .dot { background: var(--jade-2); }
-  .seg-btn[data-mode="online"].active .dot { background: var(--brass-deep); }
-  .seg-btn.active { background: var(--ink); color: #f5f8f5; box-shadow: 0 6px 14px -8px rgba(15, 32, 26, .75); }
+  .seg-btn[data-mode="online"].active .dot { background: #d97706; }
+  .seg-btn.active { background: var(--ink); color: var(--bg); box-shadow: 0 6px 14px -8px rgba(15, 23, 42, .6); }
   .icon-btn {
-    width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
-    background: rgba(255, 255, 255, .66); border: 1px solid var(--line); color: var(--ink-soft);
-    box-shadow: var(--shadow-sm); transition: background .18s ease, transform .18s ease;
+    width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink-soft);
+    box-shadow: var(--shadow-sm); transition: background .18s ease, transform .18s ease, border-color .18s ease;
   }
-  .icon-btn:hover { background: #fff; transform: translateY(-1px); }
+  .icon-btn:hover { background: var(--surface-strong); border-color: var(--line-strong); transform: translateY(-1px); }
+  .icon-btn[aria-pressed="true"], .icon-btn.active { color: var(--primary-ink); border-color: var(--primary-ring); background: var(--primary-soft); }
   .icon-btn svg { width: 17px; height: 17px; }
 
   /* Shared */
   .card {
-    border-radius: 24px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .74));
-    border: 1px solid rgba(255, 255, 255, .78);
-    box-shadow: var(--shadow-lg);
-    backdrop-filter: blur(18px);
+    border-radius: 22px;
+    background: linear-gradient(180deg, var(--surface-strong), var(--surface));
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(20px);
   }
-  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .panel-head h2 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 550; letter-spacing: -.01em; }
-  .panel-head .head-note { font-size: 11.5px; color: var(--muted); }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.015em; }
   .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
-  .section-head h2 { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 550; letter-spacing: -.015em; }
-  .section-head p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; max-width: 70ch; }
-  .view { display: none; }
-  .view.active { display: block; animation: viewIn .28s cubic-bezier(.2, .7, .2, 1); }
-  @keyframes viewIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
-
+  .section-head h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
+  .section-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; max-width: 72ch; line-height: 1.55; }
+  .section-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .view { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 4px clamp(14px, 2.4vw, 28px) 22px; }
+  .view.active { display: flex; flex-direction: column; animation: viewIn .24s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes viewIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
   .badge {
-    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-    padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 650;
-    border: 1px solid transparent; line-height: 1.4;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 650;
+    border: 1px solid transparent; line-height: 1.45;
   }
-  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .82; }
-  .badge.masked { background: var(--brass-soft); color: var(--brass-deep); border-color: rgba(195, 160, 95, .35); }
-  .badge.allowed { background: var(--jade-soft); color: var(--jade); border-color: rgba(12, 92, 75, .14); }
-  .badge.blocked, .badge.error { background: var(--danger-soft); color: var(--danger); border-color: rgba(168, 64, 58, .2); }
-  .badge.neutral { background: rgba(15, 32, 26, .055); color: var(--muted); border-color: rgba(15, 32, 26, .06); }
+  .badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
+  .badge.masked { background: var(--mask-bg); color: var(--mask-fg); border-color: var(--mask-border); }
+  .badge.allowed { background: var(--allow-bg); color: var(--allow-fg); border-color: var(--allow-border); }
+  .badge.blocked, .badge.error { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+  .badge.neutral { background: var(--surface-muted); color: var(--muted); border-color: var(--line); }
   .chip {
-    display: inline-flex; align-items: center; gap: 5px; border-radius: 8px;
-    padding: 3px 8px; font-size: 11px; font-weight: 600;
-    background: rgba(15, 32, 26, .05); color: var(--ink-soft); border: 1px solid rgba(15, 32, 26, .06);
+    display: inline-flex; align-items: center; gap: 4px; border-radius: 7px;
+    padding: 2px 7px; font-size: 10.5px; font-weight: 600;
+    background: var(--surface-muted); color: var(--ink-soft); border: 1px solid var(--line);
   }
-  .chip-mask { background: var(--brass-soft); color: var(--brass-deep); border-color: rgba(195, 160, 95, .3); }
-  .chip-block { background: var(--danger-soft); color: var(--danger); border-color: rgba(168, 64, 58, .2); }
-  .chip-allow { background: var(--jade-soft); color: var(--jade); border-color: rgba(12, 92, 75, .14); }
-  .counts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip-mask { background: var(--mask-bg); color: var(--mask-fg); border-color: var(--mask-border); }
+  .chip-block { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+  .chip-allow { background: var(--allow-bg); color: var(--allow-fg); border-color: var(--allow-border); }
+  .counts { display: flex; gap: 5px; flex-wrap: wrap; }
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 9px 15px; border-radius: 12px; font-weight: 650; font-size: 13px;
-    border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .82); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 9px 14px; border-radius: 12px; font-weight: 650; font-size: 12.5px;
+    border: 1px solid var(--line-strong); background: var(--surface-strong); color: var(--ink);
     transition: background .18s ease, transform .18s ease, border-color .18s ease, box-shadow .18s ease;
   }
-  .btn:hover:not(:disabled) { background: #fff; transform: translateY(-1px); }
-  .btn:disabled { opacity: .55; cursor: default; }
-  .btn svg { width: 15px; height: 15px; }
+  .btn:hover:not(:disabled) { background: var(--panel); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn svg { width: 14px; height: 14px; }
   .btn-primary {
     border-color: transparent; color: #fff;
-    background: linear-gradient(135deg, #127a64, #0a4d40);
-    box-shadow: 0 14px 28px -16px rgba(12, 92, 75, .95);
+    background: var(--primary-grad);
+    box-shadow: 0 14px 26px -16px rgba(37, 99, 235, .95);
   }
-  .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #148970, #0b5547); }
-  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
-  .btn-ghost:hover:not(:disabled) { background: rgba(15, 32, 26, .05); color: var(--ink); }
-  .btn-danger { color: var(--danger); border-color: rgba(168, 64, 58, .3); background: var(--danger-soft); }
-  .btn-danger:hover:not(:disabled) { background: #f5d3cf; }
-  .btn-sm { padding: 6px 11px; border-radius: 9px; font-size: 11.5px; }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--primary-grad); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); box-shadow: none; }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); box-shadow: none; transform: none; }
+  .btn-danger { color: var(--danger); border-color: var(--danger-border); background: var(--danger-soft); }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-soft); filter: brightness(.98); }
+  .btn-sm { padding: 6px 10px; border-radius: 9px; font-size: 11.5px; }
   .btn-icon { padding: 7px; width: 34px; height: 34px; border-radius: 10px; }
 
   /* Chat */
-  .chat-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 390px); gap: 18px; align-items: start; }
-  .chat-card { display: flex; flex-direction: column; height: calc(100vh - 138px); min-height: 560px; overflow: hidden; }
+  .chat-grid {
+    flex: 1; min-height: 0; width: 100%; max-width: 1500px; margin: 0 auto;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 370px); gap: 16px; align-items: stretch;
+  }
+  .chat-grid.proof-hidden { grid-template-columns: minmax(0, 1fr); }
+  .chat-grid.proof-hidden .proof-card { display: none; }
+  .chat-card { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
   .context-bar {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    padding: 11px 16px; border-bottom: 1px solid var(--line);
-    background: rgba(255, 255, 255, .34); min-height: 50px;
+    flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 16px; border-bottom: 1px solid var(--line);
+    background: var(--surface-muted); min-height: 46px;
   }
   .context-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; }
-  .context-empty { font-size: 11.5px; color: var(--muted); }
+  .context-empty { font-size: 11px; color: var(--muted); }
   .context-chip {
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-    font-size: 11.5px; font-weight: 600; color: var(--ink-soft);
-    border: 1px solid var(--line); padding: 4px 9px 4px 7px; border-radius: 9px; background: rgba(255, 255, 255, .8);
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    font-size: 11px; font-weight: 600; color: var(--ink-soft);
+    border: 1px solid var(--line); padding: 3px 8px 3px 6px; border-radius: 8px; background: var(--panel);
   }
-  .context-chip input { accent-color: var(--jade); margin: 0; width: 13px; height: 13px; }
+  .context-chip input { accent-color: var(--primary); margin: 0; width: 12px; height: 12px; }
   .chat-log {
-    flex: 1; overflow-y: auto; padding: 24px 22px 10px;
+    flex: 1; overflow-y: auto; padding: 26px 22px 10px;
     display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth;
   }
-  .chat-hero { margin: auto; max-width: 520px; text-align: center; padding: 24px 8px 30px; }
+  .chat-hero { margin: auto; max-width: 540px; text-align: center; padding: 22px 8px 28px; }
   .hero-mark {
-    width: 58px; height: 58px; margin: 0 auto 18px; border-radius: 20px; display: grid; place-items: center;
-    color: var(--brass-deep);
-    background: linear-gradient(160deg, rgba(244, 234, 212, .95), rgba(255, 255, 255, .7));
-    border: 1px solid rgba(195, 160, 95, .38);
-    box-shadow: 0 18px 36px -22px rgba(131, 99, 43, .65);
+    width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 18px; display: grid; place-items: center;
+    color: var(--primary-ink);
+    background: linear-gradient(160deg, var(--surface-strong), var(--primary-soft));
+    border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line));
+    box-shadow: var(--shadow-sm);
   }
-  .hero-mark svg { width: 26px; height: 26px; }
-  .chat-hero h2 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(24px, 3vw, 31px); font-weight: 550; letter-spacing: -.025em; line-height: 1.12; }
-  .chat-hero p { margin: 0 auto; color: var(--muted); font-size: 13px; line-height: 1.65; max-width: 44ch; }
-  .prompt-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+  .hero-mark svg { width: 25px; height: 25px; }
+  .chat-hero h2 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 28px); font-weight: 700; letter-spacing: -.03em; line-height: 1.12; }
+  .chat-hero p { margin: 0 auto; color: var(--muted); font-size: 12.5px; line-height: 1.65; max-width: 46ch; }
+  .prompt-chips { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
   .prompt-chip {
-    border: 1px solid var(--line); background: rgba(255, 255, 255, .68); color: var(--ink-soft);
-    padding: 7px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft);
+    padding: 7px 11px; border-radius: 999px; font-size: 11px; font-weight: 600;
     transition: background .18s ease, border-color .18s ease, transform .18s ease;
   }
-  .prompt-chip:hover { background: #fff; border-color: rgba(12, 92, 75, .3); transform: translateY(-1px); }
-  .msg-row { display: flex; gap: 11px; align-items: flex-start; max-width: 90%; }
-  .msg-row.user { margin-left: auto; flex-direction: row-reverse; }
+  .prompt-chip:hover { background: var(--surface-strong); border-color: var(--primary-ring); transform: translateY(-1px); }
+  .msg-row { display: flex; gap: 10px; align-items: flex-start; width: 100%; max-width: 820px; margin: 0 auto; }
+  .msg-row.user { flex-direction: row-reverse; }
   .msg-avatar {
-    width: 30px; height: 30px; flex: none; border-radius: 10px; display: grid; place-items: center;
-    font-size: 10.5px; font-weight: 700; letter-spacing: .02em;
+    width: 28px; height: 28px; flex: none; border-radius: 9px; display: grid; place-items: center;
+    font-size: 10px; font-weight: 700; letter-spacing: .01em;
   }
-  .msg-row.assistant .msg-avatar { background: linear-gradient(145deg, #f4ead4, #e8d5ad); color: var(--brass-deep); border: 1px solid rgba(195, 160, 95, .35); }
-  .msg-row.user .msg-avatar { background: linear-gradient(145deg, #123e33, #0c5c4b); color: #eaf4ef; }
-  .msg-row.error .msg-avatar { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(168, 64, 58, .2); }
-  .msg-content { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+  .msg-row.assistant .msg-avatar { background: var(--primary-soft); color: var(--primary-ink); border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line)); }
+  .msg-row.user .msg-avatar { background: var(--primary-grad); color: #fff; }
+  .msg-row.error .msg-avatar { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+  .msg-content { min-width: 0; max-width: 82%; display: flex; flex-direction: column; align-items: flex-start; }
   .msg-row.user .msg-content { align-items: flex-end; }
-  .msg-who { font-size: 10.5px; font-weight: 650; color: var(--muted); margin: 0 4px 4px; }
+  .msg-who { font-size: 10px; font-weight: 650; color: var(--muted); margin: 0 4px 4px; }
   .msg-bubble {
-    padding: 11px 15px; border-radius: 18px; font-size: 13.5px; line-height: 1.65;
+    padding: 11px 14px; border-radius: 17px; font-size: 13px; line-height: 1.65;
     white-space: pre-wrap; word-break: break-word; max-width: 100%;
   }
   .msg-row.user .msg-bubble {
-    background: linear-gradient(135deg, #123e33, #0c5c4b); color: #f2f7f4;
-    border-bottom-right-radius: 6px; box-shadow: 0 16px 30px -20px rgba(12, 92, 75, .9);
+    background: var(--primary-grad); color: #fff;
+    border-bottom-right-radius: 6px; box-shadow: 0 14px 28px -20px rgba(37, 99, 235, .9);
   }
   .msg-row.assistant .msg-bubble {
-    background: rgba(255, 255, 255, .88); border: 1px solid var(--line);
+    background: var(--panel); border: 1px solid var(--line);
     border-bottom-left-radius: 6px; box-shadow: var(--shadow-sm);
   }
-  .msg-row.error .msg-bubble { background: var(--danger-soft); border: 1px solid rgba(168, 64, 58, .22); color: var(--danger); }
-  .msg-meta { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-top: 6px; min-height: 0; }
+  .msg-row.error .msg-bubble { background: var(--danger-soft); border: 1px solid var(--danger-border); color: var(--danger); }
+  .msg-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 5px; min-height: 0; }
   .msg-meta:empty { display: none; }
-  .long-note { display: grid; gap: 10px; white-space: normal; }
-  .long-preview { margin: 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.65; }
-  .composer-wrap { padding: 12px 16px 16px; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .4); }
+  .long-note { display: grid; gap: 8px; white-space: normal; }
+  .long-preview { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.65; }
+  .composer-wrap { flex: none; padding: 10px 20px 18px; border-top: 1px solid var(--line); background: linear-gradient(180deg, transparent, var(--surface-muted)); }
   .composer {
-    background: #fff; border: 1px solid var(--line-strong); border-radius: 20px;
-    padding: 12px 12px 10px 16px; display: flex; flex-direction: column; gap: 8px;
-    box-shadow: 0 20px 44px -32px rgba(10, 30, 24, .55);
+    max-width: 820px; margin: 0 auto;
+    background: var(--panel); border: 1px solid var(--line-strong); border-radius: 21px;
+    padding: 11px 12px 9px 16px; display: flex; flex-direction: column; gap: 7px;
+    box-shadow: var(--shadow-md);
     transition: border-color .18s ease, box-shadow .18s ease;
   }
-  .composer:focus-within { border-color: rgba(12, 92, 75, .48); box-shadow: 0 0 0 4px rgba(18, 122, 100, .1), 0 20px 44px -32px rgba(10, 30, 24, .55); }
-  #text { border: 0; outline: none; resize: none; background: transparent; width: 100%; min-height: 48px; max-height: 170px; font-size: 13.5px; line-height: 1.58; padding: 0; }
-  #text::placeholder { color: #93a19b; }
-  .composer-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .composer-hint { font-size: 11px; color: var(--muted); }
-  #status { margin-left: auto; font-size: 11.5px; color: var(--jade); }
+  .composer:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft), var(--shadow-md); }
+  #text { border: 0; outline: none; resize: none; background: transparent; width: 100%; min-height: 40px; max-height: 170px; font-size: 13px; line-height: 1.58; padding: 0; }
+  #text::placeholder { color: var(--faint); }
+  .composer-foot { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .model-pill {
+    display: inline-flex; align-items: center; gap: 5px; max-width: 240px;
+    padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--surface-muted); color: var(--ink-soft);
+    font-size: 10.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .composer-hint { font-size: 10.5px; color: var(--muted); }
+  #status { margin-left: auto; font-size: 11px; color: var(--jade-text); }
   .send-label { display: inline-flex; align-items: center; gap: 7px; }
-  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: spin .8s linear infinite; }
+  .spinner { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-
   /* Proof */
-  .proof-card { display: flex; flex-direction: column; height: calc(100vh - 138px); min-height: 560px; overflow: hidden; }
-  .proof-body { padding: 16px 18px 20px; overflow-y: auto; flex: 1; }
-  .proof-empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 26px 14px; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
-  .proof-empty-icon { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--brass-soft); color: var(--brass-deep); border: 1px solid rgba(195, 160, 95, .28); }
-  .proof-empty-icon svg { width: 21px; height: 21px; }
-  .proof-legend { display: grid; gap: 8px; width: 100%; max-width: 260px; margin-top: 6px; text-align: left; }
-  .legend-row { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--ink-soft); }
-  .legend-num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 9.5px; color: var(--brass-deep); background: var(--brass-soft); border: 1px solid rgba(195, 160, 95, .4); flex: none; }
-  .proof-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 16px; }
-  .proof-error { border: 1px solid rgba(168, 64, 58, .22); background: var(--danger-soft); color: var(--danger); border-radius: 14px; padding: 11px 13px; font-size: 12px; margin-bottom: 14px; }
-  .proof-steps { display: grid; gap: 13px; }
-  .proof-step { position: relative; padding-left: 36px; }
-  .proof-step::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: -14px; width: 1px; background: linear-gradient(var(--brass), rgba(195, 160, 95, .12)); }
+  .proof-card { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+  .proof-body { padding: 14px 16px 20px; overflow-y: auto; flex: 1; }
+  .proof-empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 24px 10px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+  .proof-empty-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-ink); border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line)); }
+  .proof-empty-icon svg { width: 20px; height: 20px; }
+  .proof-legend { display: grid; gap: 8px; width: 100%; max-width: 260px; margin-top: 4px; text-align: left; }
+  .legend-row { display: flex; align-items: center; gap: 9px; font-size: 11px; color: var(--ink-soft); }
+  .legend-num { width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 9px; color: var(--primary-ink); background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line)); flex: none; }
+  .proof-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 14px; }
+  .proof-error { border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; margin-bottom: 12px; }
+  .proof-steps { display: grid; gap: 12px; }
+  .proof-step { position: relative; padding-left: 33px; }
+  .proof-step::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: -13px; width: 1px; background: linear-gradient(var(--primary), transparent); opacity: .35; }
   .proof-step:last-child::before { display: none; }
-  .step-num { position: absolute; left: 0; top: 0; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 9.5px; color: var(--brass-deep); background: var(--brass-soft); border: 1px solid rgba(195, 160, 95, .45); }
-  .proof-step.danger .step-num { color: var(--danger); background: var(--danger-soft); border-color: rgba(168, 64, 58, .3); }
-  .step-card { border: 1px solid var(--line); border-radius: 15px; background: rgba(255, 255, 255, .72); padding: 11px 13px; }
-  .proof-step.danger .step-card { border-color: rgba(168, 64, 58, .2); background: rgba(255, 250, 249, .86); }
-  .step-title { margin: 0 0 7px; font-size: 11.5px; font-weight: 700; color: var(--ink-soft); letter-spacing: .005em; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .step-sub { font-size: 10.5px; font-weight: 500; color: var(--muted); }
-  .proof-text { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 11px; line-height: 1.65; max-height: 210px; overflow: auto; color: #233b33; }
-  .proof-before { font-family: var(--sans); font-size: 12.5px; line-height: 1.65; }
-  .proof-steps details { margin-top: 8px; }
-  .proof-steps summary, .sub-details summary { cursor: pointer; color: var(--jade); font-size: 11px; font-weight: 650; }
-  .outbound-item { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
-  .outbound-role { font-size: 10px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .step-num { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 9px; color: var(--primary-ink); background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--line)); }
+  .proof-step.danger .step-num { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+  .step-card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface-muted); padding: 10px 12px; }
+  .proof-step.danger .step-card { border-color: var(--danger-border); background: var(--danger-soft); }
+  .step-title { margin: 0 0 6px; font-size: 11px; font-weight: 700; color: var(--ink-soft); letter-spacing: .005em; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .step-sub { font-size: 10px; font-weight: 500; color: var(--muted); }
+  .proof-text { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 10.5px; line-height: 1.65; max-height: 210px; overflow: auto; color: var(--ink-soft); }
+  .proof-before { font-family: var(--sans); font-size: 12px; line-height: 1.65; }
+  .proof-steps details { margin-top: 7px; }
+  .proof-steps summary, .sub-details summary { cursor: pointer; color: var(--primary-ink); font-size: 10.5px; font-weight: 650; }
+  .outbound-item { margin-top: 7px; border-top: 1px solid var(--line); padding-top: 7px; }
+  .outbound-role { font-size: 9.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
   mark.hl { border-radius: 4px; padding: 1px 2px; color: inherit; }
-  mark.hl-mask { background: #f7e5b7; box-shadow: inset 0 -1px 0 rgba(168, 106, 22, .35); }
-  mark.hl-block { background: #f5cdc8; box-shadow: inset 0 -1px 0 rgba(168, 64, 58, .4); }
-  mark.hl-allow { background: #d6eee5; }
-  .ph { color: var(--brass-deep); font-weight: 600; background: var(--brass-soft); border-radius: 4px; padding: 0 3px; }
+  mark.hl-mask { background: var(--mask-bg); box-shadow: inset 0 -1px 0 var(--mask-border); }
+  mark.hl-block { background: var(--danger-soft); box-shadow: inset 0 -1px 0 var(--danger-border); }
+  mark.hl-allow { background: var(--allow-bg); }
+  .ph { color: var(--mask-fg); font-weight: 650; background: var(--mask-bg); border-radius: 4px; padding: 0 3px; }
 
   /* Documents */
-  .view-card { padding: 22px; }
+  .view-card { padding: 22px; width: 100%; max-width: 1080px; margin: 0 auto; }
   .dropzone {
-    border: 1.5px dashed rgba(12, 92, 75, .34); border-radius: 22px; padding: 26px 24px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, .74), rgba(220, 239, 232, .34));
+    border: 1.5px dashed color-mix(in srgb, var(--primary) 34%, var(--line));
+    border-radius: 20px; padding: 24px;
+    background: linear-gradient(135deg, var(--surface), var(--primary-soft));
     display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
     transition: border-color .18s ease, background .18s ease, transform .18s ease; cursor: pointer;
   }
-  .dropzone:hover { border-color: rgba(12, 92, 75, .55); }
-  .dropzone.dragover { border-color: var(--jade-2); background: rgba(220, 239, 232, .72); transform: translateY(-1px); }
-  .drop-main { display: flex; align-items: center; gap: 16px; min-width: 0; }
-  .drop-icon { width: 48px; height: 48px; flex: none; border-radius: 16px; display: grid; place-items: center; background: var(--jade-soft); color: var(--jade); }
-  .drop-icon svg { width: 22px; height: 22px; }
-  .drop-main h3 { margin: 0 0 3px; font-size: 14.5px; font-weight: 650; }
-  .drop-main p { margin: 0; color: var(--muted); font-size: 12px; max-width: 56ch; line-height: 1.55; }
-  .file-types { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
-  .file-types span { font-size: 9.5px; font-family: var(--mono); padding: 2px 6px; border-radius: 6px; background: rgba(15, 32, 26, .055); color: var(--muted); }
-  .drop-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .status-line { margin-top: 12px; font-size: 12px; color: var(--muted); min-height: 18px; }
-  .queue { margin-top: 10px; display: grid; gap: 7px; }
-  .queue-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; padding: 8px 12px; background: rgba(255, 255, 255, .6); border: 1px solid var(--line); border-radius: 12px; }
-  .doc-card { border: 1px solid var(--line); border-radius: 20px; padding: 18px; margin-top: 14px; background: rgba(255, 255, 255, .76); box-shadow: var(--shadow-sm); }
-  .doc-card.blocked { border-color: rgba(168, 64, 58, .24); background: linear-gradient(180deg, rgba(255, 248, 247, .92), rgba(255, 255, 255, .76)); }
+  .dropzone:hover { border-color: var(--primary); }
+  .dropzone.dragover { border-color: var(--primary); background: var(--primary-soft); transform: translateY(-1px); }
+  .drop-main { display: flex; align-items: center; gap: 15px; min-width: 0; }
+  .drop-icon { width: 46px; height: 46px; flex: none; border-radius: 15px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-ink); }
+  .drop-icon svg { width: 21px; height: 21px; }
+  .drop-main h3 { margin: 0 0 3px; font-size: 14px; font-weight: 700; }
+  .drop-main p { margin: 0; color: var(--muted); font-size: 11.5px; max-width: 58ch; line-height: 1.55; }
+  .file-types { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+  .file-types span { font-size: 9px; font-family: var(--mono); padding: 2px 6px; border-radius: 6px; background: var(--surface-muted); color: var(--muted); border: 1px solid var(--line); }
+  .drop-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .status-line { margin-top: 11px; font-size: 11.5px; color: var(--muted); min-height: 17px; }
+  .queue { margin-top: 9px; display: grid; gap: 6px; }
+  .queue-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 11.5px; padding: 7px 11px; background: var(--surface-muted); border: 1px solid var(--line); border-radius: 11px; }
+  .doc-card { border: 1px solid var(--line); border-radius: 18px; padding: 17px; margin-top: 13px; background: var(--panel); box-shadow: var(--shadow-sm); }
+  .doc-card.blocked { border-color: var(--danger-border); background: linear-gradient(180deg, var(--danger-soft), var(--panel)); }
   .doc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .doc-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .file-glyph { width: 38px; height: 38px; flex: none; border-radius: 11px; display: grid; place-items: center; font-family: var(--mono); font-size: 9.5px; font-weight: 600; background: rgba(15, 32, 26, .055); color: var(--ink-soft); border: 1px solid var(--line); }
-  .doc-name { font-weight: 650; font-size: 13.5px; word-break: break-word; }
-  .doc-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-  .doc-card .counts { margin-top: 10px; }
-  .warnings { margin: 8px 0 0; padding-left: 18px; color: var(--amber); font-size: 11.5px; }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-  .pane { border: 1px solid var(--line); border-radius: 14px; background: #fbfcfa; overflow: hidden; min-width: 0; }
-  .pane h4 { margin: 0; padding: 8px 12px; font-size: 11px; font-weight: 650; color: var(--muted); border-bottom: 1px solid var(--line); background: rgba(15, 32, 26, .025); }
-  .pane pre, .pane .textbox { margin: 0; padding: 12px; font-family: var(--mono); font-size: 11px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; content-visibility: auto; contain-intrinsic-size: 120px 240px; }
-  .pane .textbox { font-family: var(--sans); font-size: 12px; }
-  .doc-actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
-  .toggle-label { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer; padding: 5px 9px; border-radius: 9px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); }
-  .toggle-label input { accent-color: var(--jade); margin: 0; width: 13px; height: 13px; }
+  .doc-id { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .file-glyph { width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; font-family: var(--mono); font-size: 9px; font-weight: 700; background: var(--surface-muted); color: var(--ink-soft); border: 1px solid var(--line); }
+  .doc-name { font-weight: 700; font-size: 13px; word-break: break-word; }
+  .doc-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .doc-card .counts { margin-top: 9px; }
+  .warnings { margin: 7px 0 0; padding-left: 17px; color: var(--mask-fg); font-size: 11px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 11px; }
+  .pane { border: 1px solid var(--line); border-radius: 13px; background: var(--surface-muted); overflow: hidden; min-width: 0; }
+  .pane h4 { margin: 0; padding: 7px 11px; font-size: 10.5px; font-weight: 650; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--surface-muted); }
+  .pane pre, .pane .textbox { margin: 0; padding: 11px; font-family: var(--mono); font-size: 10.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; content-visibility: auto; contain-intrinsic-size: 120px 240px; color: var(--ink-soft); }
+  .pane .textbox { font-family: var(--sans); font-size: 11.5px; }
+  .doc-actions-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 11px; align-items: center; }
+  .toggle-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--ink-soft); cursor: pointer; padding: 5px 8px; border-radius: 8px; background: var(--surface-muted); border: 1px solid var(--line); }
+  .toggle-label input { accent-color: var(--primary); margin: 0; width: 12px; height: 12px; }
 
   /* Outputs */
-  .outputs { display: grid; gap: 9px; }
-  .output-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 15px; border: 1px solid var(--line); background: rgba(255, 255, 255, .68); }
-  .output-id { display: flex; align-items: center; gap: 11px; min-width: 0; }
-  .output-name { font-weight: 600; font-size: 13px; word-break: break-word; }
-  .output-meta { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
-  .empty-note { color: var(--muted); font-size: 12.5px; line-height: 1.7; padding: 10px 2px; margin: 0; }
+  .outputs { display: grid; gap: 8px; }
+  .output-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 11px 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-muted); }
+  .output-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .output-name { font-weight: 650; font-size: 12.5px; word-break: break-word; }
+  .output-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .empty-note { color: var(--muted); font-size: 12px; line-height: 1.7; padding: 10px 2px; margin: 0; }
 
   /* Keys */
-  .keys-grid { display: grid; gap: 18px; }
-  .keys-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line); background: rgba(255, 255, 255, .62); }
-  .keys-banner h3 { margin: 0 0 4px; font-size: 13.5px; font-weight: 650; }
-  .keys-banner p { margin: 0; color: var(--muted); font-size: 12px; max-width: 66ch; line-height: 1.6; }
-  .key-form { display: flex; gap: 9px; flex-wrap: wrap; align-items: flex-end; margin-top: 14px; }
-  .field { display: grid; gap: 6px; min-width: 0; }
-  .field label { font-size: 11.5px; font-weight: 650; color: var(--ink-soft); }
+  .keys-grid { display: grid; gap: 16px; width: 100%; max-width: 1080px; margin: 0 auto; }
+  .keys-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 15px 17px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-muted); }
+  .keys-banner h3 { margin: 0 0 4px; font-size: 13px; font-weight: 700; }
+  .keys-banner p { margin: 0; color: var(--muted); font-size: 11.5px; max-width: 68ch; line-height: 1.6; }
+  .key-form { display: flex; gap: 9px; flex-wrap: wrap; align-items: flex-end; margin-top: 13px; }
+  .field { display: grid; gap: 5px; min-width: 0; }
+  .field label { font-size: 11px; font-weight: 650; color: var(--ink-soft); }
   .field input, .field select {
-    width: 100%; border: 1px solid var(--line-strong); border-radius: 12px;
-    padding: 10px 12px; background: rgba(255, 255, 255, .9); font-size: 13px;
-    transition: border-color .18s ease, box-shadow .18s ease;
+    width: 100%; border: 1px solid var(--line-strong); border-radius: 11px;
+    padding: 9px 11px; background: var(--panel); font-size: 12.5px;
+    transition: border-color .18s ease, box-shadow .18s ease; color: var(--ink);
   }
-  .field input:focus, .field select:focus { outline: none; border-color: rgba(12, 92, 75, .48); box-shadow: 0 0 0 4px rgba(18, 122, 100, .1); }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
   .key-form .field { flex: 1 1 240px; }
-  .form-msg { margin-top: 8px; font-size: 11.5px; color: var(--danger); min-height: 16px; }
-  .form-msg.ok { color: var(--jade); }
-  .keys-list { display: grid; gap: 8px; }
-  .key-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 11px 13px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .66); }
-  .key-row-id { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; word-break: break-word; }
-  .key-icon { width: 30px; height: 30px; flex: none; border-radius: 9px; display: grid; place-items: center; background: var(--brass-soft); color: var(--brass-deep); }
-  .key-icon svg { width: 15px; height: 15px; }
-  .helper-note { font-size: 11.5px; color: var(--muted); line-height: 1.65; margin: 12px 0 0; max-width: 78ch; }
-  .callout { border-radius: 16px; border: 1px solid rgba(195, 160, 95, .32); background: rgba(244, 234, 212, .48); padding: 13px 15px; font-size: 12px; color: var(--ink-soft); line-height: 1.65; }
+  .form-msg { margin-top: 8px; font-size: 11px; color: var(--danger); min-height: 16px; }
+  .form-msg.ok { color: var(--jade-text); }
+  .keys-list { display: grid; gap: 7px; }
+  .key-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 13px; border: 1px solid var(--line); background: var(--surface-muted); }
+  .key-row-id { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 650; word-break: break-word; }
+  .key-icon { width: 28px; height: 28px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--mask-bg); color: var(--mask-fg); }
+  .key-icon svg { width: 14px; height: 14px; }
+  .helper-note { font-size: 11px; color: var(--muted); line-height: 1.65; margin: 11px 0 0; max-width: 80ch; }
+  .callout { border-radius: 14px; border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line)); background: var(--primary-soft); padding: 12px 14px; font-size: 11.5px; color: var(--ink-soft); line-height: 1.65; }
 
   /* Provider */
-  .provider-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .provider-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
   .provider-card {
-    border-radius: 22px; padding: 20px; border: 1.5px solid var(--line);
-    background: rgba(255, 255, 255, .7); display: grid; gap: 14px; align-content: start;
+    border-radius: 20px; padding: 19px; border: 1.5px solid var(--line);
+    background: var(--surface-muted); display: grid; gap: 13px; align-content: start;
     transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; cursor: pointer;
   }
-  .provider-card:hover { border-color: rgba(12, 92, 75, .28); }
+  .provider-card:hover { border-color: var(--primary-ring); }
   .provider-card.active {
-    border-color: rgba(195, 160, 95, .82);
-    background: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(252, 247, 236, .74));
-    box-shadow: 0 0 0 3px rgba(195, 160, 95, .14), var(--shadow-sm);
+    border-color: var(--primary);
+    background: linear-gradient(180deg, var(--surface-strong), var(--primary-soft));
+    box-shadow: 0 0 0 3px var(--primary-soft), var(--shadow-sm);
   }
-  .provider-card-head { display: flex; align-items: flex-start; gap: 12px; }
-  .provider-icon { width: 42px; height: 42px; flex: none; border-radius: 13px; display: grid; place-items: center; background: var(--jade-soft); color: var(--jade); }
-  .provider-card:nth-child(2) .provider-icon { background: var(--brass-soft); color: var(--brass-deep); }
-  .provider-icon svg { width: 20px; height: 20px; }
-  .provider-card h3 { margin: 0 0 3px; font-size: 15px; font-weight: 650; }
-  .provider-card-head p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
-  .provider-check { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: transparent; flex: none; background: #fff; }
-  .provider-card.active .provider-check { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .provider-card-head { display: flex; align-items: flex-start; gap: 11px; }
+  .provider-icon { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--jade-soft); color: var(--jade-text); }
+  .provider-card:nth-child(2) .provider-icon { background: var(--mask-bg); color: var(--mask-fg); }
+  .provider-icon svg { width: 19px; height: 19px; }
+  .provider-card h3 { margin: 0 0 3px; font-size: 14.5px; font-weight: 700; }
+  .provider-card-head p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+  .provider-check { margin-left: auto; width: 19px; height: 19px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: transparent; flex: none; background: var(--panel); }
+  .provider-card.active .provider-check { background: var(--primary); border-color: var(--primary); color: #fff; }
   .provider-check svg { width: 11px; height: 11px; }
-  .inline-row { display: flex; align-items: flex-end; gap: 8px; }
+  .inline-row { display: flex; align-items: flex-end; gap: 7px; }
   .inline-row .field { flex: 1; }
-  .field-hint { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+  .field-hint { font-size: 10px; color: var(--muted); line-height: 1.5; }
   .input-wrap { position: relative; }
-  .input-wrap input { padding-right: 62px; }
-  .input-wrap .mini-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: rgba(15, 32, 26, .06); color: var(--ink-soft); border-radius: 8px; padding: 4px 8px; font-size: 10.5px; font-weight: 650; }
-  .models-status { font-size: 10.5px; color: var(--muted); min-height: 15px; }
+  .input-wrap input { padding-right: 58px; }
+  .input-wrap .mini-btn { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); border: 0; background: var(--surface-muted); color: var(--ink-soft); border-radius: 7px; padding: 4px 7px; font-size: 10px; font-weight: 650; }
+  .models-status { font-size: 10px; color: var(--muted); min-height: 14px; }
   .provider-note { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 
-  /* Lock screen, modal, toasts */
-  .lock { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(8, 22, 18, .5); backdrop-filter: blur(14px); }
-  .lock-card { width: min(440px, 100%); border-radius: 26px; padding: 30px; background: linear-gradient(180deg, #ffffff, #f7f8f4); border: 1px solid rgba(255, 255, 255, .8); box-shadow: 0 50px 120px -40px rgba(0, 0, 0, .55); display: grid; gap: 14px; }
-  .lock-brand { display: flex; align-items: center; gap: 11px; }
-  .lock-card h2 { margin: 4px 0 0; font-family: var(--serif); font-size: 25px; font-weight: 550; letter-spacing: -.02em; }
-  .lock-card p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
-  .lock-card .field input { font-family: var(--mono); font-size: 12px; }
-  .lock-error { color: var(--danger); font-size: 11.5px; min-height: 16px; }
-  .modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(8, 22, 18, .46); backdrop-filter: blur(10px); }
-  .modal-card { width: min(520px, 100%); border-radius: 24px; padding: 26px; background: linear-gradient(180deg, #ffffff, #fbf8f1); border: 1px solid rgba(255, 255, 255, .85); box-shadow: 0 50px 120px -40px rgba(0, 0, 0, .55); display: grid; gap: 14px; }
-  .modal-card h2 { margin: 0; font-family: var(--serif); font-size: 25px; font-weight: 550; letter-spacing: -.02em; }
-  .modal-card p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
-  .reveal-box { display: flex; gap: 8px; align-items: center; }
-  .reveal-box input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 11.5px; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(195, 160, 95, .45); background: rgba(244, 234, 212, .4); color: var(--ink); }
-  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-  .toast-stack { position: fixed; right: 18px; bottom: 18px; z-index: 80; display: grid; gap: 8px; max-width: min(360px, calc(100vw - 36px)); }
-  .toast { padding: 11px 14px; border-radius: 13px; background: #10231d; color: #edf4ef; font-size: 12px; line-height: 1.5; box-shadow: 0 20px 40px -18px rgba(0, 0, 0, .5); border-left: 3px solid var(--brass); animation: toastIn .22s ease; }
+  /* Modal, toasts */
+  .modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(8, 12, 20, .5); backdrop-filter: blur(10px); }
+  .modal-card { width: min(520px, 100%); border-radius: 22px; padding: 24px; background: linear-gradient(180deg, var(--surface-strong), var(--panel)); border: 1px solid var(--line); box-shadow: var(--shadow-lg); display: grid; gap: 13px; }
+  .modal-card h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.025em; }
+  .modal-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+  .reveal-box { display: flex; gap: 7px; align-items: center; }
+  .reveal-box input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 11px; padding: 10px 11px; border-radius: 11px; border: 1px solid var(--mask-border); background: var(--mask-bg); color: var(--ink); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
+  .toast-stack { position: fixed; right: 18px; bottom: 18px; z-index: 90; display: grid; gap: 7px; max-width: min(360px, calc(100vw - 36px)); }
+  .toast { padding: 10px 13px; border-radius: 12px; background: #111827; color: #f8fafc; font-size: 11.5px; line-height: 1.5; box-shadow: 0 20px 40px -18px rgba(0, 0, 0, .55); border-left: 3px solid var(--primary); animation: toastIn .22s ease; }
   .toast.leaving { opacity: 0; transform: translateY(5px); transition: opacity .2s ease, transform .2s ease; }
   @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  footer { margin-top: 4px; color: var(--muted); font-size: 11.5px; line-height: 1.6; padding: 0 4px; }
-  footer code { font-family: var(--mono); font-size: 10.5px; background: rgba(15, 32, 26, .055); padding: 2px 5px; border-radius: 5px; }
+  footer { flex: none; margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.6; padding: 8px clamp(14px, 2.4vw, 28px) 12px; text-align: center; }
+  footer code { font-family: var(--mono); font-size: 10px; background: var(--surface-muted); padding: 2px 5px; border-radius: 5px; }
 
-  @media (max-width: 1120px) {
-    .chat-grid { grid-template-columns: 1fr; }
-    .chat-card, .proof-card { height: auto; min-height: 0; }
-    .chat-card { min-height: 600px; max-height: 76vh; }
-    .proof-card { max-height: none; }
-    .proof-body { max-height: 560px; }
+  @media (max-width: 1180px) {
+    .chat-grid { grid-template-columns: minmax(0, 1fr); }
+    .chat-grid:not(.proof-hidden) .proof-card { display: none; }
+    .proof-card { height: auto; max-height: 70vh; }
   }
   @media (max-width: 900px) {
-    .app { grid-template-columns: 1fr; }
-    .sidebar { position: static; height: auto; flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; overflow-x: auto; flex-wrap: wrap; }
-    .brand { padding: 0; }
-    .brand-mark { width: 34px; height: 34px; border-radius: 11px; }
-    .brand-name { font-size: 21px; }
-    .brand-sub, .nav-label, .side-foot { display: none; }
-    .nav { display: flex; gap: 4px; margin-left: auto; }
-    .nav-btn { padding: 8px 10px; font-size: 12px; }
-    .nav-btn span.nav-text { display: none; }
-    .nav-btn .nav-count { display: none; }
-    .main { padding: 18px 14px 28px; gap: 18px; }
-    .chat-card { max-height: none; min-height: 520px; }
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; z-index: 60;
+      width: 280px; flex-basis: 280px;
+      transform: translateX(0);
+      transition: transform .24s cubic-bezier(.2, .7, .2, 1);
+      box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .6);
+    }
+    .app.collapsed .sidebar { width: 280px; flex-basis: 280px; border-right: 1px solid var(--line); transform: translateX(-100%); }
+    .app:not(.collapsed) .sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(8, 12, 20, .38); backdrop-filter: blur(2px); }
+    .main { width: 100%; }
+    .topbar p { max-width: 48vw; }
     .provider-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 620px) {
     .pair { grid-template-columns: 1fr; }
-    .topbar h1 { font-size: 27px; }
-    .chat-log { padding: 18px 14px 8px; }
-    .msg-row { max-width: 100%; }
+    .topbar { padding: 10px 12px 8px; }
+    .topbar p { display: none; }
+    .view { padding: 4px 12px 18px; }
+    .chat-log { padding: 18px 12px 8px; }
+    .msg-content { max-width: 88%; }
     .composer-wrap { padding: 10px 12px 12px; }
     .composer-hint { display: none; }
     .view-card { padding: 15px; }
-    .dropzone { padding: 18px; }
-    .keys-banner, .provider-note { padding: 14px; }
-    .modal-card, .lock-card { padding: 22px; }
+    .dropzone { padding: 17px; }
+    .keys-banner, .provider-note { padding: 13px; }
+    .modal-card { padding: 20px; }
+    .welcome-enter-row { flex-direction: column; }
+    .welcome-generate { padding: 18px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -509,94 +791,163 @@
 </style>
 </head>
 <body>
-<div class="lock hidden" id="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title">
-  <div class="lock-card">
-    <div class="lock-brand">
+<div class="welcome" id="welcome-screen">
+  <div class="welcome-top">
+    <div class="welcome-brand">
       <div class="brand-mark" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
       </div>
       <div>
-        <div class="brand-name" style="color: var(--ink)">Tijori Lite</div>
-        <div class="brand-sub" style="color: var(--muted)">Private model gateway</div>
+        <div class="brand-name">Tijori Lite</div>
+        <div class="brand-sub">Private model gateway</div>
       </div>
     </div>
-    <h2 id="lock-title">Unlock this gateway</h2>
-    <p id="lock-message">This gateway is protected by a client key. Enter one of your keys to continue.</p>
-    <div class="field">
-      <label for="lock-key">Client key</label>
-      <input id="lock-key" type="password" autocomplete="off" spellcheck="false" placeholder="key-...">
+    <div class="theme-switch" role="group" aria-label="Theme">
+      <button class="theme-btn" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button class="theme-btn" type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      <button class="theme-btn" type="button" data-theme-choice="system" aria-pressed="false">System</button>
     </div>
-    <div class="lock-error" id="lock-error" role="alert"></div>
-    <button class="btn btn-primary" id="lock-submit" type="button">Unlock workspace</button>
-    <p class="helper-note" style="margin: 0">Keys are stored as SHA-256 hashes on the server. The raw key is shown once when generated.</p>
   </div>
+  <main class="welcome-main">
+    <div class="welcome-hero">
+      <div class="welcome-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
+      </div>
+      <h1>Tijori Gateway</h1>
+      <p class="welcome-lead">Tijori Lite checks and masks sensitive values before a prompt ever reaches a model, then restores placeholders only in your browser. Each workspace belongs to one client key and lives in this browser on this computer.</p>
+      <p class="welcome-sub">Enter your client key to reopen your own chats, documents, outputs and export tray, or generate a new workspace to start completely fresh.</p>
+    </div>
+    <form class="welcome-card welcome-enter" id="welcome-enter-form" autocomplete="off">
+      <label for="welcome-key">Enter with an existing client key</label>
+      <div class="welcome-enter-row">
+        <input id="welcome-key" type="password" autocomplete="off" spellcheck="false" placeholder="key-...">
+        <button class="btn btn-primary" id="welcome-enter" type="submit">Enter workspace</button>
+      </div>
+      <div class="welcome-error" id="welcome-error" role="alert"></div>
+      <p class="welcome-hint">Your key stays in this browser tab only and is never written to the keys file, logs or sent to a model provider.</p>
+    </form>
+    <div class="welcome-card welcome-generate" id="welcome-generate-card">
+      <div>
+        <h2>New here? Generate a new workspace</h2>
+        <p>Creates a fresh client key and a blank workspace with its own conversations, documents, outputs and masked export tray. Keep the key safe — you will need it to return to this workspace later.</p>
+      </div>
+      <button class="btn btn-primary btn-lg" id="welcome-generate" type="button">Generate new workspace</button>
+      <div class="welcome-status" id="welcome-generate-status" role="status" aria-live="polite"></div>
+    </div>
+  </main>
+  <div class="welcome-foot">Runs locally on this gateway. Workspace creation is self-service on localhost and requires an existing key on a network bind.</div>
 </div>
 
-<div class="app" id="app">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
+<div class="app hidden" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="Workspace sidebar">
+    <div class="sidebar-inner">
+      <div class="side-top">
+        <button class="workspace-switcher" id="workspace-switcher" type="button" title="Workspace menu" aria-haspopup="menu" aria-expanded="false">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
+          </span>
+          <span class="workspace-copy">
+            <span class="workspace-label">Workspace</span>
+            <span class="workspace-name" id="workspace-name">workspace</span>
+          </span>
+          <svg class="workspace-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="workspace-menu hidden" id="workspace-menu" role="menu" aria-label="Workspace menu">
+          <button class="menu-item" id="workspace-new" type="button" role="menuitem">New workspace</button>
+          <button class="menu-item" id="workspace-switch" type="button" role="menuitem">Switch workspace / sign out</button>
+          <button class="menu-item" id="workspace-copy-id" type="button" role="menuitem">Copy workspace id</button>
+        </div>
+        <button class="btn btn-primary new-chat-btn" id="new-chat-btn" type="button">+ New chat</button>
       </div>
-      <div>
-        <div class="brand-name">Tijori</div>
-        <div class="brand-sub"><span class="brand-tag">Lite</span> private model gateway</div>
+
+      <div class="side-scroll">
+        <section class="side-section">
+          <div class="nav-label">Conversations</div>
+          <div class="conversation-list" id="conversation-list"></div>
+        </section>
+
+        <section class="side-section">
+          <div class="nav-label">Workspace</div>
+          <nav class="nav" aria-label="Workspace">
+            <button class="nav-btn active" type="button" data-view="chat" title="Chat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.8L3 21l1.9-4.7A8.2 8.2 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4z"/></svg>
+              <span class="nav-text">Chat</span>
+            </button>
+            <button class="nav-btn" type="button" data-view="documents" title="Documents">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+              <span class="nav-text">Documents</span>
+              <span class="nav-count" id="nav-doc-count">0</span>
+            </button>
+            <button class="nav-btn" type="button" data-view="outputs" title="Outputs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span class="nav-text">Outputs</span>
+              <span class="nav-count" id="nav-output-count">0</span>
+            </button>
+          </nav>
+        </section>
+
+        <section class="side-section">
+          <div class="nav-label">Gateway</div>
+          <nav class="nav" aria-label="Gateway setup">
+            <button class="nav-btn" type="button" data-view="keys" title="Client keys">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l2.5 2.5M14.5 8.5l2 2"/></svg>
+              <span class="nav-text">Client keys</span>
+            </button>
+            <button class="nav-btn" type="button" data-view="provider" title="Model provider">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><circle cx="12" cy="12" r="2"/></svg>
+              <span class="nav-text">Model provider</span>
+            </button>
+          </nav>
+        </section>
+
+        <section class="side-section tray-section" aria-label="Select and export tray">
+          <button class="tray-toggle" id="tray-toggle" type="button" aria-expanded="true" aria-controls="tray-body">
+            <span>Select &amp; export tray</span>
+            <span class="tray-count" id="tray-count">0</span>
+          </button>
+          <div class="tray-body" id="tray-body">
+            <p class="tray-note">Masked-only exchanges from this workspace. Nothing exports automatically — select entries, then press Export.</p>
+            <div class="tray-actions">
+              <button class="btn btn-sm btn-ghost" id="tray-select-all" type="button">Select all</button>
+              <button class="btn btn-sm btn-ghost" id="tray-select-none" type="button">Select none</button>
+            </div>
+            <div class="tray-list" id="tray-list"></div>
+            <button class="btn btn-sm btn-primary tray-export-btn" id="tray-export" type="button" disabled>Export selected (.docx)</button>
+          </div>
+        </section>
       </div>
-    </div>
 
-    <div>
-      <div class="nav-label">Workspace</div>
-      <nav class="nav" aria-label="Workspace">
-        <button class="nav-btn active" type="button" data-view="chat" title="Chat">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.8L3 21l1.9-4.7A8.2 8.2 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4z"/></svg>
-          <span class="nav-text">Chat</span>
+      <div class="side-foot">
+        <button class="side-card" type="button" id="side-provider" title="Change model provider">
+          <span class="side-kicker"><span class="dot" id="side-provider-dot"></span> Active model</span>
+          <span class="side-main" id="side-provider-mode">Local model</span>
+          <span class="side-sub" id="side-provider-model">qwen2.5:3b</span>
         </button>
-        <button class="nav-btn" type="button" data-view="documents" title="Documents">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
-          <span class="nav-text">Documents</span>
-          <span class="nav-count" id="nav-doc-count">0</span>
+        <button class="side-card" type="button" id="side-auth" title="Manage client keys">
+          <span class="side-kicker"><span class="dot" id="side-auth-dot"></span> Client access</span>
+          <span class="side-main" id="side-auth-label">Checking…</span>
+          <span class="side-sub" id="side-auth-sub">Manage keys in the workspace</span>
         </button>
-        <button class="nav-btn" type="button" data-view="outputs" title="Outputs">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          <span class="nav-text">Outputs</span>
-          <span class="nav-count" id="nav-output-count">0</span>
-        </button>
-      </nav>
-    </div>
-
-    <div>
-      <div class="nav-label">Gateway setup</div>
-      <nav class="nav" aria-label="Gateway setup">
-        <button class="nav-btn" type="button" data-view="keys" title="Client keys">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l2.5 2.5M14.5 8.5l2 2"/></svg>
-          <span class="nav-text">Client keys</span>
-        </button>
-        <button class="nav-btn" type="button" data-view="provider" title="Model provider">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><circle cx="12" cy="12" r="2"/></svg>
-          <span class="nav-text">Model provider</span>
-        </button>
-      </nav>
-    </div>
-
-    <div class="side-foot">
-      <button class="side-card" type="button" id="side-provider" title="Change model provider">
-        <span class="side-kicker"><span class="dot" id="side-provider-dot"></span> Active model</span>
-        <span class="side-main" id="side-provider-mode">Local model</span>
-        <span class="side-sub" id="side-provider-model">qwen2.5:3b</span>
-      </button>
-      <button class="side-card" type="button" id="side-auth" title="Manage client keys">
-        <span class="side-kicker"><span class="dot" id="side-auth-dot"></span> Client access</span>
-        <span class="side-main" id="side-auth-label">Checking…</span>
-        <span class="side-sub" id="side-auth-sub">Manage keys in the workspace</span>
-      </button>
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button class="theme-btn" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button class="theme-btn" type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+          <button class="theme-btn" type="button" data-theme-choice="system" aria-pressed="false">System</button>
+        </div>
+      </div>
     </div>
   </aside>
+  <div class="sidebar-scrim hidden" id="sidebar-scrim"></div>
 
   <main class="main">
     <header class="topbar">
-      <div>
-        <h1 id="page-title">Chat</h1>
-        <p id="page-subtitle">Send a message through the gateway and see exactly what the model receives.</p>
+      <div class="topbar-left">
+        <button class="icon-btn" id="sidebar-toggle" type="button" title="Toggle sidebar" aria-label="Collapse sidebar" aria-controls="sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </button>
+        <div class="topbar-title">
+          <h1 id="page-title">Chat</h1>
+          <p id="page-subtitle">Send a message through the gateway and see exactly what the model receives.</p>
+        </div>
       </div>
       <div class="top-actions">
         <button class="btn btn-sm hidden" type="button" id="install-app" title="Install Tijori Lite as an app">Install app</button>
@@ -604,6 +955,9 @@
           <button class="seg-btn active" type="button" data-mode="local"><span class="dot"></span>Local</button>
           <button class="seg-btn" type="button" data-mode="online"><span class="dot"></span>Online</button>
         </div>
+        <button class="icon-btn" type="button" id="toggle-proof" title="Gateway proof" aria-label="Toggle Gateway proof" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
+        </button>
         <button class="icon-btn" type="button" id="top-provider-settings" title="Model provider settings" aria-label="Model provider settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7h.08A1.7 1.7 0 0 0 10.1 3.14V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
         </button>
@@ -611,7 +965,7 @@
     </header>
 
     <section class="view active" id="view-chat" aria-label="Chat">
-      <div class="chat-grid">
+      <div class="chat-grid" id="chat-grid">
         <div class="card chat-card">
           <div class="context-bar">
             <div class="context-list" id="context-list"></div>
@@ -623,6 +977,7 @@
               <label class="sr-only" for="text">Message</label>
               <textarea id="text" rows="2" placeholder="Message the model. Try a synthetic PAN like ABCPE1234F."></textarea>
               <div class="composer-foot">
+                <span class="model-pill" id="composer-model">Local · qwen2.5:3b</span>
                 <span class="composer-hint">Enter to send · Shift + Enter for a new line</span>
                 <span id="status" role="status" aria-live="polite"></span>
                 <button class="btn btn-ghost btn-sm" id="clear" type="button">Clear chat</button>
@@ -632,7 +987,7 @@
           </div>
         </div>
 
-        <aside class="card proof-card" aria-labelledby="proof-title">
+        <aside class="card proof-card" id="proof-card" aria-labelledby="proof-title">
           <div class="panel-head">
             <h2 id="proof-title">Gateway proof</h2>
             <span class="badge neutral" id="proof-state">Waiting for a request</span>
@@ -647,9 +1002,12 @@
         <div class="section-head">
           <div>
             <h2>Documents</h2>
-            <p>Upload files in bulk to highlight and mask sensitive values before using them as chat context. Files are processed in memory and never stored by the server.</p>
+            <p>Upload files in bulk to highlight and mask sensitive values before using them as chat context. Files are processed in memory and never stored by the server; they stay in this browser workspace so you can return to them.</p>
           </div>
-          <span class="badge neutral" id="doc-count">0 attached</span>
+          <div class="section-actions">
+            <span class="badge neutral" id="doc-count">0 attached</span>
+            <button class="btn btn-sm btn-danger" type="button" id="clear-docs-btn" disabled>Clear all documents</button>
+          </div>
         </div>
         <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload documents">
           <div class="drop-main">
@@ -678,25 +1036,27 @@
         <div class="section-head">
           <div>
             <h2>Output files</h2>
-            <p>Masked documents and answer documents created during this session. Downloads are generated on demand by the gateway.</p>
+            <p>Masked documents and answer documents created in this workspace. Downloads are generated on demand by the gateway; remove anything you no longer need.</p>
           </div>
-          <span class="badge neutral" id="output-count">0 ready</span>
+          <div class="section-actions">
+            <span class="badge neutral" id="output-count">0 ready</span>
+            <button class="btn btn-sm btn-danger" type="button" id="clear-outputs-btn" disabled>Clear all outputs</button>
+          </div>
         </div>
         <div class="outputs" id="outputs"></div>
       </div>
     </section>
-
     <section class="view" id="view-keys" aria-label="Client keys">
       <div class="keys-grid">
         <div class="card view-card">
           <div class="section-head">
             <div>
               <h2>Client keys</h2>
-              <p>Generate keys for API clients and the browser workspace. Only a SHA-256 hash is written to the keys file; the raw key is shown once.</p>
+              <p>Generate keys for API clients and other workspaces. Only a SHA-256 hash is written to the keys file; the raw key is shown once. Each workspace uses its own client key.</p>
             </div>
           </div>
           <div class="keys-banner" id="keys-banner"></div>
-          <div class="callout" style="margin-top: 14px" id="keys-auth-note"></div>
+          <div class="callout" style="margin-top: 13px" id="keys-auth-note"></div>
           <div class="key-form">
             <div class="field">
               <label for="new-key-id">Key name</label>
@@ -711,7 +1071,7 @@
         <div class="card view-card">
           <div class="section-head">
             <div>
-              <h2 style="font-size: 19px">Existing keys</h2>
+              <h2 style="font-size: 18px">Existing keys</h2>
               <p>Key names are visible; hashes and raw keys are never returned here.</p>
             </div>
           </div>
@@ -789,7 +1149,7 @@
                 <input id="online-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
                 <button class="mini-btn" type="button" id="online-key-toggle">Show</button>
               </div>
-              <span class="field-hint">Held in session storage for this tab only and sent with masked chat requests. It is never written to the keys file or server logs.</span>
+              <span class="field-hint">Held in session storage for this tab and workspace only and sent with masked chat requests. It is never written to the keys file or server logs.</span>
             </div>
             <div class="field">
               <label for="online-model">Model</label>
@@ -805,14 +1165,14 @@
 
         <div class="provider-note">
           <div class="callout" style="flex: 1; min-width: 240px">
-            Provider settings are saved in this browser and attached to each chat request. Requests still pass through the same authentication, detection, policy and masking pipeline before anything is forwarded.
+            Provider settings are saved in this browser workspace and attached to each chat request. Requests still pass through the same authentication, detection, policy and masking pipeline before anything is forwarded.
           </div>
         </div>
       </div>
     </section>
 
     <footer>
-      API clients can still call <code>/v1/chat/completions</code> directly. The browser page uses the same gateway checks, masking pipeline and audit path.
+      API clients can still call <code>/v1/chat/completions</code> directly. The browser page uses the same gateway checks, masking pipeline and audit path. Workspace chats, documents and outputs are stored in this browser only.
     </footer>
   </main>
 </div>
@@ -820,7 +1180,7 @@
 <div class="modal hidden" id="key-reveal-modal" role="dialog" aria-modal="true" aria-labelledby="reveal-title">
   <div class="modal-card">
     <h2 id="reveal-title">Copy your client key</h2>
-    <p>This is the only time the raw key for <strong id="reveal-key-id"></strong> is shown. Store it somewhere safe — the server keeps only its hash.</p>
+    <p id="reveal-note">This is the only time the raw key for <strong id="reveal-key-id"></strong> is shown. Store it somewhere safe — the server keeps only its hash.</p>
     <div class="reveal-box">
       <label class="sr-only" for="reveal-key-value">Generated client key</label>
       <input id="reveal-key-value" type="text" readonly spellcheck="false">
@@ -847,12 +1207,18 @@
   const safeGet = (store, key) => { try { return store.getItem(key) || ""; } catch (e) { return ""; } };
   const safeSet = (store, key, value) => { try { store.setItem(key, value); } catch (e) {} };
   const safeRemove = (store, key) => { try { store.removeItem(key); } catch (e) {} };
+  const nowIso = () => new Date().toISOString();
 
   const STORE = {
-    provider: "tijori_provider_v1",
     clientKey: "tijori_client_key_v1",
-    onlineKey: "tijori_online_key_v1"
+    theme: "tijori_theme_v1",
+    sidebar: "tijori_sidebar_collapsed_v1",
+    proof: "tijori_proof_visible_v1",
+    onlineKeyPrefix: "tijori_online_key_v1::"
   };
+  const DB_NAME = "tijori_lite_workspaces_v1";
+  const DB_STORE = "workspaces";
+  const LOCAL_WS_PREFIX = "tijori_workspace_v1::";
 
   const PRESETS = {
     openai: { baseUrl: "https://api.openai.com", model: "gpt-4o-mini" },
@@ -886,10 +1252,7 @@
 
   const ICONS = {
     key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l2.5 2.5M14.5 8.5l2 2"/></svg>',
-    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>',
-    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
-    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/></svg>',
-    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>'
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>'
   };
 
   function defaultProvider() {
@@ -906,61 +1269,31 @@
     };
   }
 
-  function loadProviderConfig() {
-    const base = defaultProvider();
-    try {
-      const raw = localStorage.getItem(STORE.provider);
-      if (raw) {
-        const saved = JSON.parse(raw);
-        if (saved && (saved.mode === "local" || saved.mode === "online")) base.mode = saved.mode;
-        if (saved && saved.local) {
-          if (typeof saved.local.baseUrl === "string") base.local.baseUrl = saved.local.baseUrl;
-          if (typeof saved.local.model === "string") base.local.model = saved.local.model;
-        }
-        if (saved && saved.online) {
-          if (typeof saved.online.preset === "string" && PRESETS[saved.online.preset]) {
-            base.online.preset = saved.online.preset;
-          }
-          if (typeof saved.online.baseUrl === "string") base.online.baseUrl = saved.online.baseUrl;
-          if (typeof saved.online.model === "string") base.online.model = saved.online.model;
-        }
-      }
-    } catch (e) {}
-    base.online.apiKey = safeGet(sessionStorage, STORE.onlineKey);
-    return base;
-  }
-
   const state = {
     view: "chat",
     authEnabled: false,
     contextChars: 12000,
     clientKey: safeGet(sessionStorage, STORE.clientKey),
+    workspaceId: null,
     currentKeyId: null,
     keys: [],
-    provider: loadProviderConfig(),
+    provider: defaultProvider(),
+    conversations: [],
+    activeConversationId: null,
+    activeConv: null,
     messages: [],
+    proofs: [],
     docs: [],
     outputs: [],
-    proofs: [],
+    tray: [],
     nextId: 1,
     busy: false,
-    autoDownloaded: {}
+    autoDownloaded: {},
+    theme: "system",
+    workspaceCreatedAt: null,
+    trayOpen: true,
+    authRedirecting: false
   };
-
-  function persistProvider() {
-    const p = state.provider;
-    const payload = {
-      mode: p.mode,
-      local: { baseUrl: p.local.baseUrl, model: p.local.model },
-      online: { preset: p.online.preset, baseUrl: p.online.baseUrl, model: p.online.model }
-    };
-    safeSet(localStorage, STORE.provider, JSON.stringify(payload));
-    safeSet(sessionStorage, STORE.onlineKey, p.online.apiKey || "");
-  }
-
-  function providerCfg(mode) {
-    return state.provider[mode || state.provider.mode];
-  }
 
   function toast(message) {
     const stack = $("toast-stack");
@@ -987,15 +1320,124 @@
     return "Request failed with status " + status + ".";
   }
 
+  /* Theme */
+  function getStoredTheme() {
+    const value = safeGet(localStorage, STORE.theme);
+    return value === "light" || value === "dark" || value === "system" ? value : "system";
+  }
+  function resolveTheme(preference) {
+    if (preference === "dark") return "dark";
+    if (preference === "light") return "light";
+    return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  }
+  function applyTheme(preference, persist) {
+    state.theme = preference === "light" || preference === "dark" || preference === "system" ? preference : "system";
+    if (persist) safeSet(localStorage, STORE.theme, state.theme);
+    const resolved = resolveTheme(state.theme);
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.style.colorScheme = resolved;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0f14" : "#eef1f5");
+    document.querySelectorAll(".theme-btn").forEach(function (btn) {
+      const active = btn.getAttribute("data-theme-choice") === state.theme;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  /* Sidebar and proof panel */
+  function isMobile() {
+    return !!(window.matchMedia && window.matchMedia("(max-width: 900px)").matches);
+  }
+  function setSidebarCollapsed(collapsed, persist) {
+    const app = $("app");
+    if (!app) return;
+    app.classList.toggle("collapsed", !!collapsed);
+    const btn = $("sidebar-toggle");
+    if (btn) {
+      btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      btn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+    }
+    const scrim = $("sidebar-scrim");
+    if (scrim) scrim.classList.toggle("hidden", !!collapsed || !isMobile());
+    if (persist && !isMobile()) safeSet(localStorage, STORE.sidebar, collapsed ? "1" : "0");
+  }
+  function setProofVisible(visible, persist) {
+    const grid = $("chat-grid");
+    if (!grid) return;
+    grid.classList.toggle("proof-hidden", !visible);
+    const btn = $("toggle-proof");
+    if (btn) btn.setAttribute("aria-pressed", visible ? "true" : "false");
+    if (persist) safeSet(localStorage, STORE.proof, visible ? "1" : "0");
+  }
+
+  /* IndexedDB workspace storage */
+  let dbPromise = null;
+  function openWorkspaceDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (resolve) {
+      try {
+        if (!window.indexedDB) { resolve(null); return; }
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = function () {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE, { keyPath: "id" });
+        };
+        request.onsuccess = function () { resolve(request.result); };
+        request.onerror = function () { resolve(null); };
+        request.onblocked = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+    return dbPromise;
+  }
+  function fallbackGetWorkspace(id) {
+    try {
+      const raw = localStorage.getItem(LOCAL_WS_PREFIX + id);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function fallbackPutWorkspace(record) {
+    try { localStorage.setItem(LOCAL_WS_PREFIX + record.id, JSON.stringify(record)); } catch (e) {}
+  }
+  function getWorkspaceRecord(id) {
+    return openWorkspaceDb().then(function (db) {
+      if (!db) return fallbackGetWorkspace(id);
+      return new Promise(function (resolve) {
+        try {
+          const tx = db.transaction(DB_STORE, "readonly");
+          const request = tx.objectStore(DB_STORE).get(id);
+          request.onsuccess = function () { resolve(request.result || fallbackGetWorkspace(id)); };
+          request.onerror = function () { resolve(fallbackGetWorkspace(id)); };
+        } catch (e) { resolve(fallbackGetWorkspace(id)); }
+      });
+    });
+  }
+  function putWorkspaceRecord(record) {
+    return openWorkspaceDb().then(function (db) {
+      if (!db) { fallbackPutWorkspace(record); return; }
+      return new Promise(function (resolve) {
+        try {
+          const tx = db.transaction(DB_STORE, "readwrite");
+          tx.objectStore(DB_STORE).put(record);
+          tx.oncomplete = function () { resolve(); };
+          tx.onerror = function () { fallbackPutWorkspace(record); resolve(); };
+          tx.onabort = function () { fallbackPutWorkspace(record); resolve(); };
+        } catch (e) { fallbackPutWorkspace(record); resolve(); }
+      });
+    });
+  }
+
+  function workspaceSessionKey(id) {
+    return STORE.onlineKeyPrefix + (id || "none");
+  }
+
   async function apiFetch(url, options) {
     const opts = Object.assign({}, options || {});
     const headers = Object.assign({}, opts.headers || {});
     if (state.clientKey) headers["Authorization"] = "Bearer " + state.clientKey;
     opts.headers = headers;
     const response = await fetch(url, opts);
-    if (response.status === 401 && state.authEnabled) {
-      showLock("Your client key was not accepted. Enter a valid key to continue.");
-    }
+    if (response.status === 401 && state.workspaceId) handleAuthExpired();
     return response;
   }
 
@@ -1008,18 +1450,14 @@
     document.querySelectorAll(".nav-btn").forEach(function (btn) {
       btn.classList.toggle("active", btn.getAttribute("data-view") === view);
     });
-    $("page-title").textContent = VIEW_META[view].title;
-    $("page-subtitle").textContent = VIEW_META[view].subtitle;
+    if ($("page-title")) $("page-title").textContent = VIEW_META[view].title;
+    if ($("page-subtitle")) $("page-subtitle").textContent = VIEW_META[view].subtitle;
     if (updateUrl !== false) {
       try { window.history.replaceState(null, "", "#" + view); } catch (e) {}
     }
-    if (view === "provider") {
-      renderProviderForm();
-      if (!state.provider.local.models.length) fetchModels("local", true);
-    }
-    if (view === "keys" && !(state.authEnabled && !state.clientKey)) {
-      refreshKeys().catch(function () {});
-    }
+    if (view === "provider") renderProviderForm();
+    if (view === "keys" && state.workspaceId) refreshKeys().catch(function () {});
+    if (isMobile() && $("app") && !$("app").classList.contains("collapsed")) setSidebarCollapsed(true, false);
   }
 
   function updateCounts() {
@@ -1029,92 +1467,433 @@
     if ($("nav-output-count")) $("nav-output-count").textContent = String(outputCount);
     if ($("doc-count")) $("doc-count").textContent = docCount + " attached";
     if ($("output-count")) $("output-count").textContent = outputCount + " ready";
+    if ($("clear-docs-btn")) $("clear-docs-btn").disabled = docCount === 0;
+    if ($("clear-outputs-btn")) $("clear-outputs-btn").disabled = outputCount === 0;
   }
 
-  /* Lock screen and authentication */
-  function showLock(message) {
-    $("lock-message").textContent = message || "Enter a client key to continue.";
-    $("lock-error").textContent = "";
-    $("lock-screen").classList.remove("hidden");
-    window.setTimeout(function () { $("lock-key").focus(); }, 30);
+  /* Workspace persistence (IndexedDB, browser-local) */
+  let saveChain = Promise.resolve();
+
+  function serializeWorkspace() {
+    const p = state.provider;
+    return {
+      id: state.workspaceId,
+      name: state.workspaceId,
+      createdAt: state.workspaceCreatedAt || nowIso(),
+      updatedAt: nowIso(),
+      nextId: state.nextId,
+      activeConversationId: state.activeConversationId,
+      conversations: state.conversations.map(function (conv) {
+        return {
+          id: conv.id,
+          title: conv.title,
+          createdAt: conv.createdAt,
+          updatedAt: conv.updatedAt,
+          messages: conv.messages,
+          proofs: conv.proofs,
+          history: conv.history
+        };
+      }),
+      docs: state.docs.map(function (doc) {
+        const copy = Object.assign({}, doc);
+        delete copy._card;
+        return copy;
+      }),
+      outputs: state.outputs,
+      tray: state.tray,
+      provider: {
+        mode: p.mode,
+        local: { baseUrl: p.local.baseUrl, model: p.local.model, models: p.local.models || [] },
+        online: {
+          preset: p.online.preset,
+          baseUrl: p.online.baseUrl,
+          model: p.online.model,
+          models: p.online.models || []
+        }
+      }
+    };
   }
 
-  function hideLock() {
-    $("lock-screen").classList.add("hidden");
+  function persistWorkspace() {
+    if (!state.workspaceId) return Promise.resolve();
+    const record = serializeWorkspace();
+    saveChain = saveChain.then(function () {
+      return putWorkspaceRecord(record);
+    }).catch(function () {});
+    return saveChain;
   }
 
-  async function unlock() {
-    const input = $("lock-key");
+  function normalizeConversation(raw) {
+    const conv = raw && typeof raw === "object" ? raw : {};
+    const messages = Array.isArray(conv.messages) ? conv.messages : [];
+    let history = Array.isArray(conv.history) ? conv.history : null;
+    if (!history) {
+      history = messages
+        .filter(function (m) { return m && (m.kind === "user" || m.kind === "assistant"); })
+        .map(function (m) { return { role: m.kind === "user" ? "user" : "assistant", content: String(m.content || "") }; });
+    }
+    return {
+      id: typeof conv.id === "string" && conv.id ? conv.id : "conv-" + state.nextId++,
+      title: typeof conv.title === "string" && conv.title ? conv.title : "New chat",
+      createdAt: conv.createdAt || nowIso(),
+      updatedAt: conv.updatedAt || nowIso(),
+      messages: messages,
+      proofs: Array.isArray(conv.proofs) ? conv.proofs : [],
+      history: history
+    };
+  }
+
+  function newConversation() {
+    const conv = {
+      id: "conv-" + state.nextId++,
+      title: "New chat",
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+      messages: [],
+      proofs: [],
+      history: []
+    };
+    state.conversations.unshift(conv);
+    return conv;
+  }
+
+  function applyWorkspaceRecord(id, record) {
+    const data = record && typeof record === "object" ? record : {};
+    state.workspaceId = id;
+    state.currentKeyId = id;
+    state.workspaceCreatedAt = data.createdAt || nowIso();
+    state.nextId = typeof data.nextId === "number" && data.nextId > 0 ? data.nextId : 1;
+    state.docs = Array.isArray(data.docs) ? data.docs.map(function (doc) {
+      const copy = Object.assign({}, doc);
+      delete copy._card;
+      return copy;
+    }) : [];
+    state.outputs = Array.isArray(data.outputs) ? data.outputs : [];
+    state.tray = Array.isArray(data.tray) ? data.tray.map(function (entry) {
+      return Object.assign({}, entry, { selected: !!entry.selected });
+    }) : [];
+    state.provider = loadProviderConfig(data.provider);
+    state.conversations = Array.isArray(data.conversations) && data.conversations.length
+      ? data.conversations.map(normalizeConversation)
+      : [];
+    // Repair duplicate/unsafe ids so new items never collide with restored ones.
+    let maxId = state.nextId;
+    state.conversations.forEach(function (conv) {
+      const num = parseInt(String(conv.id).replace(/^conv-/, ""), 10);
+      if (!isNaN(num) && num >= maxId) maxId = num + 1;
+    });
+    state.docs.forEach(function (doc) {
+      if (typeof doc.id === "number" && doc.id >= maxId) maxId = doc.id + 1;
+    });
+    state.outputs.forEach(function (out) {
+      if (typeof out.id === "number" && out.id >= maxId) maxId = out.id + 1;
+    });
+    state.nextId = maxId;
+    const wanted = data.activeConversationId;
+    const active = state.conversations.filter(function (c) { return c.id === wanted; })[0] || state.conversations[0] || null;
+    if (active) {
+      setActiveConversation(active.id);
+    } else {
+      state.activeConv = null;
+      state.activeConversationId = null;
+      state.messages = [];
+      state.proofs = [];
+    }
+    state.autoDownloaded = {};
+    state.busy = false;
+  }
+
+  function clearRuntimeWorkspace() {
+    state.workspaceId = null;
+    state.currentKeyId = null;
+    state.workspaceCreatedAt = null;
+    state.conversations = [];
+    state.activeConversationId = null;
+    state.activeConv = null;
+    state.messages = [];
+    state.proofs = [];
+    state.docs = [];
+    state.outputs = [];
+    state.tray = [];
+    state.nextId = 1;
+    state.provider = defaultProvider();
+    state.busy = false;
+    state.autoDownloaded = {};
+    if ($("chat-log")) $("chat-log").textContent = "";
+    if ($("doc-results")) $("doc-results").textContent = "";
+    if ($("queue")) $("queue").textContent = "";
+    if ($("upload-status")) $("upload-status").textContent = "";
+    if ($("outputs")) $("outputs").textContent = "";
+    if ($("tray-list")) $("tray-list").textContent = "";
+    if ($("conversation-list")) $("conversation-list").textContent = "";
+    if ($("context-list")) $("context-list").textContent = "";
+    if ($("proof-panel")) $("proof-panel").textContent = "";
+    if ($("proof-state")) {
+      $("proof-state").textContent = "Waiting for a request";
+      $("proof-state").className = "badge neutral";
+    }
+    closeReveal();
+  }
+
+  function renderWorkspaceUi() {
+    const elName = $("workspace-name");
+    if (elName) elName.textContent = state.workspaceId || "workspace";
+    renderConversationList();
+    renderConversation();
+    renderProof(lastProofOfActive());
+    renderDocs();
+    renderOutputs();
+    renderTray();
+    renderProviderForm();
+    renderKeys();
+    updateAuthUi();
+    updateProviderChrome();
+    updateCounts();
+    setBusy(false, "");
+  }
+
+  function lastProofOfActive() {
+    if (!state.activeConv || !state.activeConv.proofs.length) return null;
+    return state.activeConv.proofs[state.activeConv.proofs.length - 1];
+  }
+
+  /* Welcome screen and workspace unlock */
+  function setWelcomeError(message) {
+    if ($("welcome-error")) $("welcome-error").textContent = message || "";
+  }
+  function setWelcomeStatus(message, isError) {
+    const node = $("welcome-generate-status");
+    if (!node) return;
+    node.textContent = message || "";
+    node.classList.toggle("error", !!isError);
+  }
+
+  function showWelcome(message) {
+    if ($("app")) $("app").classList.add("hidden");
+    if ($("welcome-screen")) $("welcome-screen").classList.remove("hidden");
+    if ($("welcome-key")) $("welcome-key").value = "";
+    if ($("welcome-key")) $("welcome-key").type = "password";
+    setWelcomeError(message || "");
+  }
+
+  function hideWelcome() {
+    if ($("app")) $("app").classList.remove("hidden");
+    if ($("welcome-screen")) $("welcome-screen").classList.add("hidden");
+  }
+
+  function handleAuthExpired() {
+    if (state.authRedirecting) return;
+    state.authRedirecting = true;
+    const msg = "Your client key was not accepted. Enter a valid key to continue.";
+    signOutToWelcome(msg);
+    window.setTimeout(function () { state.authRedirecting = false; }, 400);
+  }
+
+  function signOutToWelcome(message) {
+    if (state.workspaceId) safeRemove(sessionStorage, workspaceSessionKey(state.workspaceId));
+    safeRemove(sessionStorage, STORE.clientKey);
+    state.clientKey = "";
+    state.currentKeyId = null;
+    clearRuntimeWorkspace();
+    updateAuthUi();
+    showWelcome(message || "");
+  }
+
+  let currentRecordLoad = null;
+
+  async function openWorkspaceById(id, rawKey) {
+    state.clientKey = rawKey;
+    safeSet(sessionStorage, STORE.clientKey, rawKey);
+    let record = null;
+    try { record = await getWorkspaceRecord(id); } catch (e) { record = null; }
+    currentRecordLoad = record;
+    applyWorkspaceRecord(id, record || {});
+    hideWelcome();
+    renderWorkspaceUi();
+    if (state.view === "provider") fetchModels("local", true);
+    if (!record) await persistWorkspace();
+    return !!record;
+  }
+
+  async function validateKeyAndOpen(key, isSaved) {
+    const err = $("welcome-error");
+    const response = await fetch("/ui/keys", {
+      headers: { "Authorization": "Bearer " + key }
+    });
+    if (!response.ok) {
+      if (isSaved) {
+        safeRemove(sessionStorage, STORE.clientKey);
+        state.clientKey = "";
+        showWelcome("Your saved client key was not accepted. Enter a valid key to continue.");
+      } else if (err) {
+        err.textContent = "That client key was not accepted. Check the key and try again.";
+      }
+      return false;
+    }
+    const body = await readBody(response);
+    if (!body || !body.current_key_id) {
+      if (isSaved) {
+        safeRemove(sessionStorage, STORE.clientKey);
+        state.clientKey = "";
+        showWelcome("");
+      } else if (err) {
+        err.textContent = "No workspace keys exist on this gateway yet. Generate a new workspace first.";
+      }
+      return false;
+    }
+    state.authEnabled = !!body.auth_enabled;
+    state.keys = Array.isArray(body.keys) ? body.keys : [];
+    state.currentKeyId = body.current_key_id;
+    if (body.keys_file && $("keys-file-path")) $("keys-file-path").textContent = body.keys_file;
+    const restored = await openWorkspaceById(body.current_key_id, key);
+    if (err) err.textContent = "";
+    toast(restored ? "Workspace restored." : "Workspace opened.");
+    return true;
+  }
+
+  async function submitWelcomeEnter(event) {
+    if (event) event.preventDefault();
+    const input = $("welcome-key");
+    const button = $("welcome-enter");
     const key = input.value.trim();
-    const error = $("lock-error");
+    setWelcomeError("");
     if (!key) {
-      error.textContent = "Enter a client key.";
+      setWelcomeError("Enter a client key to continue.");
       input.focus();
       return;
     }
-    const button = $("lock-submit");
     button.disabled = true;
     try {
-      const response = await fetch("/ui/keys", { headers: { "Authorization": "Bearer " + key } });
-      if (!response.ok) {
-        error.textContent = "That key was not accepted.";
-        input.select();
-        return;
-      }
-      state.clientKey = key;
-      safeSet(sessionStorage, STORE.clientKey, key);
-      error.textContent = "";
-      input.value = "";
-      hideLock();
-      await refreshKeys();
-      setView(state.view, false);
-      toast("Workspace unlocked.");
-    } catch (err) {
-      error.textContent = "Could not reach the gateway.";
+      await validateKeyAndOpen(key, false);
+    } catch (e) {
+      setWelcomeError("Could not reach the gateway. Check that it is running and try again.");
     } finally {
       button.disabled = false;
     }
+  }
+
+  async function generateWorkspace() {
+    const status = $("welcome-generate-status");
+    const buttons = [$("welcome-generate"), $("workspace-new")];
+    buttons.forEach(function (b) { if (b) b.disabled = true; });
+    setWelcomeStatus("Creating a fresh workspace…", false);
+    setWelcomeError("");
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (state.clientKey) headers["Authorization"] = "Bearer " + state.clientKey;
+      const response = await fetch("/ui/workspaces", { method: "POST", headers: headers, body: "{}" });
+      const body = await readBody(response);
+      if (!response.ok) throw new Error(errorText(body, response.status));
+      const id = body.workspace_id || body.id;
+      const rawKey = body.key;
+      if (!id || !rawKey) throw new Error("The gateway did not return a workspace key.");
+      state.keys = Array.isArray(body.keys) ? body.keys : [];
+      state.authEnabled = true;
+      state.currentKeyId = id;
+      clearRuntimeWorkspace();
+      state.clientKey = rawKey;
+      safeSet(sessionStorage, STORE.clientKey, rawKey);
+      applyWorkspaceRecord(id, {});
+      hideWelcome();
+      renderWorkspaceUi();
+      await persistWorkspace();
+      setWelcomeStatus("", false);
+      if ($("welcome-key")) $("welcome-key").value = "";
+      showReveal(id, rawKey, "Your new workspace is open. This is the only time the raw key is shown — copy it now and keep it safe. The server stores only its hash.");
+      toast("New workspace created.");
+    } catch (err) {
+      const message = err && err.message ? err.message : "Could not create a workspace.";
+      if (state.workspaceId) {
+        toast(message);
+      } else {
+        setWelcomeStatus(message, true);
+      }
+      setWelcomeStatus(message, true);
+    } finally {
+      buttons.forEach(function (b) { if (b) b.disabled = false; });
+    }
+  }
+
+  /* Keys */
+  function showReveal(id, key, noteText) {
+    const note = $("reveal-note");
+    if (note) {
+      note.textContent = "";
+      const strong = el("strong", "", id);
+      strong.id = "reveal-key-id";
+      if (noteText) {
+        note.appendChild(document.createTextNode(noteText + " Key id: "));
+        note.appendChild(strong);
+      } else {
+        note.appendChild(document.createTextNode("This is the only time the raw key for "));
+        note.appendChild(strong);
+        note.appendChild(document.createTextNode(" is shown. Store it somewhere safe — the server keeps only its hash."));
+      }
+    }
+    if ($("reveal-key-value")) $("reveal-key-value").value = key;
+    if ($("reveal-copy")) $("reveal-copy").textContent = "Copy";
+    if ($("key-reveal-modal")) $("key-reveal-modal").classList.remove("hidden");
+    if ($("reveal-close")) $("reveal-close").focus();
+  }
+
+  function closeReveal() {
+    if ($("key-reveal-modal")) $("key-reveal-modal").classList.add("hidden");
+    if ($("reveal-key-value")) $("reveal-key-value").value = "";
+  }
+
+  async function copyReveal() {
+    const input = $("reveal-key-value");
+    if (!input || !input.value) return;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(input.value);
+      copied = true;
+    } catch (err) {
+      try {
+        input.select();
+        copied = document.execCommand("copy");
+      } catch (err2) { copied = false; }
+    }
+    if ($("reveal-copy")) $("reveal-copy").textContent = copied ? "Copied" : "Select & copy";
+    if (copied) toast("Client key copied to clipboard.");
   }
 
   function updateAuthUi() {
     const dot = $("side-auth-dot");
     const label = $("side-auth-label");
     const sub = $("side-auth-sub");
-    if (!dot) return;
-    if (state.authEnabled) {
-      if (state.clientKey) {
+    if (dot) {
+      if (state.authEnabled && state.clientKey) {
         dot.className = "dot";
-        label.textContent = state.currentKeyId ? "Signed in as " + state.currentKeyId : "Signed in";
-        sub.textContent = "Key stored for this browser tab";
-      } else {
+        if (label) label.textContent = state.currentKeyId ? "Workspace " + state.currentKeyId : "Workspace active";
+        if (sub) sub.textContent = "Client key held for this browser tab only";
+      } else if (state.authEnabled) {
         dot.className = "dot brass";
-        label.textContent = "Key required";
-        sub.textContent = "Unlock with a client key";
+        if (label) label.textContent = "Key required";
+        if (sub) sub.textContent = "Enter a client key to open a workspace";
+      } else {
+        dot.className = "dot dim";
+        if (label) label.textContent = "No workspace keys yet";
+        if (sub) sub.textContent = "Generate a workspace to protect the gateway";
       }
-    } else {
-      dot.className = "dot dim";
-      label.textContent = "Auth off on localhost";
-      sub.textContent = "Generate a key to protect the gateway";
     }
     renderKeys();
   }
 
   async function refreshKeys() {
-    if (state.authEnabled && !state.clientKey) {
+    if (!state.workspaceId) {
       updateAuthUi();
       return;
     }
     const response = await apiFetch("/ui/keys");
     if (response.status === 401) {
-      state.authEnabled = true;
       updateAuthUi();
-      showLock("Enter a valid client key to continue.");
       return;
     }
     const body = await readBody(response);
     if (!response.ok || !body) return;
     state.keys = Array.isArray(body.keys) ? body.keys : [];
-    state.currentKeyId = body.current_key_id || null;
+    state.currentKeyId = body.current_key_id || state.currentKeyId;
     state.authEnabled = !!body.auth_enabled;
     if (body.keys_file && $("keys-file-path")) $("keys-file-path").textContent = body.keys_file;
     updateAuthUi();
@@ -1130,7 +1909,7 @@
       "p", "",
       state.authEnabled
         ? "Every API and UI request must present a valid client key. Generate additional keys for API clients without editing the keys file."
-        : "Requests are accepted without a key on this localhost bind. Generate a key below to require authentication immediately."
+        : "Requests are accepted without a key on this localhost bind. Generate a workspace key to require authentication immediately."
     ));
     banner.appendChild(left);
     banner.appendChild(el(
@@ -1142,7 +1921,7 @@
     const note = $("keys-auth-note");
     if (note) {
       if (state.authEnabled && state.currentKeyId) {
-        note.textContent = "This browser is signed in with “" + state.currentKeyId + "”. Additional keys can be generated for API clients.";
+        note.textContent = "This browser tab is signed in with “" + state.currentKeyId + "”. Additional keys can be generated for API clients.";
       } else if (state.authEnabled) {
         note.textContent = "Enter a client key to sign in. Key generation requires an existing key once authentication is enabled.";
       } else {
@@ -1165,7 +1944,7 @@
       idWrap.appendChild(icon);
       idWrap.appendChild(el("span", "", item.id));
       if (item.id === state.currentKeyId) {
-        idWrap.appendChild(el("span", "chip chip-allow", "this session"));
+        idWrap.appendChild(el("span", "chip chip-allow", "this workspace"));
       }
       const button = el("button", "btn btn-sm btn-ghost", "Revoke");
       button.type = "button";
@@ -1179,6 +1958,7 @@
   async function generateKey() {
     const input = $("new-key-id");
     const msg = $("key-form-msg");
+    if (!input || !msg) return;
     const id = input.value.trim();
     msg.className = "form-msg";
     msg.textContent = "";
@@ -1193,8 +1973,7 @@
       return;
     }
     const button = $("generate-key-btn");
-    button.disabled = true;
-    const hadKey = !!state.clientKey;
+    if (button) button.disabled = true;
     try {
       const response = await apiFetch("/ui/keys", {
         method: "POST",
@@ -1205,50 +1984,16 @@
       if (!response.ok) throw new Error(errorText(body, response.status));
       input.value = "";
       state.authEnabled = true;
-      if (!hadKey && body.key) {
-        state.clientKey = body.key;
-        safeSet(sessionStorage, STORE.clientKey, body.key);
-      }
-      showReveal(body.id, body.key);
+      if (body && body.key) showReveal(body.id, body.key);
       msg.className = "form-msg ok";
-      msg.textContent = "Generated key “" + body.id + "”.";
+      msg.textContent = "Generated key “" + (body && body.id ? body.id : id) + "”.";
       await refreshKeys();
     } catch (err) {
       msg.className = "form-msg";
       msg.textContent = err.message || "Could not generate key.";
     } finally {
-      button.disabled = false;
+      if (button) button.disabled = false;
     }
-  }
-
-  function showReveal(id, key) {
-    $("reveal-key-id").textContent = id;
-    $("reveal-key-value").value = key;
-    $("reveal-copy").textContent = "Copy";
-    $("key-reveal-modal").classList.remove("hidden");
-    $("reveal-close").focus();
-  }
-
-  function closeReveal() {
-    $("key-reveal-modal").classList.add("hidden");
-    $("reveal-key-value").value = "";
-  }
-
-  async function copyReveal() {
-    const input = $("reveal-key-value");
-    if (!input.value) return;
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(input.value);
-      copied = true;
-    } catch (err) {
-      try {
-        input.select();
-        copied = document.execCommand("copy");
-      } catch (err2) { copied = false; }
-    }
-    $("reveal-copy").textContent = copied ? "Copied" : "Select & copy";
-    if (copied) toast("Client key copied to clipboard.");
   }
 
   async function revokeKey(id, button) {
@@ -1265,26 +2010,55 @@
       const body = await readBody(response);
       if (!response.ok) throw new Error(errorText(body, response.status));
       if (id === state.currentKeyId) {
-        state.clientKey = "";
-        state.currentKeyId = null;
-        safeRemove(sessionStorage, STORE.clientKey);
+        signOutToWelcome("Your workspace key was revoked. Enter another client key to continue.");
+        return;
       }
       state.authEnabled = !!body.auth_enabled;
       state.keys = Array.isArray(body.keys) ? body.keys : [];
-      if (state.authEnabled && !state.clientKey) {
-        updateAuthUi();
-        showLock("Your session key was revoked. Enter another client key to continue.");
-      } else {
-        await refreshKeys();
-        toast("Revoked client key “" + id + "”.");
-      }
+      await refreshKeys();
+      toast("Revoked client key “" + id + "”.");
     } catch (err) {
       toast(err.message || "Could not revoke key.");
       button.disabled = false;
     }
   }
 
-  /* Provider switching */
+  /* Provider switching (settings are scoped to the workspace; online key is session-only) */
+  function loadProviderConfig(saved) {
+    const base = defaultProvider();
+    if (saved && typeof saved === "object") {
+      if (saved.mode === "local" || saved.mode === "online") base.mode = saved.mode;
+      if (saved.local && typeof saved.local === "object") {
+        if (typeof saved.local.baseUrl === "string") base.local.baseUrl = saved.local.baseUrl;
+        if (typeof saved.local.model === "string") base.local.model = saved.local.model;
+        if (Array.isArray(saved.local.models)) base.local.models = saved.local.models;
+      }
+      if (saved.online && typeof saved.online === "object") {
+        if (typeof saved.online.preset === "string" && PRESETS[saved.online.preset]) {
+          base.online.preset = saved.online.preset;
+        }
+        if (typeof saved.online.baseUrl === "string") base.online.baseUrl = saved.online.baseUrl;
+        if (typeof saved.online.model === "string") base.online.model = saved.online.model;
+        if (Array.isArray(saved.online.models)) base.online.models = saved.online.models;
+      }
+    }
+    base.online.apiKey = state.workspaceId
+      ? safeGet(sessionStorage, workspaceSessionKey(state.workspaceId))
+      : "";
+    return base;
+  }
+
+  function persistProvider() {
+    if (state.workspaceId) {
+      safeSet(sessionStorage, workspaceSessionKey(state.workspaceId), state.provider.online.apiKey || "");
+    }
+    persistWorkspace();
+  }
+
+  function providerCfg(mode) {
+    return state.provider[mode || state.provider.mode];
+  }
+
   function updateProviderChrome() {
     const mode = state.provider.mode;
     const cfg = providerCfg(mode);
@@ -1296,6 +2070,9 @@
     if ($("side-provider-mode")) $("side-provider-mode").textContent = mode === "online" ? "Online provider" : "Local model";
     if ($("side-provider-model")) {
       $("side-provider-model").textContent = (cfg.model || "No model selected") + (mode === "online" && cfg.baseUrl ? " · " + cfg.baseUrl : "");
+    }
+    if ($("composer-model")) {
+      $("composer-model").textContent = (mode === "online" ? "Online" : "Local") + " · " + (cfg.model || "No model selected");
     }
     const localCard = $("provider-local-card");
     const onlineCard = $("provider-online-card");
@@ -1325,11 +2102,11 @@
     $("local-model").value = p.local.model || "";
     $("online-preset").value = p.online.preset || "openai";
     $("online-url").value = p.online.baseUrl || "";
-    $("online-key").value = p.online.apiKey || "";
+    if ($("online-key")) $("online-key").value = p.online.apiKey || "";
     $("online-model").value = p.online.model || "";
     const keyInput = $("online-key");
-    keyInput.type = "password";
-    $("online-key-toggle").textContent = "Show";
+    if (keyInput) keyInput.type = "password";
+    if ($("online-key-toggle")) $("online-key-toggle").textContent = "Show";
     renderModelOptions("local");
     renderModelOptions("online");
     updateProviderChrome();
@@ -1378,6 +2155,8 @@
         if (input) input.value = cfg.model;
         persistProvider();
         updateProviderChrome();
+      } else {
+        persistProvider();
       }
     } catch (err) {
       if (status && !silent) status.textContent = "Could not reach provider — check the URL and that it is running.";
@@ -1386,9 +2165,159 @@
     }
   }
 
+  /* Conversations */
+  function ensureActiveConversation() {
+    if (!state.conversations.length) {
+      const conv = newConversation();
+      setActiveConversation(conv.id);
+    } else if (!state.activeConv || state.conversations.indexOf(state.activeConv) === -1) {
+      setActiveConversation(state.conversations[0].id);
+    }
+    return state.activeConv;
+  }
+
+  function setActiveConversation(id) {
+    const conv = state.conversations.filter(function (c) { return c.id === id; })[0] || state.conversations[0];
+    if (!conv) return null;
+    state.activeConv = conv;
+    state.activeConversationId = conv.id;
+    state.messages = conv.messages;
+    state.proofs = conv.proofs;
+    return conv;
+  }
+
+  function conversationTitleFromText(text) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "New chat";
+    return clean.length > 44 ? clean.slice(0, 41) + "…" : clean;
+  }
+
+  function touchConversation(conv, firstUserText) {
+    if (!conv) return;
+    conv.updatedAt = nowIso();
+    if (firstUserText && (!conv.title || conv.title === "New chat")) {
+      conv.title = conversationTitleFromText(firstUserText);
+    }
+  }
+
+  function renderConversationList() {
+    const box = $("conversation-list");
+    if (!box) return;
+    box.textContent = "";
+    const sorted = state.conversations.slice().sort(function (a, b) {
+      return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+    });
+    if (!sorted.length) {
+      box.appendChild(el("p", "side-empty", "No conversations yet."));
+      return;
+    }
+    sorted.forEach(function (conv) {
+      const btn = el("button", "conversation-item" + (conv.id === state.activeConversationId ? " active" : ""));
+      btn.type = "button";
+      btn.title = conv.title || "New chat";
+      const label = el("span", "conv-title", conv.title || "New chat");
+      btn.appendChild(label);
+      btn.addEventListener("click", function () {
+        if (conv.id === state.activeConversationId) return;
+        setActiveConversation(conv.id);
+        renderConversationList();
+        renderConversation();
+        renderProof(lastProofOfActive());
+        persistWorkspace();
+        if (isMobile()) setSidebarCollapsed(true, false);
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function restoreMessage(msg) {
+    if (!msg || typeof msg !== "object") return;
+    const kind = msg.kind || (msg.role === "user" ? "user" : msg.role === "assistant" ? "assistant" : "error");
+    let node = null;
+    if (kind === "long") {
+      const text = String(msg.content || "");
+      const previewWords = text.split(/\s+/).filter(Boolean).slice(0, 70).join(" ");
+      const note = el("div", "long-note");
+      note.appendChild(el("div", "long-preview",
+        "Answer is " + (msg.wordCount || text.split(/\s+/).filter(Boolean).length) + " words, so it was delivered as a document instead of a long chat message. Preview: " + previewWords + "…"
+      ));
+      const out = outputById(msg.outputId);
+      if (out) {
+        const tools = el("div", "msg-meta");
+        (out.formats || ["docx", "md"]).forEach(function (fmt) {
+          const b = el("button", "btn btn-sm", "Download answer ." + fmt);
+          b.type = "button";
+          b.addEventListener("click", function () { downloadOutput(out, fmt); });
+          tools.appendChild(b);
+        });
+        note.appendChild(tools);
+      }
+      node = addMessage("assistant", null, note);
+    } else if (kind === "error") {
+      node = addMessage("error", String(msg.content || ""));
+    } else if (kind === "user") {
+      node = addMessage("user", String(msg.content || ""));
+    } else {
+      node = addMessage("assistant", String(msg.content || ""));
+    }
+    if (node && typeof msg.proofIndex === "number" && state.proofs[msg.proofIndex]) {
+      renderMessageProofButton(node, state.proofs[msg.proofIndex]);
+    }
+  }
+
+  function renderConversation() {
+    const log = $("chat-log");
+    if (!log) return;
+    log.textContent = "";
+    const conv = state.activeConv;
+    if (!conv || !conv.messages.length) {
+      renderChatEmpty();
+      return;
+    }
+    conv.messages.forEach(restoreMessage);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function createNewChat() {
+    const conv = ensureActiveConversation();
+    if (conv && !conv.messages.length && !conv.proofs.length) {
+      if ($("text")) $("text").focus();
+      return;
+    }
+    const fresh = newConversation();
+    setActiveConversation(fresh.id);
+    renderConversationList();
+    renderConversation();
+    renderProof(null);
+    persistWorkspace();
+    if (isMobile()) setSidebarCollapsed(true, false);
+    if ($("text")) $("text").focus();
+  }
+
+  function clearChat() {
+    const conv = state.activeConv;
+    if (!conv) {
+      renderConversation();
+      renderProof(null);
+      setBusy(false, "");
+      return;
+    }
+    conv.messages = [];
+    conv.proofs = [];
+    conv.history = [];
+    conv.title = "New chat";
+    conv.updatedAt = nowIso();
+    setActiveConversation(conv.id);
+    renderConversationList();
+    renderConversation();
+    renderProof(null);
+    setBusy(false, "");
+    persistWorkspace();
+  }
+
   /* Documents */
   function fileGlyph(name) {
-    const dot = name.lastIndexOf(".");
+    const dot = String(name || "").lastIndexOf(".");
     if (dot < 0 || dot === name.length - 1) return "FILE";
     const ext = name.slice(dot + 1).toUpperCase();
     return ext.length > 4 ? ext.slice(0, 4) : ext;
@@ -1415,9 +2344,10 @@
       checkbox.setAttribute("data-doc-id", String(doc.id));
       checkbox.addEventListener("change", function () {
         doc.active = checkbox.checked;
-        const cardCheck = doc._card && doc._card.querySelector('input[data-role="use-context"]');
+        const cardCheck = $("doc-results") && $("doc-results").querySelector('input[data-role="use-context"][data-doc-id="' + doc.id + '"]');
         if (cardCheck) cardCheck.checked = checkbox.checked;
         renderContext();
+        persistWorkspace();
       });
       label.appendChild(checkbox);
       const shown = doc.name.length > 28 ? doc.name.slice(0, 25) + "…" : doc.name;
@@ -1436,14 +2366,14 @@
 
     const actions = el("div", "doc-actions");
     actions.appendChild(makeBadge(doc.decision));
-    const remove = el("button", "btn btn-sm btn-ghost", "Remove");
+    const remove = el("button", "btn btn-sm btn-danger", "Remove");
     remove.type = "button";
+    remove.title = "Remove this document from the workspace";
     remove.addEventListener("click", function () {
       state.docs = state.docs.filter(function (item) { return item.id !== doc.id; });
-      doc._card = null;
       renderDocs();
-      renderContext();
-      updateCounts();
+      persistWorkspace();
+      toast("Removed document “" + doc.name + "”.");
     });
     actions.appendChild(remove);
     top.appendChild(actions);
@@ -1502,11 +2432,13 @@
       checkbox.type = "checkbox";
       checkbox.checked = !!doc.active;
       checkbox.setAttribute("data-role", "use-context");
+      checkbox.setAttribute("data-doc-id", String(doc.id));
       checkbox.addEventListener("change", function () {
         doc.active = checkbox.checked;
-        const chipCheck = $("context-list").querySelector('input[data-doc-id="' + doc.id + '"]');
+        const chipCheck = $("context-list") && $("context-list").querySelector('input[data-doc-id="' + doc.id + '"]');
         if (chipCheck) chipCheck.checked = checkbox.checked;
         renderContext();
+        persistWorkspace();
       });
       toggle.appendChild(checkbox);
       toggle.appendChild(document.createTextNode("Use as chat context"));
@@ -1520,12 +2452,13 @@
     const box = $("doc-results");
     if (!box) return;
     box.textContent = "";
-    state.docs.forEach(function (doc) {
-      if (!doc._card) doc._card = buildDocCard(doc);
-      const cardCheck = doc._card.querySelector('input[data-role="use-context"]');
-      if (cardCheck) cardCheck.checked = !!doc.active;
-      box.appendChild(doc._card);
-    });
+    if (!state.docs.length) {
+      box.appendChild(el("p", "empty-note", "No documents in this workspace yet. Upload files above to mask them locally."));
+    } else {
+      state.docs.forEach(function (doc) {
+        box.appendChild(buildDocCard(doc));
+      });
+    }
     renderContext();
     updateCounts();
   }
@@ -1547,12 +2480,13 @@
     const files = Array.prototype.slice.call(fileList || []);
     if (!files.length) return;
     if (state.authEnabled && !state.clientKey) {
-      showLock("Enter a client key before uploading documents.");
+      handleAuthExpired();
       return;
     }
     const queueBox = $("queue");
+    if (!queueBox) return;
     queueBox.textContent = "";
-    $("files").value = "";
+    if ($("files")) $("files").value = "";
     const total = files.length;
     const slots = files.map(function (file) {
       const item = el("div", "queue-item");
@@ -1581,8 +2515,7 @@
       doc.active = doc.decision !== "blocked";
       state.docs.push(doc);
       renderDocs();
-      renderContext();
-      updateCounts();
+      persistWorkspace();
       if (doc.decision !== "blocked") {
         addOutput(doc.name + " — masked", doc.name + " (masked)", doc.masked_text, ["docx", "md"]);
       }
@@ -1595,7 +2528,7 @@
         const index = cursor++;
         if (index >= total) return;
         const slot = slots[index];
-        $("upload-status").textContent = "Processing " + (finished + 1) + " of " + total + ": " + slot.file.name;
+        if ($("upload-status")) $("upload-status").textContent = "Processing " + (finished + 1) + " of " + total + ": " + slot.file.name;
         try {
           await processOne(slot);
         } catch (err) {
@@ -1613,16 +2546,26 @@
     const workers = [];
     for (let i = 0; i < concurrency; i++) workers.push(worker());
     Promise.all(workers).then(function () {
-      $("upload-status").textContent = "Batch finished — " + total + " file" + (total === 1 ? "" : "s") + " processed.";
+      if ($("upload-status")) $("upload-status").textContent = "Batch finished — " + total + " file" + (total === 1 ? "" : "s") + " processed.";
       updateCounts();
     });
+  }
+
+  function clearAllDocuments() {
+    if (!state.docs.length) return;
+    state.docs = [];
+    if ($("queue")) $("queue").textContent = "";
+    if ($("upload-status")) $("upload-status").textContent = "";
+    renderDocs();
+    persistWorkspace();
+    toast("Cleared all documents.");
   }
 
   function decisionClass(decision) {
     if (decision === "masked") return "masked";
     if (decision === "allowed") return "allowed";
     if (decision === "blocked" || decision === "rejected") return "blocked";
-    if (decision === "error") return "error";
+    if (decision === "error" || decision === "upstream_error") return "error";
     return "neutral";
   }
 
@@ -1631,6 +2574,7 @@
     if (decision === "allowed") return "Allowed, nothing matched";
     if (decision === "blocked" || decision === "rejected") return "Blocked at gateway";
     if (decision === "error") return "Error";
+    if (decision === "upstream_error") return "Upstream error";
     return decision || "unknown";
   }
 
@@ -1710,6 +2654,11 @@
   }
 
   /* Outputs */
+  function outputById(id) {
+    if (id === undefined || id === null) return null;
+    return state.outputs.filter(function (out) { return String(out.id) === String(id); })[0] || null;
+  }
+
   function addOutput(name, title, content, formats) {
     const entry = {
       id: state.nextId++,
@@ -1721,6 +2670,7 @@
     state.outputs.unshift(entry);
     renderOutputs();
     updateCounts();
+    persistWorkspace();
     return entry;
   }
 
@@ -1749,38 +2699,63 @@
         btn.addEventListener("click", function () { downloadOutput(out, fmt); });
         btns.appendChild(btn);
       });
+      const remove = el("button", "btn btn-sm btn-danger", "Remove");
+      remove.type = "button";
+      remove.title = "Remove this output from the workspace";
+      remove.addEventListener("click", function () {
+        state.outputs = state.outputs.filter(function (item) { return item.id !== out.id; });
+        renderOutputs();
+        updateCounts();
+        persistWorkspace();
+        toast("Removed output “" + out.name + "”.");
+      });
+      btns.appendChild(remove);
       row.appendChild(btns);
       box.appendChild(row);
     });
   }
 
-  function downloadOutput(output, format) {
+  function clearAllOutputs() {
+    if (!state.outputs.length) return;
+    state.outputs = [];
+    renderOutputs();
+    updateCounts();
+    persistWorkspace();
+    toast("Cleared all outputs.");
+  }
+
+  function exportAndDownload(payload) {
     if (state.authEnabled && !state.clientKey) {
-      showLock("Enter a client key before downloading outputs.");
-      return;
+      handleAuthExpired();
+      return Promise.resolve();
     }
-    const filename = String(output.name || "output").replace(/\.[a-z0-9]+$/i, "");
-    fetch("/ui/export", {
+    const filename = String(payload.filename || "output").replace(/\.[a-z0-9]+$/i, "");
+    return fetch("/ui/export", {
       method: "POST",
       headers: Object.assign(
         { "Content-Type": "application/json" },
         state.clientKey ? { "Authorization": "Bearer " + state.clientKey } : {}
       ),
       body: JSON.stringify({
-        title: output.title || output.name,
-        content: output.content,
+        title: payload.title || filename,
+        content: payload.content || "",
         filename: filename,
-        format: format
+        format: payload.format || "docx"
       })
     }).then(function (response) {
+      if (response.status === 401 && state.workspaceId) {
+        handleAuthExpired();
+      }
       if (!response.ok) {
         return response.text().then(function (body) {
-          throw new Error(errorText(body, response.status));
+          let data = null;
+          try { data = JSON.parse(body); } catch (e) {}
+          throw new Error(errorText(data, response.status));
         });
       }
       const disposition = response.headers.get("Content-Disposition") || "";
       const match = /filename="([^"]+)"/.exec(disposition);
-      const finalName = match ? match[1] : (filename + "." + format);
+      const finalName = match ? match[1] : (filename + "." + (payload.format || "docx"));
       return response.blob().then(function (blob) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -1793,7 +2768,205 @@
         toast("Downloaded " + finalName);
       });
     }).catch(function (err) {
-      toast(err.message || "Download failed.");
+      toast(err && err.message ? err.message : "Download failed.");
+    });
+  }
+
+  function downloadOutput(output, format) {
+    return exportAndDownload({
+      title: output.title || output.name,
+      content: output.content,
+      filename: String(output.name || "output").replace(/\.[a-z0-9]+$/i, ""),
+      format: format
+    });
+  }
+
+  /* Masked-only select and export tray */
+  function formatTimestamp(iso) {
+    try {
+      const date = new Date(iso);
+      if (isNaN(date.getTime())) return String(iso || "");
+      return date.toLocaleString();
+    } catch (e) { return String(iso || ""); }
+  }
+
+  function outboundMessages(trace, fallbackMessages) {
+    const payload = trace.outbound || trace.masked_payload || trace.outbound_payload || null;
+    if (payload && Array.isArray(payload.messages)) return payload.messages;
+    if (Array.isArray(trace.outbound_messages)) return trace.outbound_messages;
+    return Array.isArray(fallbackMessages) ? fallbackMessages : [];
+  }
+
+  function stringifyMessageContent(content) {
+    if (typeof content === "string") return content;
+    if (content === null || content === undefined) return "";
+    try { return JSON.stringify(content); } catch (e) { return String(content); }
+  }
+
+  function maskedPromptFromTrace(trace) {
+    if (!trace || typeof trace !== "object") return "";
+    const outbound = outboundMessages(trace, null);
+    for (let i = outbound.length - 1; i >= 0; i--) {
+      const msg = outbound[i];
+      if (msg && msg.role === "user") return stringifyMessageContent(msg.content);
+    }
+    if (outbound.length) return stringifyMessageContent(outbound[outbound.length - 1].content);
+    return stringifyMessageContent(trace.masked_text || "");
+  }
+
+  function maskedReplyFromTrace(trace) {
+    if (!trace || typeof trace !== "object") return "";
+    const raw = trace.upstream_reply_raw || trace.raw_upstream_reply;
+    return stringifyMessageContent(raw);
+  }
+
+  function totalCounts(trace) {
+    if (trace && trace.entity_counts && typeof trace.entity_counts === "object") return trace.entity_counts;
+    if (!trace || !Array.isArray(trace.messages)) return {};
+    const total = {};
+    trace.messages.forEach(function (message) {
+      if (!message || !message.entity_counts) return;
+      Object.keys(message.entity_counts).forEach(function (key) {
+        total[key] = (total[key] || 0) + message.entity_counts[key];
+      });
+    });
+    return total;
+  }
+
+  function addTrayEntry(trace, fallbackDecision) {
+    const decision = (trace && trace.decision) || fallbackDecision || "allowed";
+    if (decision === "blocked" || decision === "rejected" || decision === "error" || decision === "upstream_error") {
+      return null;
+    }
+    const counts = totalCounts(trace);
+    const entry = {
+      id: "tray-" + state.nextId++,
+      ts: nowIso(),
+      decision: decision,
+      entityCounts: counts,
+      entityTypes: Object.keys(counts),
+      maskedPrompt: maskedPromptFromTrace(trace),
+      maskedReply: maskedReplyFromTrace(trace),
+      selected: false
+    };
+    if (!entry.maskedPrompt && !entry.maskedReply) return null;
+    state.tray.push(entry);
+    renderTray();
+    persistWorkspace();
+    return entry;
+  }
+
+  function updateTrayControls() {
+    const count = state.tray.length;
+    if ($("tray-count")) $("tray-count").textContent = String(count);
+    const selectedCount = state.tray.filter(function (entry) { return entry.selected; }).length;
+    const exportBtn = $("tray-export");
+    if (exportBtn) {
+      exportBtn.disabled = selectedCount === 0;
+      exportBtn.textContent = selectedCount
+        ? "Export selected (.docx) · " + selectedCount
+        : "Export selected (.docx)";
+    }
+    if ($("tray-body")) $("tray-body").classList.toggle("hidden", !state.trayOpen);
+    if ($("tray-toggle")) {
+      $("tray-toggle").setAttribute("aria-expanded", state.trayOpen ? "true" : "false");
+    }
+  }
+
+  function renderTray() {
+    const list = $("tray-list");
+    if (!list) return;
+    list.textContent = "";
+    if (!state.tray.length) {
+      list.appendChild(el("p", "tray-empty", "No masked exchanges yet. Send a chat message and its masked prompt and masked upstream reply will appear here."));
+    }
+    state.tray.forEach(function (entry) {
+      const item = el("div", "tray-item");
+      const head = el("div", "tray-item-head");
+      const checkLabel = el("label", "tray-check");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = !!entry.selected;
+      check.setAttribute("aria-label", "Select masked exchange from " + formatTimestamp(entry.ts));
+      check.addEventListener("change", function () {
+        entry.selected = check.checked;
+        updateTrayControls();
+        persistWorkspace();
+      });
+      checkLabel.appendChild(check);
+      head.appendChild(checkLabel);
+      const meta = el("div", "tray-meta");
+      meta.appendChild(el("span", "tray-time", formatTimestamp(entry.ts)));
+      meta.appendChild(makeBadge(entry.decision));
+      head.appendChild(meta);
+      item.appendChild(head);
+
+      const counts = entry.entityCounts && typeof entry.entityCounts === "object" ? entry.entityCounts : {};
+      const countBox = renderCounts(counts, "chip-mask");
+      if (countBox.childNodes.length) item.appendChild(countBox);
+
+      const details = el("details", "tray-details");
+      details.appendChild(el("summary", "", "Masked prompt & reply"));
+      details.appendChild(el("div", "tray-label", "Masked prompt sent upstream"));
+      details.appendChild(el("pre", "tray-pre", entry.maskedPrompt || "(empty)"));
+      details.appendChild(el("div", "tray-label", "Masked upstream reply"));
+      details.appendChild(el("pre", "tray-pre", entry.maskedReply || "(empty)"));
+      item.appendChild(details);
+      list.appendChild(item);
+    });
+    updateTrayControls();
+  }
+
+  function toggleTray() {
+    state.trayOpen = !state.trayOpen;
+    updateTrayControls();
+  }
+
+  function setAllTray(selected) {
+    state.tray.forEach(function (entry) { entry.selected = !!selected; });
+    renderTray();
+    persistWorkspace();
+  }
+
+  function exportSelectedTray() {
+    const selected = state.tray
+      .filter(function (entry) { return entry.selected; })
+      .slice()
+      .sort(function (a, b) { return String(a.ts || "").localeCompare(String(b.ts || "")); });
+    if (!selected.length) {
+      toast("Select at least one masked exchange to export.");
+      return;
+    }
+    const lines = [
+      "Tijori Lite — masked exchange export",
+      "Workspace: " + state.workspaceId,
+      "Exported: " + nowIso(),
+      "Entries: " + selected.length,
+      "Only masked prompts and masked upstream replies are included.",
+      ""
+    ];
+    selected.forEach(function (entry, index) {
+      const counts = entry.entityCounts && typeof entry.entityCounts === "object" ? entry.entityCounts : {};
+      const typeKeys = Object.keys(counts);
+      const countText = typeKeys.length
+        ? typeKeys.map(function (type) { return type + " × " + counts[type]; }).join(", ")
+        : "none";
+      lines.push("Exchange " + (index + 1) + " of " + selected.length);
+      lines.push("Timestamp: " + String(entry.ts || ""));
+      lines.push("Decision: " + String(entry.decision || ""));
+      lines.push("Entity types/counts: " + countText);
+      lines.push("Masked prompt sent upstream:");
+      lines.push(String(entry.maskedPrompt || ""));
+      lines.push("Masked upstream reply:");
+      lines.push(String(entry.maskedReply || ""));
+      lines.push("");
+    });
+    const stamp = String(Date.now());
+    return exportAndDownload({
+      title: "Tijori Lite masked exchanges",
+      content: lines.join("\n"),
+      filename: "tijori-masked-exchanges-" + state.workspaceId + "-" + stamp,
+      format: "docx"
     });
   }
 
@@ -1820,6 +2993,7 @@
       const chip = el("button", "prompt-chip", text);
       chip.type = "button";
       chip.addEventListener("click", function () {
+        if (!$("text")) return;
         $("text").value = text;
         $("text").focus();
       });
@@ -1831,6 +3005,7 @@
 
   function addMessage(kind, text, metaNode) {
     const log = $("chat-log");
+    if (!log) return null;
     const hero = log.querySelector(".chat-hero");
     if (hero) hero.remove();
     const row = el("div", "msg-row " + kind);
@@ -1854,43 +3029,26 @@
   }
 
   function renderMessageProofButton(messageNode, proof) {
-    if (!messageNode || !messageNode.meta) return;
+    if (!messageNode || !messageNode.meta || !proof) return;
     const btn = el("button", "btn btn-sm btn-ghost", "Show gateway proof");
     btn.type = "button";
-    btn.addEventListener("click", function () { renderProof(proof); });
+    btn.addEventListener("click", function () {
+      setProofVisible(true, true);
+      renderProof(proof);
+    });
     messageNode.meta.appendChild(btn);
   }
 
-  /* Gateway proof */
-  function outboundMessages(trace, fallbackMessages) {
-    const payload = trace.outbound || trace.masked_payload || trace.outbound_payload || null;
-    if (payload && Array.isArray(payload.messages)) return payload.messages;
-    if (Array.isArray(trace.outbound_messages)) return trace.outbound_messages;
-    return Array.isArray(fallbackMessages) ? fallbackMessages : [];
-  }
-
   function lastFindingList(trace, proof) {
-    if (Array.isArray(trace.findings)) return trace.findings;
-    if (Array.isArray(trace.messages) && trace.messages.length) {
+    if (trace && Array.isArray(trace.findings)) return trace.findings;
+    if (trace && Array.isArray(trace.messages) && trace.messages.length) {
       const last = trace.messages[trace.messages.length - 1];
       if (last && Array.isArray(last.findings)) return last.findings;
     }
     return (proof && Array.isArray(proof.findings)) ? proof.findings : [];
   }
 
-  function totalCounts(trace) {
-    if (trace.entity_counts && typeof trace.entity_counts === "object") return trace.entity_counts;
-    if (!Array.isArray(trace.messages)) return {};
-    const total = {};
-    trace.messages.forEach(function (message) {
-      if (!message || !message.entity_counts) return;
-      Object.keys(message.entity_counts).forEach(function (key) {
-        total[key] = (total[key] || 0) + message.entity_counts[key];
-      });
-    });
-    return total;
-  }
-
+  /* Gateway proof */
   function renderProof(proof) {
     const panel = $("proof-panel");
     const badge = $("proof-state");
@@ -1977,7 +3135,7 @@
       const outbound = outboundMessages(trace, proof.sentMessages);
       const lastMasked = outbound.length ? outbound[outbound.length - 1] : null;
       const maskedContent = lastMasked
-        ? (typeof lastMasked.content === "string" ? lastMasked.content : JSON.stringify(lastMasked.content))
+        ? stringifyMessageContent(lastMasked.content)
         : (trace.masked_text || "");
       const maskedPre = el("pre", "proof-text");
       maskedPre.textContent = maskedContent || "(no content)";
@@ -1989,7 +3147,7 @@
           const item = el("div", "outbound-item");
           item.appendChild(el("div", "outbound-role", String(message.role || "message").toUpperCase()));
           const pre = el("pre", "proof-text");
-          pre.textContent = typeof message.content === "string" ? message.content : JSON.stringify(message.content);
+          pre.textContent = stringifyMessageContent(message.content);
           item.appendChild(pre);
           details.appendChild(item);
         });
@@ -2012,10 +3170,11 @@
       if (proof.longAnswer) {
         const note = el("p", "proof-text", "Answer is " + proof.wordCount + " words — delivered as a download instead of a long chat reply.");
         replyCard.appendChild(note);
-        if (state.outputs.length && state.outputs[0].formats) {
+        const out = proof.outputId ? outputById(proof.outputId) : null;
+        if (out) {
           const dl = el("button", "btn btn-sm", "Download answer .docx");
           dl.type = "button";
-          dl.addEventListener("click", function () { downloadOutput(state.outputs[0], "docx"); });
+          dl.addEventListener("click", function () { downloadOutput(out, "docx"); });
           replyCard.appendChild(dl);
         }
       } else if (trace.restored_reply) {
@@ -2039,9 +3198,7 @@
       details.style.marginTop = "14px";
       details.appendChild(el("summary", "sub-details", "Raw upstream reply (before restoring placeholders)"));
       const pre = el("pre", "proof-text");
-      pre.textContent = typeof rawReply === "string"
-        ? rawReply
-        : JSON.stringify(rawReply);
+      pre.textContent = typeof rawReply === "string" ? rawReply : JSON.stringify(rawReply);
       details.appendChild(pre);
       steps.appendChild(details);
     }
@@ -2090,11 +3247,13 @@
 
   async function send() {
     if (state.busy) return;
+    if (!state.workspaceId) return;
     const textInput = $("text");
+    if (!textInput) return;
     const text = textInput.value.trim();
     if (!text) return;
     if (state.authEnabled && !state.clientKey) {
-      showLock("Enter a client key before sending a message.");
+      handleAuthExpired();
       return;
     }
     const mode = state.provider.mode;
@@ -2113,12 +3272,19 @@
       return;
     }
     const requestedMode = mode;
+    const conv = ensureActiveConversation();
+    state.messages = conv.messages;
+    state.proofs = conv.proofs;
 
-    state.messages.push({ role: "user", content: text });
+    conv.history.push({ role: "user", content: text });
+    conv.messages.push({ kind: "user", role: "user", content: text, ts: nowIso() });
     addMessage("user", text);
     textInput.value = "";
     textInput.style.height = "auto";
     setBusy(true, "Waiting for the model…");
+    touchConversation(conv, text);
+    renderConversationList();
+    persistWorkspace();
 
     const activeDocs = state.docs.filter(function (doc) {
       return doc.active && doc.decision !== "blocked";
@@ -2128,6 +3294,37 @@
       const full = String(doc.original_text || "");
       return { name: doc.name, text: full.length > perDoc ? full.slice(0, perDoc) : full };
     });
+
+    function recordFailure(messageText, proof) {
+      if (!state.workspaceId || state.activeConv !== conv) {
+        setBusy(false, "");
+        return;
+      }
+      if (conv.history.length && conv.history[conv.history.length - 1].role === "user") {
+        conv.history.pop();
+      }
+      const node = addMessage("error", messageText);
+      let proofIndex = null;
+      if (proof) {
+        proof.id = "proof-" + state.nextId++;
+        proofIndex = conv.proofs.length;
+        conv.proofs.push(proof);
+        state.proofs = conv.proofs;
+        renderMessageProofButton(node, proof);
+        renderProof(proof);
+      }
+      conv.messages.push({
+        kind: "error",
+        role: "error",
+        content: messageText,
+        proofIndex: proofIndex,
+        ts: nowIso()
+      });
+      touchConversation(conv);
+      renderConversationList();
+      persistWorkspace();
+      setBusy(false, "");
+    }
 
     let streamNode = null;
     let streamText = "";
@@ -2142,7 +3339,7 @@
         ),
         body: JSON.stringify({
           model: model,
-          messages: state.messages,
+          messages: conv.history.map(function (m) { return { role: m.role, content: m.content }; }),
           document_context: contextDocs,
           provider: currentProviderPayload(),
           stream: true
@@ -2153,12 +3350,8 @@
         const rawBody = await response.text();
         let data = null;
         try { data = JSON.parse(rawBody); } catch (err) {}
-        if (response.status === 401 && state.authEnabled) {
-          showLock("Your client key was not accepted. Enter a valid key to continue.");
-        }
-        state.messages.pop();
-        addMessage("error", errorText(data, response.status));
-        const proof = {
+        if (response.status === 401 && state.authEnabled) handleAuthExpired();
+        recordFailure(errorText(data, response.status), {
           before: text,
           trace: data && data.tijori_trace ? data.tijori_trace : {},
           errorData: data,
@@ -2166,10 +3359,7 @@
           longAnswer: false,
           model: model,
           providerMode: requestedMode
-        };
-        state.proofs.push(proof);
-        renderProof(proof);
-        setBusy(false, "");
+        });
         return;
       }
 
@@ -2208,7 +3398,7 @@
             streamText += event.content;
             if (!streamNode) {
               streamNode = addMessage("assistant", "");
-              $("status").textContent = "Streaming response…";
+              if ($("status")) $("status").textContent = "Streaming response…";
             }
             paintStream(false);
           } else if (event.type === "done") {
@@ -2252,10 +3442,8 @@
             streamNode.row.remove();
             streamNode = null;
           }
-          state.messages.pop();
           const errPayload = streamError.payload || null;
-          addMessage("error", errorText(errPayload, streamError.status || 502));
-          const proof = {
+          recordFailure(errorText(errPayload, streamError.status || 502), {
             before: text,
             trace: streamError.trace || {},
             errorData: errPayload,
@@ -2263,10 +3451,7 @@
             longAnswer: false,
             model: model,
             providerMode: requestedMode
-          };
-          state.proofs.push(proof);
-          renderProof(proof);
-          setBusy(false, "");
+          });
           return;
         }
         if (!finalEvent) {
@@ -2274,9 +3459,7 @@
             streamNode.row.remove();
             streamNode = null;
           }
-          state.messages.pop();
-          addMessage("error", "The stream ended before a reply arrived.");
-          setBusy(false, "");
+          recordFailure("The stream ended before a reply arrived.", null);
           return;
         }
         reply = typeof finalEvent.reply === "string" ? finalEvent.reply : streamText;
@@ -2286,9 +3469,15 @@
           : reply.split(/\s+/).filter(Boolean).length;
       }
 
-      state.messages.push({ role: "assistant", content: reply });
+      if (!state.workspaceId || state.activeConv !== conv) {
+        setBusy(false, "");
+        return;
+      }
+
+      conv.history.push({ role: "assistant", content: reply });
       const longAnswer = wordCount > 500;
       const proof = {
+        id: "proof-" + state.nextId++,
         before: text,
         trace: traceData,
         wordCount: wordCount,
@@ -2297,31 +3486,38 @@
         model: model,
         providerMode: requestedMode
       };
-      state.proofs.push(proof);
+      const proofIndex = conv.proofs.length;
+      conv.proofs.push(proof);
+      state.proofs = conv.proofs;
 
-      const answerOutput = addOutput("answer-" + state.proofs.length + ".docx", "Tijori Lite answer", reply, ["docx", "md"]);
+      const answerOutput = addOutput(
+        "answer-" + conv.proofs.length + ".docx",
+        "Tijori Lite answer",
+        reply,
+        ["docx", "md"]
+      );
+      proof.outputId = answerOutput.id;
+      addTrayEntry(traceData, traceData.decision);
+
+      const msg = {
+        kind: longAnswer ? "long" : "assistant",
+        role: "assistant",
+        content: reply,
+        proofIndex: proofIndex,
+        wordCount: wordCount,
+        outputId: answerOutput.id,
+        ts: nowIso()
+      };
+      conv.messages.push(msg);
+      state.messages = conv.messages;
+      touchConversation(conv);
 
       if (longAnswer) {
         if (streamNode) {
           streamNode.row.remove();
           streamNode = null;
         }
-        const previewWords = reply.split(/\s+/).filter(Boolean).slice(0, 70).join(" ");
-        const note = el("div", "long-note");
-        note.appendChild(el(
-          "div", "long-preview",
-          "Answer is " + wordCount + " words, so it was delivered as a document instead of a long chat message. Preview: " + previewWords + "…"
-        ));
-        const tools = el("div", "msg-meta");
-        ["docx", "md"].forEach(function (fmt) {
-          const b = el("button", "btn btn-sm", "Download answer ." + fmt);
-          b.type = "button";
-          b.addEventListener("click", function () { downloadOutput(answerOutput, fmt); });
-          tools.appendChild(b);
-        });
-        note.appendChild(tools);
-        const longNode = addMessage("assistant", null, note);
-        renderMessageProofButton(longNode, proof);
+        restoreMessage(msg);
       } else {
         const node = streamNode || addMessage("assistant", reply);
         node.bubble.textContent = reply;
@@ -2329,27 +3525,23 @@
         const log = $("chat-log");
         if (log) log.scrollTop = log.scrollHeight;
       }
+      renderConversationList();
+      persistWorkspace();
       renderProof(proof);
 
-      if (wordCount > 500 && !state.autoDownloaded[state.proofs.length]) {
-        state.autoDownloaded[state.proofs.length] = true;
+      if (longAnswer && !state.autoDownloaded[proof.id]) {
+        state.autoDownloaded[proof.id] = true;
         downloadOutput(answerOutput, "docx");
       }
       setBusy(false, "");
     } catch (err) {
       if (streamNode) streamNode.row.remove();
-      state.messages.pop();
-      addMessage("error", "Cannot reach the gateway. Check that it is running and try again.");
-      setBusy(false, "");
+      if (!state.workspaceId || state.activeConv !== conv) {
+        setBusy(false, "");
+        return;
+      }
+      recordFailure("Cannot reach the gateway. Check that it is running and try again.", null);
     }
-  }
-
-  /* Lock submit */
-  function bindLock() {
-    $("lock-submit").addEventListener("click", unlock);
-    $("lock-key").addEventListener("keydown", function (event) {
-      if (event.key === "Enter") unlock();
-    });
   }
 
   /* Installable app (PWA) */
@@ -2388,85 +3580,185 @@
     }
   }
 
-  /* Global bindings */
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (err) {
+      try {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        area.remove();
+        return !!ok;
+      } catch (err2) {
+        return false;
+      }
+    }
+  }
+
+  function closeWorkspaceMenu() {
+    if ($("workspace-menu")) $("workspace-menu").classList.add("hidden");
+    if ($("workspace-switcher")) $("workspace-switcher").setAttribute("aria-expanded", "false");
+  }
+
+  function bindWelcome() {
+    const form = $("welcome-enter-form");
+    if (form) form.addEventListener("submit", submitWelcomeEnter);
+    const generate = $("welcome-generate");
+    if (generate) generate.addEventListener("click", generateWorkspace);
+  }
+
   function bindEvents() {
+    const on = function (id, eventName, handler) {
+      const node = $(id);
+      if (node) node.addEventListener(eventName, handler);
+    };
+
     bindInstall();
+
+    /* Theme (browser-wide preference) */
+    document.querySelectorAll(".theme-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        applyTheme(btn.getAttribute("data-theme-choice"), true);
+      });
+    });
+    if (window.matchMedia) {
+      const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+      const onSchemeChange = function () {
+        if (state.theme === "system") applyTheme("system", false);
+      };
+      if (scheme.addEventListener) scheme.addEventListener("change", onSchemeChange);
+      else if (scheme.addListener) scheme.addListener(onSchemeChange);
+    }
+
+    /* Sidebar, proof panel, tray */
+    on("sidebar-toggle", "click", function () {
+      const next = !$("app").classList.contains("collapsed");
+      setSidebarCollapsed(next, true);
+    });
+    on("sidebar-scrim", "click", function () {
+      setSidebarCollapsed(true, isMobile() ? false : true);
+    });
+    on("toggle-proof", "click", function () {
+      const next = $("chat-grid").classList.contains("proof-hidden");
+      setProofVisible(next, true);
+    });
+    on("tray-toggle", "click", toggleTray);
+    on("tray-select-all", "click", function () { setAllTray(true); });
+    on("tray-select-none", "click", function () { setAllTray(false); });
+    on("tray-export", "click", exportSelectedTray);
+
+    /* Workspace menu */
+    on("workspace-switcher", "click", function (event) {
+      event.stopPropagation();
+      const menu = $("workspace-menu");
+      if (!menu) return;
+      const willOpen = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !willOpen);
+      $("workspace-switcher").setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+    document.addEventListener("click", function (event) {
+      const menu = $("workspace-menu");
+      if (!menu || menu.classList.contains("hidden")) return;
+      if (event.target.closest && (event.target.closest("#workspace-menu") || event.target.closest("#workspace-switcher"))) return;
+      closeWorkspaceMenu();
+    });
+    on("workspace-new", "click", function () {
+      closeWorkspaceMenu();
+      generateWorkspace();
+    });
+    on("workspace-switch", "click", function () {
+      closeWorkspaceMenu();
+      signOutToWelcome("");
+    });
+    on("workspace-copy-id", "click", async function () {
+      closeWorkspaceMenu();
+      if (!state.workspaceId) return;
+      const ok = await copyText(state.workspaceId);
+      toast(ok ? "Workspace id copied to clipboard." : "Could not copy workspace id.");
+    });
+    on("new-chat-btn", "click", createNewChat);
+
+    /* Navigation */
     document.querySelectorAll(".nav-btn").forEach(function (btn) {
       btn.addEventListener("click", function () { setView(btn.getAttribute("data-view")); });
     });
-    document.querySelectorAll(".seg-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        setProviderMode(btn.getAttribute("data-mode"));
-        toast(btn.getAttribute("data-mode") === "online" ? "Switched to online provider." : "Switched to local model.");
-      });
-    });
-    const sideProvider = $("side-provider");
-    if (sideProvider) sideProvider.addEventListener("click", function () { setView("provider"); });
-    const sideAuth = $("side-auth");
-    if (sideAuth) sideAuth.addEventListener("click", function () { setView("keys"); });
-    const topProvider = $("top-provider-settings");
-    if (topProvider) topProvider.addEventListener("click", function () { setView("provider"); });
-    const manageDocs = $("manage-docs-btn");
-    if (manageDocs) manageDocs.addEventListener("click", function () { setView("documents"); });
-    const done = $("provider-done");
-    if (done) done.addEventListener("click", function () { setView("chat"); });
+    on("side-provider", "click", function () { setView("provider"); });
+    on("side-auth", "click", function () { setView("keys"); });
+    on("top-provider-settings", "click", function () { setView("provider"); });
+    on("manage-docs-btn", "click", function () { setView("documents"); });
+    on("provider-done", "click", function () { setView("chat"); });
+    on("clear-docs-btn", "click", clearAllDocuments);
+    on("clear-outputs-btn", "click", clearAllOutputs);
 
-    $("generate-key-btn").addEventListener("click", generateKey);
-    $("new-key-id").addEventListener("keydown", function (event) {
+    /* Keys */
+    on("generate-key-btn", "click", generateKey);
+    on("new-key-id", "keydown", function (event) {
       if (event.key === "Enter") generateKey();
     });
-    $("reveal-copy").addEventListener("click", copyReveal);
-    $("reveal-close").addEventListener("click", closeReveal);
-    $("reveal-key-value").addEventListener("focus", function () { this.select(); });
+    on("reveal-copy", "click", copyReveal);
+    on("reveal-close", "click", closeReveal);
+    on("reveal-key-value", "focus", function () { this.select(); });
 
-    $("send").addEventListener("click", send);
-    $("clear").addEventListener("click", function () {
-      state.messages = [];
-      state.proofs = [];
-      renderChatEmpty();
-      renderProof(null);
-      setBusy(false, "");
-    });
-    $("text").addEventListener("keydown", function (event) {
+    /* Chat */
+    on("send", "click", send);
+    on("clear", "click", clearChat);
+    on("text", "keydown", function (event) {
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         send();
       }
     });
-    $("text").addEventListener("input", function () {
+    on("text", "input", function () {
       this.style.height = "auto";
       this.style.height = Math.min(this.scrollHeight, 170) + "px";
     });
 
-    /* Provider form fields */
-    $("local-url").addEventListener("change", function () {
+    /* Provider */
+    document.querySelectorAll(".seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const mode = btn.getAttribute("data-mode");
+        setProviderMode(mode);
+        toast(mode === "online" ? "Switched to online provider." : "Switched to local model.");
+      });
+    });
+    on("local-url", "change", function () {
       state.provider.local.baseUrl = this.value.trim();
       persistProvider();
       updateProviderChrome();
     });
-    $("local-model").addEventListener("change", function () {
+    on("local-model", "change", function () {
       state.provider.local.model = this.value.trim();
       persistProvider();
       updateProviderChrome();
     });
-    $("online-url").addEventListener("change", function () {
+    on("online-url", "change", function () {
       state.provider.online.baseUrl = this.value.trim();
       state.provider.online.preset = "custom";
-      $("online-preset").value = "custom";
+      if ($("online-preset")) $("online-preset").value = "custom";
       persistProvider();
       updateProviderChrome();
     });
-    $("online-model").addEventListener("change", function () {
+    on("online-model", "change", function () {
       state.provider.online.model = this.value.trim();
       persistProvider();
       updateProviderChrome();
     });
-    $("online-key").addEventListener("input", function () {
+    on("online-key", "input", function () {
       state.provider.online.apiKey = this.value;
-      persistProvider();
+      if (state.workspaceId) {
+        safeSet(sessionStorage, workspaceSessionKey(state.workspaceId), this.value);
+      }
     });
-    $("online-key-toggle").addEventListener("click", function () {
+    on("online-key-toggle", "click", function () {
       const input = $("online-key");
+      if (!input) return;
       if (input.type === "password") {
         input.type = "text";
         this.textContent = "Hide";
@@ -2475,30 +3767,33 @@
         this.textContent = "Show";
       }
     });
-    $("online-preset").addEventListener("change", function () {
+    on("online-preset", "change", function () {
       const preset = this.value;
       state.provider.online.preset = preset;
       if (PRESETS[preset]) {
         state.provider.online.baseUrl = PRESETS[preset].baseUrl;
         state.provider.online.model = PRESETS[preset].model;
-        $("online-url").value = PRESETS[preset].baseUrl;
-        $("online-model").value = PRESETS[preset].model;
+        if ($("online-url")) $("online-url").value = PRESETS[preset].baseUrl;
+        if ($("online-model")) $("online-model").value = PRESETS[preset].model;
         state.provider.online.models = [];
         renderModelOptions("online");
       }
       persistProvider();
       updateProviderChrome();
     });
-    $("local-refresh").addEventListener("click", function () {
+    on("local-refresh", "click", function () {
       state.provider.local.baseUrl = $("local-url").value.trim();
       state.provider.local.model = $("local-model").value.trim();
       persistProvider();
       fetchModels("local", false);
     });
-    $("online-refresh").addEventListener("click", function () {
+    on("online-refresh", "click", function () {
       state.provider.online.baseUrl = $("online-url").value.trim();
       state.provider.online.model = $("online-model").value.trim();
       state.provider.online.apiKey = $("online-key").value;
+      if (state.workspaceId) {
+        safeSet(sessionStorage, workspaceSessionKey(state.workspaceId), state.provider.online.apiKey);
+      }
       persistProvider();
       fetchModels("online", false);
     });
@@ -2528,9 +3823,9 @@
     const browse = $("browse-files");
     if (browse) browse.addEventListener("click", function (event) {
       event.stopPropagation();
-      files.click();
+      if (files) files.click();
     });
-    if (dropzone) {
+    if (dropzone && files) {
       dropzone.addEventListener("click", function () { files.click(); });
       dropzone.addEventListener("keydown", function (event) {
         if (event.key === "Enter" || event.key === " ") {
@@ -2558,16 +3853,26 @@
   }
 
   async function init() {
-    bindLock();
+    state.theme = getStoredTheme();
+    applyTheme(state.theme, false);
+    bindWelcome();
     bindEvents();
     renderChatEmpty();
     renderProof(null);
     renderOutputs();
     renderContext();
-    updateProviderChrome();
     renderProviderForm();
     renderKeys();
+    renderTray();
+    renderConversationList();
     updateCounts();
+    if (isMobile() || safeGet(localStorage, STORE.sidebar) === "1") {
+      setSidebarCollapsed(true, false);
+    } else {
+      setSidebarCollapsed(false, false);
+    }
+    setProofVisible(safeGet(localStorage, STORE.proof) !== "0", false);
+    setBusy(false, "");
 
     try {
       const statusResponse = await fetch("/ui/status");
@@ -2583,40 +3888,27 @@
     const hash = (window.location.hash || "").replace(/^#/, "");
     if (VIEW_META[hash]) setView(hash, false);
 
-    if (state.authEnabled) {
-      if (!state.clientKey) {
-        updateAuthUi();
-        showLock("This gateway is protected by a client key. Enter one of your keys to continue.");
-        return;
-      }
+    const savedKey = safeGet(sessionStorage, STORE.clientKey);
+    if (savedKey) {
+      state.clientKey = savedKey;
       try {
-        const response = await apiFetch("/ui/keys");
-        if (response.status === 401) {
-          state.clientKey = "";
-          safeRemove(sessionStorage, STORE.clientKey);
-          updateAuthUi();
-          showLock("Your saved client key was not accepted. Enter a valid key to continue.");
+        const opened = await validateKeyAndOpen(savedKey, true);
+        if (opened) {
+          if (state.view === "provider" && !state.provider.local.models.length) {
+            fetchModels("local", true);
+          }
           return;
         }
-        const body = await readBody(response);
-        if (body) {
-          state.keys = Array.isArray(body.keys) ? body.keys : [];
-          state.currentKeyId = body.current_key_id || null;
-          state.authEnabled = !!body.auth_enabled;
-          if (body.keys_file && $("keys-file-path")) $("keys-file-path").textContent = body.keys_file;
-        }
-        updateAuthUi();
       } catch (err) {
-        updateAuthUi();
+        showWelcome("Could not reach the gateway. Check that it is running and try again.");
+        return;
       }
-    } else {
-      await refreshKeys().catch(function () {});
-      updateAuthUi();
+      if ($("app")) $("app").classList.add("hidden");
+      if ($("welcome-screen")) $("welcome-screen").classList.remove("hidden");
+      return;
     }
-
-    if (state.view === "provider" && !state.provider.local.models.length) {
-      fetchModels("local", true);
-    }
+    showWelcome("");
+    updateAuthUi();
   }
 
   if (document.readyState === "loading") {
@@ -2626,5 +3918,7 @@
   }
 })();
 </script>
+</body>
+</html>
 </body>
 </html>
