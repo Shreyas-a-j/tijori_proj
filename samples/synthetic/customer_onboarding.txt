@@ -1,0 +1,14 @@
+Customer onboarding form (SYNTHETIC TEST DATA)
+
+Name: Test Customer
+PAN: ABCPE1234F
+Aadhaar: 2345 6789 0124
+Mobile: 0 91416 76880
+Email: contact998@mail.example.net
+UPI: nh_fj62uzn@airtel
+IFSC: GQSX01GB1R6
+GSTIN: 09QPAPB3190YCZG
+
+Note: This is fake sample data for a masking demo. The email is allowed by the
+default policy; the other identifiers are masked before an upstream model sees
+this text.
