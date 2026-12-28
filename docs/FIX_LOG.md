@@ -108,6 +108,15 @@ Environment: fresh virtualenv `/tmp/tijori-venv`, Python 3.14.4,
 - `eval/REPORT.md` and `eval/results.json` regenerated with the real rule detector on the 286-row synthetic corpus (all 210 gold spans matched; 0 detector errors).
 - `LIMITATIONS.md` updated to describe the real detector and the 286-row synthetic corpus.
 
+## Final status
+
+- `ruff check .`: passed.
+- `python -m pytest -q`: **421 passed, 2 skipped** (the 2 skips are the optional Presidio/GLiNER tests; extras are not installed).
+- `tests/integration/test_acceptance.py`: all 10 acceptance tests pass against the real modules and the mock provider.
+- Fresh clone of `fix/integration` in a new virtualenv: `SETUP.md` install, `genkey`, mock provider, proxy, `scripts/sdk_smoke.py` and audit CLI all succeeded (mock received a placeholder and reply restored the synthetic PAN).
+- Ollama `qwen2.5:3b` smoke run succeeded on this machine.
+- Not verified: Docker image build/run (compose config syntax checked only), Windows PowerShell commands, optional neural extras path.
+
 ### Test changes that were needed (reason recorded before change)
 
 - `Finding.value` tests: frozen `contracts.py` deliberately has no value field (Section 2 of ROLE.md), so those tests could not run; they now test the same behaviour using offsets only.
