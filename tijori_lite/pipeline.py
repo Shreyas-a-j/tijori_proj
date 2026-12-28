@@ -179,6 +179,7 @@ class Pipeline:
         key_id: str | None,
         *,
         trace: dict[str, Any] | None = None,
+        upstream: UpstreamClient | None = None,
     ) -> tuple[int, dict[str, Any], AuditRecord]:
         started = self._clock()
         if trace is not None:
@@ -294,7 +295,8 @@ class Pipeline:
             trace["outbound"] = outbound
 
         try:
-            upstream_response = await self._upstream.complete(outbound)
+            client = upstream if upstream is not None else self._upstream
+            upstream_response = await client.complete(outbound)
         except Exception:
             record = self._record(
                 Decision.UPSTREAM_ERROR, dict(totals), key_id, started

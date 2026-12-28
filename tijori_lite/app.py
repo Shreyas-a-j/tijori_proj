@@ -4,21 +4,28 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from tijori_lite.audit import AuditLog
 from tijori_lite.auth import (
     KeyEntry,
+    generate_key,
+    hash_key,
     load_keys,
     parse_bearer,
     requires_keys,
+    save_keys,
     verify_key,
 )
 from tijori_lite.config import Config, load_config
@@ -32,6 +39,64 @@ from tijori_lite.upstream import UpstreamClient
 
 logger = logging.getLogger("tijori_lite.app")
 UI_PAGE = Path(__file__).resolve().parent / "static" / "index.html"
+KEY_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+MAX_PROVIDER_KEY_CHARS = 4096
+
+
+def _clean_base_url(value: object) -> str:
+    if not isinstance(value, str):
+        raise ValueError("base url must be a string")
+    url = value.strip().rstrip("/")
+    if not url or len(url) > 500:
+        raise ValueError("base url is empty or too long")
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("base url must be http(s)")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("base url must not contain credentials, query or fragment")
+    return url
+
+
+def _build_provider_client(provider: object, cfg: Config) -> UpstreamClient:
+    if not isinstance(provider, dict):
+        raise ValueError("provider must be an object")
+    mode = provider.get("mode")
+    if mode is not None and mode not in ("local", "online"):
+        raise ValueError("provider mode must be local or online")
+    base_url = _clean_base_url(provider.get("base_url"))
+    raw_key = provider.get("api_key", "")
+    if raw_key is None:
+        raw_key = ""
+    if not isinstance(raw_key, str) or len(raw_key) > MAX_PROVIDER_KEY_CHARS:
+        raise ValueError("provider api key is invalid")
+    return UpstreamClient(base_url, raw_key, timeout=cfg.upstream_timeout)
+
+
+async def _fetch_provider_models(mode: str, base_url: str, api_key: str) -> list[str]:
+    base = base_url.rstrip("/")
+    headers = {"Accept": "application/json"}
+    if mode == "local":
+        root = base[:-3] if base.endswith("/v1") else base
+        url = root + "/api/tags"
+    else:
+        url = base + "/models" if base.endswith("/v1") else base + "/v1/models"
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+    timeout = httpx.Timeout(8.0, connect=3.0)
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        response = await client.get(url, headers=headers)
+    if response.status_code != 200:
+        raise ValueError("provider returned an error")
+    data = response.json()
+    names: list[str] = []
+    if isinstance(data, dict):
+        items = data.get("models") if mode == "local" else data.get("data")
+        if isinstance(items, list):
+            field = "name" if mode == "local" else "id"
+            for item in items:
+                if isinstance(item, dict) and isinstance(item.get(field), str):
+                    names.append(item[field])
+    return sorted(set(names))[:200]
 
 
 def create_app(config: Config | None = None) -> FastAPI:
@@ -70,6 +135,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             audit.close()
 
     app = FastAPI(title="Tijori Lite", lifespan=lifespan)
+    static_dir = Path(__file__).resolve().parent / "static"
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
     async def _authenticate(
         request: Request, started: float, *, record: bool = True
@@ -150,6 +217,177 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/ui/status")
+    async def ui_status() -> dict[str, Any]:
+        cfg: Config = app.state.config
+        return {
+            "auth_enabled": bool(app.state.auth_enabled),
+            "key_count": len(app.state.keys),
+            "keys_file": cfg.keys_file,
+        }
+
+    @app.get("/ui/keys")
+    async def ui_list_keys(request: Request):
+        started = time.perf_counter()
+        key_id, auth_error = await _authenticate(request, started, record=False)
+        if auth_error is not None:
+            return auth_error
+        return JSONResponse(
+            status_code=200,
+            content={
+                "auth_enabled": bool(app.state.auth_enabled),
+                "current_key_id": key_id,
+                "keys": [{"id": entry.id} for entry in app.state.keys],
+            },
+        )
+
+    @app.post("/ui/keys")
+    async def ui_create_key(request: Request):
+        started = time.perf_counter()
+        cfg: Config = app.state.config
+        key_id, auth_error = await _authenticate(request, started, record=False)
+        if auth_error is not None:
+            return auth_error
+        parsed, body_error = await _read_json(
+            request, started, key_id, cfg.max_body_bytes, record=False
+        )
+        if body_error is not None:
+            return body_error
+        raw_id = parsed.get("id") if isinstance(parsed, dict) else None
+        if not isinstance(raw_id, str) or not KEY_ID_PATTERN.match(raw_id.strip()):
+            return error_response(
+                400,
+                "key id must be 1-64 letters, digits, dots, dashes or underscores",
+                "invalid_request_error",
+                "invalid_key_id",
+            )
+        new_id = raw_id.strip()
+        if any(entry.id == new_id for entry in app.state.keys):
+            return error_response(
+                409,
+                "a client key with this id already exists",
+                "invalid_request_error",
+                "key_exists",
+            )
+        raw_key = generate_key()
+        entries = [*app.state.keys, KeyEntry(id=new_id, sha256=hash_key(raw_key))]
+        try:
+            save_keys(cfg.keys_file, entries)
+        except OSError:
+            logger.warning("could not write keys file")
+            return error_response(
+                500, "could not write keys file", "server_error", "keys_write_failed"
+            )
+        app.state.keys = entries
+        app.state.auth_enabled = True
+        logger.info("generated client key id=%s", new_id)
+        return JSONResponse(
+            status_code=201,
+            content={
+                "id": new_id,
+                "key": raw_key,
+                "keys": [{"id": entry.id} for entry in entries],
+            },
+        )
+
+    @app.delete("/ui/keys/{key_id}")
+    async def ui_delete_key(key_id: str, request: Request):
+        started = time.perf_counter()
+        cfg: Config = app.state.config
+        _, auth_error = await _authenticate(request, started, record=False)
+        if auth_error is not None:
+            return auth_error
+        entries = list(app.state.keys)
+        remaining = [entry for entry in entries if entry.id != key_id]
+        if len(remaining) == len(entries):
+            return error_response(
+                404, "client key not found", "invalid_request_error", "key_not_found"
+            )
+        if not remaining and requires_keys(cfg.host):
+            return error_response(
+                409,
+                "cannot remove the last client key on a non-localhost bind address",
+                "invalid_request_error",
+                "last_key_required",
+            )
+        try:
+            save_keys(cfg.keys_file, remaining)
+        except OSError:
+            logger.warning("could not write keys file")
+            return error_response(
+                500, "could not write keys file", "server_error", "keys_write_failed"
+            )
+        app.state.keys = remaining
+        app.state.auth_enabled = bool(remaining)
+        if not remaining:
+            logger.warning("no keys remain on localhost; auth is disabled")
+        return JSONResponse(
+            status_code=200,
+            content={
+                "deleted": key_id,
+                "auth_enabled": bool(app.state.auth_enabled),
+                "keys": [{"id": entry.id} for entry in remaining],
+            },
+        )
+
+    @app.post("/ui/models")
+    async def ui_provider_models(request: Request):
+        started = time.perf_counter()
+        cfg: Config = app.state.config
+        key_id, auth_error = await _authenticate(request, started, record=False)
+        if auth_error is not None:
+            return auth_error
+        parsed, body_error = await _read_json(
+            request, started, key_id, cfg.max_body_bytes, record=False
+        )
+        if body_error is not None:
+            return body_error
+        if not isinstance(parsed, dict):
+            return error_response(
+                400,
+                "request body must be a JSON object",
+                "invalid_request_error",
+                "invalid_provider",
+            )
+        mode = parsed.get("mode")
+        if mode not in ("local", "online"):
+            return error_response(
+                400,
+                "provider mode must be local or online",
+                "invalid_request_error",
+                "invalid_provider",
+            )
+        try:
+            base_url = _clean_base_url(parsed.get("base_url"))
+        except ValueError:
+            return error_response(
+                400,
+                "provider base URL is invalid",
+                "invalid_request_error",
+                "invalid_provider",
+            )
+        raw_key = parsed.get("api_key", "")
+        if raw_key is None:
+            raw_key = ""
+        if not isinstance(raw_key, str) or len(raw_key) > MAX_PROVIDER_KEY_CHARS:
+            return error_response(
+                400,
+                "provider API key is invalid",
+                "invalid_request_error",
+                "invalid_provider",
+            )
+        try:
+            models = await _fetch_provider_models(mode, base_url, raw_key)
+        except Exception:
+            logger.warning("provider model list failed")
+            return error_response(
+                502,
+                "could not fetch models from the provider",
+                "upstream_error",
+                "provider_unreachable",
+            )
+        return JSONResponse(status_code=200, content={"models": models})
+
     @app.post("/v1/chat/completions")
     async def chat_completions(request: Request):
         started = time.perf_counter()
@@ -210,8 +448,20 @@ def create_app(config: Config | None = None) -> FastAPI:
             return body_error
 
         document_context: Any = None
+        provider_client: UpstreamClient | None = None
         if isinstance(parsed, dict):
             document_context = parsed.get("document_context")
+            if parsed.get("provider") is not None:
+                try:
+                    provider_client = _build_provider_client(parsed.get("provider"), cfg)
+                except ValueError:
+                    pipeline.record_rejection(Decision.REJECTED_INVALID, key_id, started)
+                    return error_response(
+                        400,
+                        "provider settings are invalid",
+                        "invalid_request_error",
+                        "invalid_provider",
+                    )
         context_text, context_info = app.state.ui.prepare_context(document_context)
         request_payload: Any = parsed
         if context_text and isinstance(parsed, dict):
@@ -225,7 +475,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         trace: dict[str, Any] = {}
         status, payload, _record = await pipeline.process(
-            request_payload, key_id, trace=trace
+            request_payload, key_id, trace=trace, upstream=provider_client
         )
         reply = ""
         choices = payload.get("choices") if isinstance(payload, dict) else None

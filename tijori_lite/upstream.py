@@ -18,7 +18,10 @@ class UpstreamClient:
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         base = base_url.rstrip("/")
-        self._url = base + "/v1/chat/completions"
+        if base.endswith("/v1"):
+            self._url = base + "/chat/completions"
+        else:
+            self._url = base + "/v1/chat/completions"
         self._api_key = api_key
         self._timeout = httpx.Timeout(timeout, connect=min(30.0, timeout))
         self._transport = transport

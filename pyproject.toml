@@ -39,7 +39,7 @@ neural = [
 include = ["tijori_lite*", "mock_provider*"]
 
 [tool.setuptools.package-data]
-tijori_lite = ["static/*.html"]
+tijori_lite = ["static/*.html", "static/fonts/*.woff2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

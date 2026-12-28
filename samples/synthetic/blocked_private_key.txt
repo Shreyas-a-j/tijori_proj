@@ -1,8 +1,0 @@
-Synthetic private key fixture (fake test data only):
-
------BEGIN RSA PRIVATE KEY-----
-MIIEfakefakefakefakefake
-ZmFrZWZha2VibG9ja2JvZHk=
------END RSA PRIVATE KEY-----
-
-This file should be marked blocked by the default policy.
