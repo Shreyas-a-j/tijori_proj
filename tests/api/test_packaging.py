@@ -5,10 +5,12 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import socket
 import zipfile
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import write_keys_file
@@ -89,6 +91,7 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         assert {
             "manifest.json",
             "background.js",
+            "chatgpt-bridge.js",
             "sidepanel.html",
             "sidepanel.css",
             "sidepanel.js",
@@ -97,12 +100,21 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         } <= names
         manifest = json.loads(archive.read("manifest.json"))
         assert manifest["manifest_version"] == 3
-        assert manifest["version"] == "0.2.0"
+        assert manifest["version"] == "0.3.0"
+        assert len(manifest["description"]) <= 132
+        assert "ChatGPT" in manifest["description"]
         assert manifest["side_panel"]["default_path"] == "sidepanel.html"
         assert manifest["background"]["service_worker"] == "background.js"
         assert set(manifest["permissions"]) >= {"storage", "sidePanel"}
         assert "http://localhost/*" in manifest["host_permissions"]
         assert "http://127.0.0.1/*" in manifest["host_permissions"]
+        content_scripts = manifest["content_scripts"]
+        assert len(content_scripts) == 1
+        entry = content_scripts[0]
+        assert set(entry["matches"]) == {"https://chatgpt.com/*", "https://chat.openai.com/*"}
+        assert entry["js"] == ["chatgpt-bridge.js"]
+        assert entry["run_at"] == "document_idle"
+        assert entry.get("all_frames") is not True
         for source in manifest["icons"].values():
             assert source in names
         panel_html = archive.read("sidepanel.html").decode("utf-8")
@@ -117,9 +129,41 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         assert "/ui/workspaces" in panel_js
         assert "/ui/export" in panel_js
         assert "maskedPromptFromTrace" in panel_js
+        background_js = archive.read("background.js").decode("utf-8")
+        assert "/ui/mask" in background_js
+        assert "/ui/restore" in background_js
+        assert "senderAllowed" in background_js
+        assert "sender.id !== chrome.runtime.id" in background_js
+        assert "sender.frameId === 0" in background_js
+        assert "chrome.runtime.onMessage.addListener" in background_js
+        assert "findings" not in background_js
+        assert "console.log" not in background_js
+        bridge_js = archive.read("chatgpt-bridge.js").decode("utf-8")
+        assert "tijori.mask" in bridge_js
+        assert "tijori.restore" in bridge_js
+        assert "chrome.runtime.sendMessage" in bridge_js
+        assert "preventDefault" in bridge_js
+        assert "stopImmediatePropagation" in bridge_js
+        assert 'attachShadow({ mode: "closed" })' in bridge_js
+        assert "innerHTML" not in bridge_js
+        assert "console.log" not in bridge_js
+        assert "localStorage" not in bridge_js
+        assert "document.cookie" not in bridge_js
+        assert "fetch(" not in bridge_js
+        assert "The prompt was not sent" in bridge_js
     second = tmp_path / "second.zip"
     module.build_extension(out_path=second)
     assert output.read_bytes() == second.read_bytes()
+
+
+def test_extension_build_rejects_missing_content_script(tmp_path: Path) -> None:
+    module = _load_build_module()
+    source = REPO_ROOT / "extension"
+    copied = tmp_path / "extension"
+    shutil.copytree(source, copied)
+    (copied / "chatgpt-bridge.js").unlink()
+    with pytest.raises(module.ExtensionBuildError, match="chatgpt-bridge.js"):
+        module.build_extension(out_path=tmp_path / "out.zip", extension_dir=copied)
 
 
 def test_launcher_picks_a_free_port_and_prepares_environment(

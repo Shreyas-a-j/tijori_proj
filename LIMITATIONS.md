@@ -65,6 +65,14 @@ the listed identifiers in the tested scenarios", not more.
   provider API keys are session-only and are not persisted in the workspace
   record. Anyone with access to the browser profile can read the workspace
   data, so use a separate browser profile and device controls.
+- **The ChatGPT bridge is DOM- and path-specific.** Its content script runs
+  only on `chatgpt.com` and `chat.openai.com`, relies on the current composer,
+  send-control and reply selectors, and only masks the prompt submitted from
+  that composer. It does not cover other sites, earlier conversation turns,
+  requests made outside the composer, other extensions or browser changes, and
+  a ChatGPT redesign can break interception or restoration. Restored replies
+  are shown in a local panel; if restoration is unavailable, the masked reply
+  is shown instead.
 - **Vaults are short-lived and in memory.** Chat and document requests map
   placeholders back to values only for that response. The separate `/ui/mask`
   helper keeps a transient, client-key-bound session in process memory (with a

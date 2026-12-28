@@ -1,10 +1,10 @@
 """Build a publishable Chromium extension zip from the ``extension/`` folder.
 
 Usage:
-    python scripts/build_extension.py [--out dist/tijori-lite-extension-0.2.0.zip]
+    python scripts/build_extension.py [--out dist/tijori-lite-extension-0.3.0.zip]
 
 The zip contains the extension files at the archive root (manifest.json,
-background.js, sidepanel.html/css/js, icons and fonts), ready for Chrome Web
+background.js, chatgpt-bridge.js, sidepanel.html/css/js, icons and fonts), ready for Chrome Web
 Store or Microsoft Edge Add-ons upload, and for "Load unpacked" after
 extracting.
 """
@@ -59,6 +59,24 @@ def _validate_manifest(extension_dir: Path) -> dict:
     side_panel = manifest.get("side_panel")
     if isinstance(side_panel, dict) and isinstance(side_panel.get("default_path"), str):
         referenced.append(side_panel["default_path"])
+    content_scripts = manifest.get("content_scripts")
+    if content_scripts is not None:
+        if not isinstance(content_scripts, list) or not content_scripts:
+            raise ExtensionBuildError("manifest.json content_scripts must be a non-empty list")
+        for index, entry in enumerate(content_scripts):
+            if not isinstance(entry, dict):
+                raise ExtensionBuildError(f"manifest.json content_scripts[{index}] must be an object")
+            matches = entry.get("matches")
+            if not isinstance(matches, list) or not matches or not all(isinstance(item, str) and item for item in matches):
+                raise ExtensionBuildError(f"manifest.json content_scripts[{index}] matches must be non-empty strings")
+            js_files = entry.get("js")
+            if not isinstance(js_files, list) or not js_files or not all(isinstance(item, str) and item for item in js_files):
+                raise ExtensionBuildError(f"manifest.json content_scripts[{index}] js must be non-empty strings")
+            referenced.extend(js_files)
+            css_files = entry.get("css", [])
+            if not isinstance(css_files, list) or not all(isinstance(item, str) and item for item in css_files):
+                raise ExtensionBuildError(f"manifest.json content_scripts[{index}] css must be a list of strings")
+            referenced.extend(css_files)
     for section in ("icons", "action"):
         value = manifest.get(section)
         if section == "action" and isinstance(value, dict):

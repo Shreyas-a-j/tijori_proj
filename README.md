@@ -83,7 +83,8 @@ variables, Ollama setup, mock-provider mode, the sample request and common
 errors. See [docs/USAGE.md](docs/USAGE.md) for the day-to-day usage guide
 (requests, browser chat page, policy changes, audit log, evaluation and
 troubleshooting), and [docs/EXTENSION.md](docs/EXTENSION.md) for the browser
-extension (workspaces, masked session tray and `.docx` export).
+extension (workspaces, masked session tray, `.docx` export and the optional
+ChatGPT composer bridge).
 
 Minimal Linux path:
 
