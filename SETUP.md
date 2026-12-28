@@ -116,6 +116,17 @@ The shipped `config/policy.yaml` blocks private keys, AWS/GitHub/OpenAI/Anthropi
 secrets and AWS access keys, masks Aadhaar, PAN, GSTIN, IFSC, UPI, mobile, JWT
 and PERSON, and allows EMAIL.
 
+### Free credentials only
+
+No step in this guide needs a paid key or a credit card:
+
+- Client keys (`config/keys.yaml`) are generated locally with `genkey`.
+- Ollama and `qwen2.5:3b` run on this machine at no cost.
+- `TIJORI_UPSTREAM_API_KEY` stays empty for Ollama and the mock provider.
+- `AGENTMAIL_API_KEY` is optional. The AgentMail free plan includes 3 inboxes
+  and 100 emails per day, with no credit card. Do not upgrade to a paid plan
+  for this project.
+
 ## 6. Start with Ollama (`qwen2.5:3b`)
 
 Linux:
