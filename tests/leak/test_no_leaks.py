@@ -28,6 +28,7 @@ import re
 import sqlite3
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -172,8 +173,13 @@ class StandInStack:
             LOGGER.error("request %d failed: %s", self.requests, type(exc).__name__)
             status, body, decision, counts = 500, {"error": "internal error"}, "upstream_error", {}
         if decision is not None:
+            key_id = request.get("key_id")
             self.audit.record(
                 AuditRecord(
+                    ts=datetime.now(timezone.utc)
+                    .isoformat(timespec="milliseconds")
+                    .replace("+00:00", "Z"),
+                    key_id=key_id if isinstance(key_id, str) else None,
                     decision=decision,
                     entity_counts=dict(counts),
                     latency_ms=(time.perf_counter() - started) * 1000.0,
@@ -303,14 +309,12 @@ def test_full_stack_imports_or_skip() -> None:
         )
 
 
-@pytest.mark.skipif(
-    all(_real_modules_present().values()),
-    reason="real stack present: switch _build_stack() to the real pipeline",
-)
-def test_stand_in_must_be_replaced_when_real_stack_lands() -> None:
-    # This test passes only while the real modules are absent. If it fails, the
-    # stack merged: wire the real pipeline into _build_stack() now.
-    assert True
+def test_real_stack_is_present() -> None:
+    # The real modules are merged; the stand-in below is kept only to exercise
+    # the scanner and harness controls. Full-stack leak checks live in
+    # tests/integration/test_acceptance.py.
+    missing = [name for name, ok in _real_modules_present().items() if not ok]
+    assert missing == []
 
 
 # --- 1. the provider never sees a masked value (acceptance 5) ----------------

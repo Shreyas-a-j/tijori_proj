@@ -8,7 +8,7 @@ from tijori_lite.detection import RuleDetector
 
 def test_detects_entity_and_returns_offsets_only() -> None:
     detector = RuleDetector()
-    findings = detector.detect("PAN ABCDE1234F")
+    findings = detector.detect("PAN ABCPE1234F")
 
     assert isinstance(detector, Detector)
     assert findings
@@ -16,7 +16,7 @@ def test_detects_entity_and_returns_offsets_only() -> None:
     assert isinstance(finding, Finding)
     assert finding.entity_type == "PAN"
     assert (finding.start, finding.end) == (4, 14)
-    assert "ABCDE1234F" not in repr(finding)
+    assert "ABCPE1234F" not in repr(finding)
 
 
 def test_returns_multiple_entities_sorted_by_offset() -> None:

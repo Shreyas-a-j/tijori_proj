@@ -9,7 +9,7 @@ from tijori_lite.detection.validators import VALIDATORS, verhoeff_valid
 _VALID = {
     "AADHAAR": "2345 6789 0124",  # Verhoeff-valid synthetic value used in docs
     "PAN": "ABCPE1234F",
-    "GSTIN": "27ABCPE1234F1Z5",
+    "GSTIN": "27ABCPE1234F1ZB",
     "IFSC": "HDFC0001234",
     "UPI_ID": "user@okaxis",
     "IN_MOBILE": "+91 98765 43210",

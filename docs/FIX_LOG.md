@@ -70,4 +70,29 @@ Environment: fresh virtualenv `/tmp/tijori-venv`, Python 3.14.4,
 
 ## Phase 2 — fixes
 
-(updated as fixes land)
+- `tijori_lite/masking/engine.py`: return `blocked_types` as `list[str]` per frozen `MaskResult`; update masking tests to contract shape and to the frozen `Finding` (no `value` field).
+- `tijori_lite/audit/log.py`: removed duplicate `AuditRecord`; use `contracts.AuditRecord` and `contracts.Decision` (re-exported for existing imports).
+- `tests/detection/test_rules.py`, `test_patterns.py`, `test_validators.py`: replaced skipped placeholders with real assertions (no skips left).
+- `tests/audit/test_eval_harness.py`: `test_results_json_shape` updated to expect the real `build_detector`, not the old stand-in `FakeDetector` (test was written before P2 merged).
+- `tests/masking/test_masking.py`, `tests/masking/test_pipeline_shape.py`: removed `Finding(value=...)`; replaced tuple expectations for `blocked_types` with lists; fixed unused loop variable.
+- `tests/leak/test_no_leaks.py`: construct contract `AuditRecord` with `ts`/`key_id`; replaced skipped stand-in guard with a real-stack presence test. (Leak scenarios there keep the scanner stand-in; full-stack leak checks are in acceptance test 9.)
+- `pyproject.toml`: added `pythonpath = ["."]` for `pytest -q`; added `openai` to `dev`.
+- `.gitignore`: removed BOM, added `config/keys.yaml`, `config/keys.json`, `data/`.
+- `tijori_lite/errors.py`: new typed errors and OpenAI-style error bodies.
+- `tijori_lite/config.py`: new env config with contract defaults and `TIJORI_UPSTREAM_TIMEOUT` (default 180 s).
+- `tijori_lite/auth.py`: new YAML keys loader, constant-time hash comparison over every entry, Bearer parser, `genkey` CLI.
+- `tijori_lite/upstream.py`: new async httpx client; appends `/v1/chat/completions`; empty key sends no Authorization header; maps failures to `UpstreamError`.
+- `mock_provider/`: new FastAPI mock provider with `[mock] ` echo and `GET/DELETE /_received`.
+- `tijori_lite/pipeline.py`: new pipeline with request allow-list, per-message detect/mask, one Vault per request, block/detector/upstream handling, restoration on `choices[].message.content`, one audit row per outcome.
+- `tijori_lite/app.py`: new FastAPI app with `POST /v1/chat/completions`, `GET /healthz`, auth/size/schema order, non-localhost keys guard, startup policy load.
+- `tests/api/test_api.py`: new API tests (auth, size, validation, unscanned fields, 502, startup rules, auth CLI).
+- `tests/integration/test_acceptance.py`: new 10 acceptance tests against real modules and mock provider.
+- `tests/conftest.py`: local mock-provider fixture and helpers.
+
+### Test changes that were needed (reason recorded before change)
+
+- `Finding.value` tests: frozen `contracts.py` deliberately has no value field (Section 2 of ROLE.md), so those tests could not run; they now test the same behaviour using offsets only.
+- `blocked_types` tuple assertions: contract declares `list[str]`; expectations changed to lists.
+- `test_results_json_shape`: asserted the stand-in detector; now asserts the real detector and no warnings.
+- Acceptance 7 initially matched the first placeholder in the forwarded body, which is the foreign placeholder from request A; now checks all placeholders and requires a new one from request B.
+- Acceptance 9 initially checked the successful restored response for absence of values; restoration is intended for the requester, so the check now covers logs, audit rows and error responses only.
