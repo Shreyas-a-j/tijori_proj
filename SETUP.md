@@ -4,6 +4,8 @@ This guide starts from a fresh clone and gets the proxy running with a local
 Ollama model (`qwen2.5:3b`). The mock provider path is also covered below and is
 the fastest way to check the install.
 
+For day-to-day usage after setup, see [docs/USAGE.md](docs/USAGE.md).
+
 Tijori Lite is an OpenAI-compatible HTTP proxy for `POST /v1/chat/completions`
 only. It is non-streaming and text-only. It detects a fixed list of Indian
 identifiers and secrets in the request text, applies a YAML policy

@@ -1,0 +1,257 @@
+# Using Tijori Lite
+
+This is the day-to-day usage guide. For a fresh install, see
+[`SETUP.md`](../SETUP.md). For the full list of things this project does not
+do, see [`LIMITATIONS.md`](../LIMITATIONS.md).
+
+Tijori Lite is a small local proxy that exposes:
+
+- `POST /v1/chat/completions` — non-streaming, text-only OpenAI-style endpoint
+- `GET /healthz` — returns `{"status":"ok"}`
+- `GET /` — a small browser chat page
+
+Requests pass through authentication, detection, policy and masking before
+being forwarded upstream. The reply is restored for that request only, and one
+metadata-only audit row is written.
+
+## 1. Start the proxy
+
+You need two processes: an upstream provider and the proxy.
+
+### Option A: mock provider (no model download)
+
+Terminal 1:
+
+```bash
+python -m mock_provider --port 9000
+```
+
+Terminal 2:
+
+```bash
+export TIJORI_UPSTREAM_URL=http://localhost:9000
+export TIJORI_UPSTREAM_API_KEY=
+export TIJORI_KEYS_FILE=config/keys.yaml
+export TIJORI_POLICY_PATH=config/policy.yaml
+uvicorn tijori_lite.app:app --host 127.0.0.1 --port 8080
+```
+
+The mock provider echoes `[mock] ` plus the last user message. Inspect what it
+received with:
+
+```bash
+curl -s http://localhost:9000/_received
+```
+
+Clear the received list with `curl -X DELETE http://localhost:9000/_received`.
+
+### Option B: local Ollama
+
+Install Ollama and pull `qwen2.5:3b` (see [`SETUP.md`](../SETUP.md)), then:
+
+```bash
+export TIJORI_UPSTREAM_URL=http://localhost:11434
+export TIJORI_UPSTREAM_API_KEY=
+export TIJORI_UPSTREAM_TIMEOUT=180
+uvicorn tijori_lite.app:app --host 127.0.0.1 --port 8080
+```
+
+Use `http://localhost:11434` with no `/v1` suffix; the client appends
+`/v1/chat/completions`. CPU replies can be slow on the first request.
+
+### Option C: Docker Compose
+
+The demo stack runs the proxy on `0.0.0.0:8080` and the mock provider. Create a
+keys file in the data volume first because the proxy refuses to start on a
+non-localhost address without one:
+
+```bash
+cp .env.example .env
+docker compose run --rm --no-deps tijori \
+  python -m tijori_lite.auth genkey --id demo --out /data/keys.yaml
+docker compose up --build --detach
+```
+
+`docker compose down` stops the stack.
+
+### Client key
+
+`config/keys.yaml` stores `{id, sha256}` entries; the raw key is printed once.
+Generate one with:
+
+```bash
+python -m tijori_lite.auth genkey --id demo --out config/keys.yaml
+```
+
+On localhost with no keys file, authentication is disabled and a warning is
+logged. On any non-localhost bind address, a missing or empty keys file stops
+startup.
+
+## 2. Make a request
+
+Set the key printed by `genkey`:
+
+```bash
+export TIJORI_API_KEY='key-...'
+```
+
+### curl
+
+```bash
+curl -sS http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer $TIJORI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"mock-model","messages":[{"role":"user","content":"Mera PAN ABCPE1234F hai."}]}'
+```
+
+The upstream receives a placeholder such as `<TJ_PAN_1_ab12cd>`. The proxy
+restores the original fake PAN in the reply returned to you.
+
+### OpenAI Python SDK
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://127.0.0.1:8080/v1",
+    api_key="key-...",
+)
+reply = client.chat.completions.create(
+    model="mock-model",
+    messages=[{"role": "user", "content": "Mera PAN ABCPE1234F hai."}],
+)
+print(reply.choices[0].message.content)
+```
+
+A ready-made check is included:
+
+```bash
+export TIJORI_API_KEY='key-...'
+export TIJORI_SMOKE_BASE_URL=http://127.0.0.1:8080/v1
+export TIJORI_SMOKE_MODEL=mock-model   # or qwen2.5:3b for Ollama
+python scripts/sdk_smoke.py
+```
+
+### Browser chat page
+
+Open `http://127.0.0.1:8080/`, paste the client key into **Client key**, type a
+message and press **Send**. The key stays in that browser tab. The page calls
+the same `/v1/chat/completions` endpoint, so auth, policy and audit behave the
+same way. The page loads without a key.
+
+### Supported request shape
+
+Supported fields: `model`, `messages` (roles `system`, `user`, `assistant`;
+content as a string or a list of `{"type":"text","text":"..."}` parts),
+`temperature`, `max_tokens`, and `n=1`. Unknown fields are dropped and are
+never forwarded.
+
+Rejected with `400`: `stream=true`, images/audio/files/non-text content parts,
+`tools`/function calling, and `n` other than 1. Oversized bodies return `413`.
+Missing or wrong client keys return `401`. A policy `block` returns `422` with
+entity types only, never the matched values.
+
+## 3. Configure policy
+
+The policy file is YAML at `TIJORI_POLICY_PATH` (default
+`config/policy.yaml`):
+
+```yaml
+version: 1
+default_action: mask
+entities:
+  PAN: mask
+  AADHAAR: mask
+  EMAIL: allow
+  PEM_PRIVATE_KEY: block
+  AWS_SECRET_KEY: block
+```
+
+Each entity action is `mask`, `block` or `allow`:
+
+- `mask` — replace the value with a request-scoped placeholder, forward the
+  placeholder, and restore the value in that request's reply.
+- `block` — stop the request locally with `422`; nothing is forwarded.
+- `allow` — pass the value through unchanged.
+
+`version` must be `1`. Unknown entity types, invalid actions, duplicate keys or
+unknown top-level keys stop startup with a `PolicyError`. Restart the proxy
+after editing the policy.
+
+Detected entity types: `AADHAAR`, `PAN`, `GSTIN`, `IFSC`, `UPI_ID`,
+`IN_MOBILE`, `EMAIL`, `AWS_ACCESS_KEY`, `AWS_SECRET_KEY`, `GITHUB_TOKEN`,
+`OPENAI_KEY`, `ANTHROPIC_KEY`, `JWT`, `PEM_PRIVATE_KEY`, and optional neural
+`PERSON` when the `neural` extra is installed and `TIJORI_NEURAL=1`.
+
+## 4. Inspect the audit log
+
+Every outcome writes one row to the SQLite audit database
+(`TIJORI_AUDIT_DB`, default `data/audit.db`). Rows contain only `id`, `ts`,
+`key_id`, `entity_counts`, `decision` and `latency_ms` — no prompt text, reply
+text or matched values.
+
+```bash
+python -m tijori_lite.audit --db data/audit.db --tail 10
+```
+
+Decisions include `allowed`, `masked`, `blocked`, `rejected_auth`,
+`rejected_invalid`, `rejected_oversize`, and upstream/detector error outcomes.
+
+## 5. Run tests and evaluation
+
+```bash
+python -m pytest -q
+ruff check .
+python -m eval.run_eval --out-dir eval
+```
+
+Tests use loopback servers or fakes only. The optional neural tests skip when
+Presidio/GLiNER are not installed. `eval.run_eval` rewrites
+`eval/results.json` and `eval/REPORT.md`; those numbers come from the synthetic
+corpus in `tests/detection/fixtures/synthetic_samples.jsonl`, not real traffic.
+
+## 6. Optional AgentMail adapter
+
+`tijori_lite/agentmail_adapter.py` is separate from the proxy endpoints. It
+reads AgentMail inbox messages, stores inbound events as pending replies, and
+requires `approved=True` before sending or replying. Set `AGENTMAIL_API_KEY`
+and call `build_agentmail_adapter()` from your own script. Importing the module
+makes no network calls. See [`SETUP.md`](../SETUP.md) section 11.
+
+## 7. Environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `TIJORI_HOST` | `127.0.0.1` | Bind address; non-localhost needs a keys file. |
+| `TIJORI_PORT` | `8080` | Listen port. |
+| `TIJORI_KEYS_FILE` | `config/keys.yaml` | YAML list of `{id, sha256}` client keys. |
+| `TIJORI_POLICY_PATH` | `config/policy.yaml` | YAML policy; invalid/missing stops startup. |
+| `TIJORI_AUDIT_DB` | `data/audit.db` | SQLite audit database path. |
+| `TIJORI_UPSTREAM_URL` | `http://localhost:9000` | Upstream base URL without `/v1`. |
+| `TIJORI_UPSTREAM_API_KEY` | empty | Sent as Bearer token; empty sends no header. |
+| `TIJORI_MAX_BODY_BYTES` | `1000000` | Maximum request body size; larger gets `413`. |
+| `TIJORI_NEURAL` | `0` | `1` enables optional Presidio/GLiNER detection. |
+| `TIJORI_UPSTREAM_TIMEOUT` | `180` | Upstream timeout in seconds. |
+| `AGENTMAIL_API_KEY` | empty | Optional AgentMail adapter key. |
+
+## 8. Troubleshooting quick reference
+
+| Symptom | Likely cause and fix |
+|---|---|
+| `401 invalid_api_key` | Missing or wrong `Authorization: Bearer <key>`; regenerate and use the printed raw key. |
+| Startup refuses to start | Non-localhost host without `config/keys.yaml`; run `genkey`. |
+| Startup `PolicyError` | Invalid policy YAML, unknown entity/action, duplicate key or wrong version. |
+| `413` | Body exceeds `TIJORI_MAX_BODY_BYTES`. |
+| `400` on a normal-looking request | Check for `stream=true`, images/tools or `n != 1`. |
+| `422` | A policy `block` matched; the response lists entity types only. |
+| `502` | Upstream unreachable, non-200 or timed out; check URL (no `/v1`) and provider process. |
+| Provider sees raw value | That entity type is `allow` or not covered by detection; check policy and limits. |
+| Audit table empty | Request never reached the proxy; check server logs. |
+
+## 9. What this guide does not promise
+
+See [`LIMITATIONS.md`](../LIMITATIONS.md). Detection covers only the listed
+entity types, evaluation used a small synthetic corpus, adversarial evasion was
+not tested, the audit log is metadata only, keys and the SQLite file are not
+encrypted at rest, and there is no tenancy, key rotation or rate limiting. No
+compliance or availability claim is made.

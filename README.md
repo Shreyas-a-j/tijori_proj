@@ -69,7 +69,9 @@ Unsupported:
 
 See [SETUP.md](SETUP.md) for Linux and Windows PowerShell steps, all environment
 variables, Ollama setup, mock-provider mode, the sample request and common
-errors.
+errors. See [docs/USAGE.md](docs/USAGE.md) for the day-to-day usage guide
+(requests, browser chat page, policy changes, audit log, evaluation and
+troubleshooting).
 
 Minimal Linux path:
 
