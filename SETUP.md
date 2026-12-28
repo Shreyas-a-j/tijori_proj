@@ -161,6 +161,14 @@ curl http://127.0.0.1:8080/healthz
 Invoke-RestMethod http://127.0.0.1:8080/healthz
 ```
 
+### Chat page in the browser
+
+Open `http://127.0.0.1:8080/` in a browser. Paste the key from step 3 into
+**Client key**, keep the model name (`qwen2.5:3b`), type a message, and press
+**Send**. The key stays in that browser tab. The page calls the same
+`POST /v1/chat/completions` endpoint, so auth, policy and audit work the same
+way as with curl or the SDK.
+
 ## 7. Sample request
 
 Use the OpenAI Python SDK (installed with the `dev` extra):

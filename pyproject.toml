@@ -38,6 +38,9 @@ neural = [
 [tool.setuptools.packages.find]
 include = ["tijori_lite*", "mock_provider*"]
 
+[tool.setuptools.package-data]
+tijori_lite = ["static/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

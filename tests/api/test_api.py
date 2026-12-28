@@ -235,6 +235,16 @@ def test_healthz(tmp_path: Path, clean_mock: str) -> None:
     assert response.json()["status"] == "ok"
 
 
+def test_ui_page_is_served_without_a_key(tmp_path: Path, clean_mock: str) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert "Tijori Lite" in response.text
+    assert "/v1/chat/completions" in response.text
+
+
 def test_server_refuses_non_localhost_without_keys(tmp_path: Path, clean_mock: str) -> None:
     cfg = _config(tmp_path, clean_mock, host="0.0.0.0", keys_file=str(tmp_path / "missing.yaml"))
     app = create_app(cfg)

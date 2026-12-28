@@ -41,6 +41,8 @@ standard, and it does not claim to prevent all leaks.
 Supported:
 
 - `POST /v1/chat/completions` (non-streaming) and `GET /healthz`
+- Small chat page at `GET /` (plain HTML and JavaScript, no extra service).
+  Open `http://127.0.0.1:8080/`, paste the client key, and send messages.
 - Message roles `system`, `user`, `assistant`
 - Content as a string or a list of `{"type": "text", "text": "..."}` parts
 - `model`, `temperature`, `max_tokens`, `n=1`

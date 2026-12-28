@@ -7,9 +7,10 @@ import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from tijori_lite.audit import AuditLog
 from tijori_lite.auth import (
@@ -28,6 +29,7 @@ from tijori_lite.policy import load_policy
 from tijori_lite.upstream import UpstreamClient
 
 logger = logging.getLogger("tijori_lite.app")
+UI_PAGE = Path(__file__).resolve().parent / "static" / "index.html"
 
 
 def create_app(config: Config | None = None) -> FastAPI:
@@ -65,6 +67,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             audit.close()
 
     app = FastAPI(title="Tijori Lite", lifespan=lifespan)
+
+    @app.get("/", include_in_schema=False)
+    async def ui() -> FileResponse:
+        return FileResponse(UI_PAGE, media_type="text/html")
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:
