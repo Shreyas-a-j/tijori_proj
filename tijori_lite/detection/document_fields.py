@@ -1,0 +1,745 @@
+"""Label- and layout-aware detection for personal fields in documents.
+
+The rule detector uses this module for personal fields that have no reliable
+standalone syntax: names, addresses, dates of birth and gender. Detection is
+anchored to visible labels (including label-only lines whose value sits on the
+next line) and, for common identity-document layouts, to an unlabelled name
+line adjacent to a DOB, gender or identifier field.
+
+Only entity types and character offsets are returned. Matched text is never
+stored or logged.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from typing import Final
+
+from tijori_lite.contracts import Finding
+
+LABELED_ENTITY_TYPES: Final = frozenset({"PERSON", "ADDRESS", "DOB", "GENDER"})
+
+_LABELS: dict[str, tuple[str, ...]] = {
+    "PERSON": (
+        "name",
+        "full name",
+        "candidate name",
+        "employee name",
+        "student name",
+        "patient name",
+        "applicant name",
+        "holder name",
+        "account holder name",
+        "account holder",
+        "cardholder name",
+        "card holder name",
+        "customer name",
+        "father's name",
+        "fathers name",
+        "father name",
+        "father / guardian name",
+        "father/guardian name",
+        "mother's name",
+        "mothers name",
+        "mother name",
+        "spouse's name",
+        "spouses name",
+        "spouse name",
+        "husband's name",
+        "husbands name",
+        "husband name",
+        "wife's name",
+        "wifes name",
+        "wife name",
+        "guardian's name",
+        "guardians name",
+        "guardian name",
+        "legal guardian name",
+        "name of applicant",
+        "name of candidate",
+        "name of employee",
+        "name of student",
+        "name of patient",
+        "name of holder",
+        "given name",
+        "surname",
+        "last name",
+        "first name",
+        "middle name",
+        "s/o",
+        "d/o",
+        "w/o",
+        "son of",
+        "daughter of",
+        "wife of",
+        "नाम",
+        "पिता का नाम",
+        "माता का नाम",
+        "अभिभावक का नाम",
+    ),
+    "ADDRESS": (
+        "address",
+        "residential address",
+        "permanent address",
+        "communication address",
+        "correspondence address",
+        "present address",
+        "current address",
+        "address line 1",
+        "address line 2",
+        "address line 3",
+        "address line1",
+        "address line2",
+        "address line3",
+        "addr",
+        "पता",
+        "आवासीय पता",
+        "स्थायी पता",
+    ),
+    "DOB": (
+        "date of birth",
+        "dob",
+        "d.o.b.",
+        "d.o.b",
+        "d o b",
+        "birth date",
+        "year of birth",
+        "birth year",
+        "born on",
+        "born",
+        "जन्म तिथि",
+        "जन्म तारीख",
+        "जन्म वर्ष",
+    ),
+    "GENDER": (
+        "gender",
+        "sex",
+        "m/f",
+        "लिंग",
+    ),
+}
+
+_APOSTROPHE_TRANSLATION = str.maketrans(
+    {"\u2018": "'", "\u2019": "'", "\u00a0": " "}
+)
+
+
+def _phrase_pattern(label: str) -> str:
+    return r"\s+".join(re.escape(part) for part in label.split())
+
+
+def _collapse(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip().casefold()
+
+
+_LABEL_TO_ENTITY: dict[str, str] = {}
+for _entity_type, _labels in _LABELS.items():
+    for _label in _labels:
+        _LABEL_TO_ENTITY[_collapse(_label)] = _entity_type
+
+_ALL_LABELS = sorted(_LABEL_TO_ENTITY, key=lambda label: (-len(label), label))
+_LABEL_RE = re.compile(
+    r"^(?P<prefix>[ \t]*(?:(?:\d{1,2}[.)])|[-*•·])?[ \t]*)"
+    r"(?P<label>"
+    + "|".join(_phrase_pattern(label) for label in _ALL_LABELS)
+    + r")(?P<tail>.*)$",
+    re.IGNORECASE,
+)
+
+_MONTH_PATTERN = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?"
+    r"|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?"
+    r"|dec(?:ember)?)"
+)
+_DOB_VALUE_RE = re.compile(
+    rf"(?:"
+    rf"\d{{1,2}}[./-]\d{{1,2}}[./-]\d{{2,4}}"
+    rf"|\d{{4}}[./-]\d{{1,2}}[./-]\d{{1,2}}"
+    rf"|\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTH_PATTERN}\.?,?\s+\d{{2,4}}"
+    rf"|{_MONTH_PATTERN}\.?\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+\d{{2,4}}"
+    rf"|\d{{4}}"
+    rf")(?![0-9A-Za-z])",
+    re.IGNORECASE,
+)
+_GENDER_VALUE_RE = re.compile(
+    r"(male|female|transgender|other|m|f|t|o)(?![A-Za-z])",
+    re.IGNORECASE,
+)
+
+# A unicode "word" made of letters plus common name punctuation. Digits are
+# deliberately excluded so IDs and addresses are not mistaken for names.
+_NAME_WORD = r"[^\W\d_]+(?:[.'\u2019\-][^\W\d_]+)*\.?"
+_NAME_VALUE_RE = re.compile(
+    rf"(?:{_NAME_WORD})(?:[ \t]+(?:{_NAME_WORD})){{0,7}}"
+)
+
+_NON_NAME_TOKENS: Final = frozenset(
+    {
+        "government",
+        "govt",
+        "india",
+        "bharat",
+        "भारत",
+        "सरकार",
+        "income",
+        "tax",
+        "department",
+        "permanent",
+        "account",
+        "number",
+        "card",
+        "photo",
+        "photograph",
+        "signature",
+        "address",
+        "addressline",
+        "aadhaar",
+        "आधार",
+        "uidai",
+        "pan",
+        "dob",
+        "d.o.b",
+        "d.o.b.",
+        "date",
+        "birth",
+        "gender",
+        "sex",
+        "male",
+        "female",
+        "transgender",
+        "other",
+        "father",
+        "father's",
+        "fathers",
+        "mother",
+        "mother's",
+        "mothers",
+        "spouse",
+        "spouse's",
+        "guardian",
+        "guardian's",
+        "husband",
+        "husband's",
+        "wife",
+        "wife's",
+        "name",
+        "mobile",
+        "phone",
+        "email",
+        "proof",
+        "identity",
+        "document",
+        "passport",
+        "licence",
+        "license",
+        "voter",
+        "election",
+        "commission",
+        "bank",
+        "branch",
+        "ifsc",
+        "state",
+        "district",
+        "pin",
+        "code",
+        "s/o",
+        "d/o",
+        "w/o",
+        "son",
+        "daughter",
+    }
+)
+
+_DOCUMENT_HINT_RE = re.compile(
+    r"aadhaar|uidai|आधार|permanent\s+account\s+number|pan\s*card"
+    r"|income\s+tax\s+department|government\s+of\s+india|govt\.?\s+of\s+india"
+    r"|भारत\s+सरकार|election\s+commission|\bvoter\b|\bepic\b|\bpassport\b"
+    r"|driving\s+licen[cs]e|ration\s+card|bank\s+passbook"
+    # Aadhaar- or PAN-shaped token also implies an identity-document layout.
+    r"|(?<![0-9])[2-9][0-9]{3}[ \t\-]?[0-9]{4}[ \t\-]?[0-9]{4}(?![0-9])"
+    r"|(?<![A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_ID_LIKE_RE = re.compile(
+    r"(?<![0-9])[2-9][0-9]{3}[ \t\-]?[0-9]{4}[ \t\-]?[0-9]{4}(?![0-9])"
+    r"|(?<![A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Za-z0-9])"
+)
+
+_UNLABELED_NAME_NEXT_RE = re.compile(
+    r"^\s*(?:dob\b|d\.o\.b\b|date\s+of\s+birth\b|year\s+of\s+birth\b"
+    r"|birth\s*(?:date|year)\b|gender\b|sex\b|aadhaar\b|uidai\b|\bpan\b"
+    r"|father(?:'s)?\s+name\b|mother(?:'s)?\s+name\b|spouse(?:'s)?\s+name\b"
+    r"|address\b|s\s*/\s*o\b|d\s*/\s*o\b|w\s*/\s*o\b)",
+    re.IGNORECASE,
+)
+
+_ADDRESS_STOP_RE = re.compile(
+    r"^(?:government\s+of\s+india|govt\.?\s+of\s+india|भारत\s+सरकार"
+    r"|income\s+tax\s+department|permanent\s+account\s+number|aadhaar\b|uidai\b"
+    r"|pan\b|gstin\b|ifsc\b|mobile\b|phone\b|email\b|voter\b|epic\b"
+    r"|election\s+commission|passport\b|driving\s+licen[cs]e|ration\s+card"
+    r"|signature\b|photo(?:graph)?\b)",
+    re.IGNORECASE,
+)
+
+_FIELD_BOUNDARY_RE = re.compile(
+    r"\t|\||;|,"
+    r"|\s{2,}(?=(?:DOB|D\.O\.B\.?|Date\s+of\s+Birth|Gender|Sex|Father|Mother"
+    r"|Address|PAN|Aadhaar|Mobile|Phone|Email|Signature)\b)"
+    r"|\s+(?=(?:DOB|D\.O\.B\.?|Date\s+of\s+Birth|Gender|Sex|Father|Mother"
+    r"|Address|PAN|Aadhaar|Mobile|Phone|Email|Signature)\b)",
+    re.IGNORECASE,
+)
+
+_WS = " \t\u00a0"
+
+
+def _normalize_line(line: str) -> str:
+    return line.translate(_APOSTROPHE_TRANSLATION)
+
+
+def _lstrip_ws(value: str) -> int:
+    count = 0
+    while count < len(value) and value[count] in _WS:
+        count += 1
+    return count
+
+
+def _split_lines(text: str) -> list[tuple[int, str]]:
+    lines: list[tuple[int, str]] = []
+    offset = 0
+    for raw in text.splitlines(keepends=True):
+        lines.append((offset, raw.rstrip("\r\n")))
+        offset += len(raw)
+    return lines
+
+
+def _next_nonempty(lines: list[tuple[int, str]], index: int) -> int | None:
+    cursor = index + 1
+    while cursor < len(lines) and not lines[cursor][1].strip():
+        cursor += 1
+    return cursor if cursor < len(lines) else None
+
+
+def _parse_label_line(line: str) -> tuple[str, int] | None:
+    normalized = _normalize_line(line)
+    match = _LABEL_RE.match(normalized)
+    if match is None:
+        return None
+    tail = match.group("tail")
+    if tail and (tail[0].isalnum() or tail[0] == "_"):
+        return None
+    entity_type = _LABEL_TO_ENTITY.get(_collapse(match.group("label")))
+    if entity_type is None:
+        return None
+    return entity_type, match.start("tail")
+
+
+def _format_hint_length(value: str) -> int:
+    if not value.startswith("("):
+        return 0
+    close = value.find(")")
+    if close < 0 or close > 32:
+        return 0
+    inside = value[1:close].casefold()
+    if not any(token in inside for token in ("dd", "mm", "yyyy", "yy", "date", "format")):
+        return 0
+    return close + 1
+
+
+def _delimiter_selection(
+    line: str, tail_start: int
+) -> tuple[str, int, str] | None:
+    """Classify what follows a label.
+
+    Returns ``("next", 0, "")`` when the value is on the next line,
+    ``("value", start, suffix)`` for a same-line value, or ``None`` when the
+    label is part of prose rather than a field line.
+    """
+    rest = line[tail_start:]
+    if not rest.strip(_WS):
+        return ("next", 0, "")
+
+    leading = _lstrip_ws(rest)
+    after = rest[leading:]
+    consumed = leading
+    hint_len = _format_hint_length(after)
+    if hint_len:
+        consumed += hint_len
+        after = after[hint_len:]
+        spaces = _lstrip_ws(after)
+        consumed += spaces
+        after = after[spaces:]
+    if not after.strip(_WS):
+        return ("next", 0, "")
+
+    if after[0] in ":：-–—.":
+        punctuation_skip = 1
+        rest_after = after[punctuation_skip:]
+        spaces = _lstrip_ws(rest_after)
+        punctuation_skip += spaces
+        value = rest_after[spaces:]
+        if not value.strip(_WS):
+            return ("next", 0, "")
+        value_start = tail_start + consumed + punctuation_skip
+        return ("value", value_start, value)
+
+    if leading > 0:
+        candidate = after
+        is_match = re.match(r"is[ \t]+", candidate, re.IGNORECASE)
+        if is_match is not None:
+            consumed += is_match.end()
+            candidate = candidate[is_match.end() :]
+        if not candidate:
+            return ("next", 0, "")
+        if leading >= 2 or "\t" in rest[:leading] or not candidate[0].islower():
+            return ("value", tail_start + consumed, candidate)
+    return None
+
+
+def _strip_span(text: str, start: int, end: int) -> tuple[int, int]:
+    while start < end and text[start] in _WS:
+        start += 1
+    while end > start and text[end - 1] in _WS:
+        end -= 1
+    return start, end
+
+
+def _valid_person_name(value: str) -> bool:
+    candidate = value.strip(_WS)
+    if not candidate or len(candidate) > 80:
+        return False
+    if not _NAME_VALUE_RE.fullmatch(candidate):
+        return False
+    words = [word.strip(".").casefold() for word in candidate.split()]
+    if not words or len(words) > 6:
+        return False
+    if any(word in _NON_NAME_TOKENS for word in words):
+        return False
+    return True
+
+
+def _person_value(
+    line: str, value_start: int, line_start: int
+) -> tuple[int, int] | None:
+    suffix = line[value_start:]
+    boundary = _FIELD_BOUNDARY_RE.search(suffix)
+    if boundary is not None:
+        suffix = suffix[: boundary.start()]
+    start, end = _strip_span(suffix, 0, len(suffix))
+    if end <= start:
+        return None
+    candidate = suffix[start:end]
+    if not _valid_person_name(candidate):
+        return None
+    return line_start + value_start + start, line_start + value_start + end
+
+
+def _extract_year(token: str) -> int | None:
+    try:
+        year = int(token)
+    except ValueError:
+        return None
+    if len(token) == 2:
+        year += 1900 if year >= 30 else 2000
+    if not 1900 <= year <= 2100:
+        return None
+    return year
+
+
+def _valid_date(year: int, month: int, day: int) -> bool:
+    try:
+        date(year, month, day)
+    except ValueError:
+        return False
+    return True
+
+
+def _valid_dob(value: str) -> bool:
+    candidate = value.strip()
+    if re.fullmatch(r"\d{4}", candidate):
+        year = _extract_year(candidate)
+        return year is not None
+
+    numeric = re.fullmatch(r"(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})", candidate)
+    if numeric is not None:
+        first, second, year_text = numeric.groups()
+        year = _extract_year(year_text)
+        if year is None:
+            return False
+        a, b = int(first), int(second)
+        return _valid_date(year, b, a) or _valid_date(year, a, b)
+
+    iso = re.fullmatch(r"(\d{4})[./-](\d{1,2})[./-](\d{1,2})", candidate)
+    if iso is not None:
+        year = _extract_year(iso.group(1))
+        if year is None:
+            return False
+        return _valid_date(year, int(iso.group(2)), int(iso.group(3)))
+
+    month_day = re.fullmatch(
+        rf"(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH_PATTERN})\.?,?\s+(\d{{2,4}})",
+        candidate,
+        re.IGNORECASE,
+    )
+    if month_day is not None:
+        day = int(month_day.group(1))
+        month_word = month_day.group(2)[:3].casefold()
+        year = _extract_year(month_day.group(3))
+        return _parse_month_date(year, month_word, day)
+
+    day_month = re.fullmatch(
+        rf"({_MONTH_PATTERN})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(\d{{2,4}})",
+        candidate,
+        re.IGNORECASE,
+    )
+    if day_month is not None:
+        month_word = day_month.group(1)[:3].casefold()
+        day = int(day_month.group(2))
+        year = _extract_year(day_month.group(3))
+        return _parse_month_date(year, month_word, day)
+    return False
+
+
+_MONTHS: Final = {
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "may": 5,
+    "jun": 6,
+    "jul": 7,
+    "aug": 8,
+    "sep": 9,
+    "oct": 10,
+    "nov": 11,
+    "dec": 12,
+}
+
+
+def _parse_month_date(year: int | None, month_word: str, day: int) -> bool:
+    if year is None:
+        return False
+    month = _MONTHS.get(month_word)
+    if month is None:
+        return False
+    return _valid_date(year, month, day)
+
+
+def _dob_value(
+    line: str, value_start: int, line_start: int
+) -> tuple[int, int] | None:
+    suffix = line[value_start:]
+    leading = _lstrip_ws(suffix)
+    candidate_start = value_start + leading
+    match = _DOB_VALUE_RE.match(line, candidate_start)
+    if match is None:
+        return None
+    if not _valid_dob(match.group(0)):
+        return None
+    return line_start + match.start(), line_start + match.end()
+
+
+def _gender_value(
+    line: str, value_start: int, line_start: int
+) -> tuple[int, int] | None:
+    suffix = line[value_start:]
+    leading = _lstrip_ws(suffix)
+    candidate_start = value_start + leading
+    match = _GENDER_VALUE_RE.match(line, candidate_start)
+    if match is None:
+        return None
+    value = match.group(1).casefold()
+    if value in {"m", "f", "t", "o"}:
+        # Single-letter values are only safe when an explicit label introduced
+        # them (the caller only invokes this after label parsing).
+        pass
+    return line_start + match.start(), line_start + match.end()
+
+
+def _valid_address(value: str) -> bool:
+    candidate = value.strip(_WS)
+    if len(candidate) < 3 or len(candidate) > 600:
+        return False
+    if _parse_label_line(candidate.splitlines()[0]) is not None:
+        return False
+    return any(ch.isalnum() for ch in candidate)
+
+
+def _address_span(
+    lines: list[tuple[int, str]], index: int, value_start: int
+) -> tuple[int, int] | None:
+    line_start, line = lines[index]
+    suffix = line[value_start:]
+    boundary = re.search(r"\t|\|", suffix)
+    if boundary is not None:
+        suffix = suffix[: boundary.start()]
+    start_in_line, end_in_line = _strip_span(suffix, 0, len(suffix))
+    if end_in_line <= start_in_line:
+        return None
+    first_value = suffix[start_in_line:end_in_line]
+    if not _valid_address(first_value):
+        return None
+
+    global_start = line_start + value_start + start_in_line
+    global_end = line_start + value_start + end_in_line
+    in_span = first_value
+    cursor = index + 1
+    added = 0
+    while cursor < len(lines) and added < 5:
+        next_start, next_line = lines[cursor]
+        if not next_line.strip():
+            break
+        if _parse_label_line(next_line) is not None:
+            break
+        if _ADDRESS_STOP_RE.match(next_line.strip()) is not None:
+            break
+        if _GENDER_VALUE_RE.fullmatch(next_line.strip()) is not None:
+            break
+        candidate = next_line.strip(_WS)
+        if not candidate:
+            break
+        in_span = in_span + "\n" + candidate
+        if not _valid_address(in_span):
+            break
+        lead = _lstrip_ws(next_line)
+        trim_end = len(next_line.rstrip(_WS))
+        if trim_end <= lead:
+            break
+        global_end = next_start + trim_end
+        cursor += 1
+        added += 1
+    return global_start, global_end
+
+
+def _is_name_like_line(line: str) -> bool:
+    candidate = line.strip(_WS)
+    if not candidate:
+        return False
+    if len(candidate) > 60:
+        return False
+    if _parse_label_line(candidate) is not None:
+        return False
+    words = candidate.split()
+    if not 1 <= len(words) <= 5:
+        return False
+    if any(any(ch.isdigit() for ch in word) for word in words):
+        return False
+    return _valid_person_name(candidate)
+
+
+def _is_gender_token(value: str) -> bool:
+    return value.strip(_WS).casefold() in {"male", "female", "transgender"}
+
+
+def detect_labeled_fields(text: str) -> list[Finding]:
+    """Return document-field findings sorted by offset.
+
+    ``PERSON`` covers holder, father/mother/spouse/guardian names and the
+    unlabelled name line found on common Indian ID-card layouts. ``ADDRESS``,
+    ``DOB`` and ``GENDER`` are emitted only from an explicit label or a clear
+    document-layout context. The function is total for normal strings and never
+    returns matched text.
+    """
+    if not text:
+        return []
+    lines = _split_lines(text)
+    findings: list[tuple[str, int, int]] = []
+    seen: set[tuple[str, int, int]] = set()
+
+    def add(entity_type: str, start: int, end: int) -> None:
+        if end <= start:
+            return
+        key = (entity_type, start, end)
+        if key in seen:
+            return
+        seen.add(key)
+        findings.append(key)
+
+    for index, (_line_start, line) in enumerate(lines):
+        if not line.strip():
+            continue
+        parsed = _parse_label_line(line)
+        if parsed is None:
+            continue
+        entity_type, tail_start = parsed
+        selection = _delimiter_selection(line, tail_start)
+        if selection is None:
+            continue
+
+        kind, value_start, suffix = selection
+        target_index = index
+        if kind == "next":
+            next_index = _next_nonempty(lines, index)
+            if next_index is None:
+                continue
+            next_line = lines[next_index][1]
+            if _parse_label_line(next_line) is not None:
+                continue
+            if not next_line.strip():
+                continue
+            target_index = next_index
+            target_line = next_line
+            target_start = _lstrip_ws(target_line)
+            target_line_start = lines[target_index][0]
+        else:
+            target_line = line
+            target_start = value_start
+            target_line_start = lines[target_index][0]
+            # ``value_start`` is relative to the label line; for next-line
+            # values it is recomputed below.
+            if kind == "value":
+                target_line_start = lines[index][0]
+                target_start = value_start
+
+        if entity_type == "PERSON":
+            span = _person_value(target_line, target_start, target_line_start)
+            if span is not None:
+                add("PERSON", span[0], span[1])
+        elif entity_type == "DOB":
+            span = _dob_value(target_line, target_start, target_line_start)
+            if span is not None:
+                add("DOB", span[0], span[1])
+        elif entity_type == "GENDER":
+            span = _gender_value(target_line, target_start, target_line_start)
+            if span is not None:
+                add("GENDER", span[0], span[1])
+        elif entity_type == "ADDRESS":
+            span = _address_span(lines, target_index, target_start)
+            if span is not None:
+                add("ADDRESS", span[0], span[1])
+
+    document_context = _DOCUMENT_HINT_RE.search(text) is not None
+    if document_context:
+        # Unlabelled gender tokens on ID cards (e.g. the "Male" line below DOB).
+        for line_start, line in lines:
+            stripped = line.strip(_WS)
+            if _is_gender_token(stripped):
+                start = line_start + _lstrip_ws(line)
+                add("GENDER", start, start + len(stripped))
+
+        # Common card layout: an unlabelled name line immediately before DOB,
+        # gender, an ID number or an explicit field label.
+        for index, (line_start, line) in enumerate(lines):
+            if not _is_name_like_line(line):
+                continue
+            next_index = _next_nonempty(lines, index)
+            if next_index is None:
+                continue
+            next_line = lines[next_index][1].strip(_WS)
+            if not next_line:
+                continue
+            if (
+                _UNLABELED_NAME_NEXT_RE.match(next_line) is None
+                and not _is_gender_token(next_line)
+                and _ID_LIKE_RE.search(next_line) is None
+            ):
+                continue
+            candidate = line.strip(_WS)
+            start = line_start + _lstrip_ws(line)
+            add("PERSON", start, start + len(candidate))
+
+    ordered = sorted(findings, key=lambda item: (item[1], item[2], item[0]))
+    return [Finding(entity_type=item[0], start=item[1], end=item[2]) for item in ordered]

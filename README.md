@@ -59,8 +59,10 @@ Supported:
 - Rule detection for: `AADHAAR` (Verhoeff), `PAN`, `GSTIN` (checksum), `IFSC`,
   `UPI_ID`, `IN_MOBILE`, `EMAIL`, `AWS_ACCESS_KEY`, `AWS_SECRET_KEY` (needs
   context keyword), `GITHUB_TOKEN`, `OPENAI_KEY`, `ANTHROPIC_KEY`, `JWT`,
-  `PEM_PRIVATE_KEY`, plus optional neural `PERSON` when the `neural` extra is
-  installed and `TIJORI_NEURAL=1`
+  `PEM_PRIVATE_KEY`, plus document-field detection for `PERSON` (holder and
+  father/mother/spouse/guardian names), `ADDRESS`, `DOB` and `GENDER` from
+  labels and common ID-card layouts. Optional neural `PERSON` detection is
+  available when the `neural` extra is installed and `TIJORI_NEURAL=1`.
 - Policy actions `mask`, `block`, `allow` per entity type with a default action
 - Mock provider for local tests and demos
 - Local Ollama support (for example `qwen2.5:3b` at `http://localhost:11434`)
@@ -117,6 +119,9 @@ entities:
   EMAIL: allow
   JWT: mask
   PERSON: mask
+  ADDRESS: mask
+  DOB: mask
+  GENDER: mask
   PEM_PRIVATE_KEY: block
   AWS_ACCESS_KEY: block
   AWS_SECRET_KEY: block
@@ -163,7 +168,10 @@ See [LIMITATIONS.md](LIMITATIONS.md) for the full list. Key points:
 - Adversarial evasion (obfuscation, spacing, encodings, homoglyphs) was not
   tested.
 - Text that was not detected still reaches the upstream provider.
-- `PERSON` needs the optional neural extra and is not enabled by default.
+- Rule-based `PERSON`, `ADDRESS`, `DOB` and `GENDER` detection relies on visible
+  document labels or common card layouts. Arbitrary names and addresses in free
+  prose are not detected by the default rules; the optional neural `PERSON` path
+  exists for extra name detection but was not measured.
 - Static keys only, single process, one SQLite audit file, no tenancy or key
   rotation, no encryption at rest.
 - Audit rows hold metadata only (counts, decision, latency), so requests cannot

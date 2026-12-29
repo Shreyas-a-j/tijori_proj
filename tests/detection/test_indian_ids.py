@@ -195,13 +195,25 @@ def test_aadhaar_inside_json_and_code_block() -> None:
 # --------------------------------------------------------------------------- PAN
 
 
-@pytest.mark.parametrize("pan", ["ABCPE1234F", "abcpe1234f", "AbCpE1234f"])
+@pytest.mark.parametrize(
+    "pan",
+    [
+        "ABCPE1234F",
+        "abcpe1234f",
+        "AbCpE1234f",
+        "ABCPE 1234 F",
+        "ABCPE  1234  F",
+        "ABCPE\t1234\tF",
+        "ABCPE-1234-F",
+    ],
+)
 def test_pan_positive_and_case_insensitive(pan: str) -> None:
     text = f"mera PAN {pan} hai"
     findings = _find("PAN", text)
 
     assert len(findings) == 1
     assert text[findings[0].start() : findings[0].end()] == pan
+    assert pan_valid(pan) is True
 
 
 @pytest.mark.parametrize("pan", ["ABCDE1234F", "ABCQE1234F", "ABCZE1234F"])

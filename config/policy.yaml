@@ -31,7 +31,10 @@ entities:
 
   # Tokens / personal data: mask.
   JWT: mask                # Bearer token; may carry claims/authorization.
-  PERSON: mask             # Person name (PII).
+  PERSON: mask             # Person name: holder, father/mother/spouse/guardian.
+  ADDRESS: mask            # Residential/postal address on documents.
+  DOB: mask                # Date of birth on identity documents.
+  GENDER: mask             # Gender/sex field on identity documents.
 
   # Lower-risk contact info: allow by default (adjust per deployment).
   EMAIL: allow             # Email address; often needed for context.

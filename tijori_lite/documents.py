@@ -120,6 +120,32 @@ def _extract_doc(data: bytes) -> str:
         return text
 
 
+_OCR_PSM_MODES = ("3", "6")
+
+
+def _ocr_image(path: Path, timeout: int = 60) -> str:
+    """OCR an image using page-segmentation mode 3, with a 6 fallback.
+
+    PSM 3 keeps separate text blocks (name, DOB, gender, address) on card-like
+    layouts. PSM 6 assumes one uniform block and can silently drop those lines,
+    so it is kept only as a fallback when mode 3 returns no text.
+    """
+    tesseract = shutil.which("tesseract")
+    if not tesseract:
+        raise DocumentError("image OCR tool is not available")
+    for mode in _OCR_PSM_MODES:
+        ocr = _run_tool(
+            [tesseract, str(path), "stdout", "--psm", mode],
+            timeout=timeout,
+        )
+        if ocr.returncode != 0:
+            continue
+        text = ocr.stdout.decode("utf-8", errors="replace")
+        if text.strip():
+            return text
+    return ""
+
+
 def _extract_pdf(data: bytes) -> tuple[str, list[str]]:
     warnings: list[str] = []
     pdftext = shutil.which("pdftotext")
@@ -141,7 +167,7 @@ def _extract_pdf(data: bytes) -> tuple[str, list[str]]:
             raise DocumentError("no readable text found in PDF")
         prefix = Path(tmp) / "page"
         proc = _run_tool(
-            [pdftoppm, "-png", "-r", "150", "-f", "1", "-l", "20", str(src), str(prefix)],
+            [pdftoppm, "-png", "-r", "200", "-f", "1", "-l", "20", str(src), str(prefix)],
             timeout=120,
         )
         if proc.returncode != 0:
@@ -149,10 +175,7 @@ def _extract_pdf(data: bytes) -> tuple[str, list[str]]:
         pages = sorted(Path(tmp).glob("page-*.png"))
 
         def _ocr_page(page: Path) -> str:
-            ocr = _run_tool([tesseract, str(page), "stdout", "--psm", "6"], timeout=60)
-            if ocr.returncode != 0:
-                return ""
-            return ocr.stdout.decode("utf-8", errors="replace").strip()
+            return _ocr_image(page, timeout=60).strip()
 
         workers = min(len(pages), max(1, min(4, os.cpu_count() or 1)))
         if workers <= 1:
@@ -174,10 +197,7 @@ def _extract_image(data: bytes, ext: str) -> tuple[str, list[str]]:
     with tempfile.TemporaryDirectory(prefix="tijori-img-") as tmp:
         src = Path(tmp) / f"upload{ext}"
         src.write_bytes(data)
-        proc = _run_tool([tesseract, str(src), "stdout", "--psm", "6"], timeout=60)
-        if proc.returncode != 0:
-            raise DocumentError("could not read image document")
-        text = proc.stdout.decode("utf-8", errors="replace")
+        text = _ocr_image(src, timeout=60)
         if not text.strip():
             raise DocumentError("no readable text found in image")
         return text, ["Image text was extracted with OCR; check for recognition errors."]

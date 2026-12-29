@@ -161,8 +161,10 @@ masked export tray in this browser.
   conversation; **New chat** starts another persisted conversation. Multiple
   conversations per workspace are kept in the sidebar.
 - **Documents**: upload PDF, DOC/DOCX, TXT, MD or JPG/JPEG/PNG files in bulk.
-  Each file is extracted, scanned and masked. The result card shows the
-  extracted text with highlighted findings next to the masked text, warnings,
+  Each file is extracted, scanned and masked for identifiers, secrets and
+  labelled document fields (name/father's name, address, DOB, gender, PAN,
+  Aadhaar and similar identifiers). The result card shows the extracted text
+  with highlighted findings next to the masked text, warnings,
   download buttons (`.docx` / `.md`), a context toggle, and **Remove**. **Clear
   all documents** removes every document in the workspace. Blocked files are
   excluded from chat context. Uploads are not stored by the server.
@@ -223,6 +225,10 @@ default_action: mask
 entities:
   PAN: mask
   AADHAAR: mask
+  PERSON: mask
+  ADDRESS: mask
+  DOB: mask
+  GENDER: mask
   EMAIL: allow
   PEM_PRIVATE_KEY: block
   AWS_SECRET_KEY: block
@@ -241,8 +247,11 @@ after editing the policy.
 
 Detected entity types: `AADHAAR`, `PAN`, `GSTIN`, `IFSC`, `UPI_ID`,
 `IN_MOBILE`, `EMAIL`, `AWS_ACCESS_KEY`, `AWS_SECRET_KEY`, `GITHUB_TOKEN`,
-`OPENAI_KEY`, `ANTHROPIC_KEY`, `JWT`, `PEM_PRIVATE_KEY`, and optional neural
-`PERSON` when the `neural` extra is installed and `TIJORI_NEURAL=1`.
+`OPENAI_KEY`, `ANTHROPIC_KEY`, `JWT`, `PEM_PRIVATE_KEY`, and document fields
+`PERSON` (holder and father/mother/spouse/guardian names), `ADDRESS`, `DOB` and
+`GENDER` detected from labels and common ID-card layouts. Optional neural
+`PERSON` detection is also available when the `neural` extra is installed and
+`TIJORI_NEURAL=1`.
 
 ## 4. Inspect the audit log
 

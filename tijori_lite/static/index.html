@@ -2716,8 +2716,9 @@
       const start = Number(finding.start);
       const end = Number(finding.end);
       const kind = finding.kind || finding.action || finding.decision || "mask";
+      const entityType = finding.entity_type ? String(finding.entity_type) : "";
       if (Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end > start && end <= text.length) {
-        found.push({ start: start, end: end, kind: kind });
+        found.push({ start: start, end: end, kind: kind, entityType: entityType });
       }
     });
     return found;
@@ -2725,7 +2726,9 @@
 
   function highlightInto(container, text, findings) {
     const value = String(text || "");
-    const ranges = findFindings(value, findings).sort(function (a, b) { return a.start - b.start; });
+    const ranges = findFindings(value, findings).sort(function (a, b) {
+      return a.start - b.start || b.end - a.end;
+    });
     if (!ranges.length) {
       container.textContent = value;
       return;
@@ -2736,8 +2739,12 @@
       if (range.start > cursor) {
         container.appendChild(document.createTextNode(value.slice(cursor, range.start)));
       }
-      const mark = el("mark", "hl " + (range.kind === "block" || range.kind === "blocked" ? "hl-block" : "hl-mask"));
+      const kindClass = (range.kind === "block" || range.kind === "blocked")
+        ? "hl-block"
+        : (range.kind === "allow" ? "hl-allow" : "hl-mask");
+      const mark = el("mark", "hl " + kindClass);
       mark.textContent = value.slice(range.start, range.end);
+      if (range.entityType) mark.title = range.entityType;
       container.appendChild(mark);
       cursor = range.end;
     });

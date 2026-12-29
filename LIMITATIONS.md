@@ -39,9 +39,14 @@ the listed identifiers in the tested scenarios", not more.
   like an Aadhaar can be masked; a phone number split across lines can be
   missed.
 - **Languages were not studied.** Only the languages in the corpus were tried.
-- **Names need the optional neural path.** `PERSON` is not found by the default
-  build. With the neural extras it can be found, but that path was not measured:
-  no neural latency or quality number exists in the report.
+- **Document-field detection is label/layout based.** The default build finds
+  `PERSON`, `ADDRESS`, `DOB` and `GENDER` from labelled fields (including
+  label-only lines whose value is on the next line) and from common
+  identity-card layouts, such as a name line next to DOB or gender on an
+  Aadhaar/PAN-like card. Arbitrary names and addresses in free prose, or fields
+  printed without a label or a recognised layout cue, can still pass through.
+  The optional neural `PERSON` path was not measured: no neural latency or
+  quality number exists in the report.
 - **The upstream provider still receives all non-detected text.** Masking removes
   the values that were found. The rest of your prompt — context, names of
   places, account details, medical facts, free text — reaches the provider as

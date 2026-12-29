@@ -5,12 +5,14 @@ from __future__ import annotations
 import base64
 import io
 import json
+import subprocess
 import zipfile
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from tests.conftest import mock_received, write_keys_file
+from tijori_lite import documents as documents_module
 from tijori_lite.app import create_app
 from tijori_lite.config import Config
 from tijori_lite.documents import DocumentError, build_docx, extract_text
@@ -81,6 +83,51 @@ def test_extract_text_rejects_unsupported_and_empty() -> None:
             raise AssertionError(f"{name} should have failed")
 
 
+def test_image_ocr_uses_page_layout_mode(monkeypatch) -> None:
+    calls: list[list[str]] = []
+
+    def fake_which(name: str) -> str | None:
+        return f"/usr/bin/{name}" if name == "tesseract" else None
+
+    def fake_run(args: list[str], timeout: int) -> subprocess.CompletedProcess[bytes]:
+        calls.append(list(args))
+        return subprocess.CompletedProcess(
+            args, 0, b"GOVERNMENT OF INDIA\nRamesh Kumar\nDOB: 01/01/1990\n"
+        )
+
+    monkeypatch.setattr(documents_module.shutil, "which", fake_which)
+    monkeypatch.setattr(documents_module, "_run_tool", fake_run)
+
+    extracted = extract_text("card.png", b"fake-image")
+
+    assert len(calls) == 1
+    assert calls[0][-2:] == ["--psm", "3"]
+    assert "Ramesh Kumar" in extracted.text
+
+
+def test_image_ocr_falls_back_to_block_mode_when_layout_mode_is_empty(
+    monkeypatch,
+) -> None:
+    calls: list[list[str]] = []
+
+    def fake_which(name: str) -> str | None:
+        return f"/usr/bin/{name}" if name == "tesseract" else None
+
+    def fake_run(args: list[str], timeout: int) -> subprocess.CompletedProcess[bytes]:
+        calls.append(list(args))
+        if args[-1] == "3":
+            return subprocess.CompletedProcess(args, 0, b"")
+        return subprocess.CompletedProcess(args, 0, b"Name: Ramesh Kumar\n")
+
+    monkeypatch.setattr(documents_module.shutil, "which", fake_which)
+    monkeypatch.setattr(documents_module, "_run_tool", fake_run)
+
+    extracted = extract_text("card.png", b"fake-image")
+
+    assert [call[-1] for call in calls] == ["3", "6"]
+    assert "Ramesh Kumar" in extracted.text
+
+
 def test_ui_document_masks_returns_offsets_and_audits(tmp_path: Path, clean_mock: str) -> None:
     app = create_app(_config(tmp_path, clean_mock))
     with TestClient(app) as client:
@@ -119,13 +166,138 @@ def test_ui_document_extracts_and_masks_aadhaar_with_all_first_digits(
     assert response.status_code == 200
     body = response.json()
     assert body["decision"] == "masked"
-    assert body["entity_counts"] == {"AADHAAR": 1}
+    assert body["entity_counts"] == {"AADHAAR": 1, "PERSON": 1}
     assert aadhaar in body["original_text"]
+    assert "Synthetic" in body["original_text"]
     assert aadhaar not in body["masked_text"]
+    assert "Synthetic" not in body["masked_text"]
     assert "<TJ_AADHAAR_" in body["masked_text"]
+    assert "<TJ_PERSON_" in body["masked_text"]
     assert any(
         finding["entity_type"] == "AADHAAR" for finding in body["findings"]
     )
+    assert any(
+        finding["entity_type"] == "PERSON" for finding in body["findings"]
+    )
+
+
+def test_ui_document_masks_all_identity_fields_and_reports_offsets(
+    tmp_path: Path, clean_mock: str, caplog
+) -> None:
+    caplog.set_level("DEBUG", logger="tijori_lite")
+    text = (
+        "Government of India\n"
+        "Name: Ramesh Kumar\n"
+        "Father's Name: Suresh Kumar\n"
+        "Date of Birth: 01/01/1990\n"
+        "Gender: Male\n"
+        "Address: 12 Sample Street,\n"
+        "Bengaluru, Karnataka 560001\n"
+        "PAN: ABCPE 1234 F\n"
+        "Aadhaar No. : 8000 0000 0008\n"
+    )
+    sensitive = [
+        "Ramesh Kumar",
+        "Suresh Kumar",
+        "01/01/1990",
+        "Male",
+        "12 Sample Street,\nBengaluru, Karnataka 560001",
+        "ABCPE 1234 F",
+        "8000 0000 0008",
+    ]
+    expected_counts = {
+        "PERSON": 2,
+        "DOB": 1,
+        "GENDER": 1,
+        "ADDRESS": 1,
+        "PAN": 1,
+        "AADHAAR": 1,
+    }
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        response = client.post(
+            "/ui/documents/process",
+            json=_doc("identity.txt", text),
+            headers=AUTH,
+        )
+        rows = app.state.pipeline._audit.fetch_recent()
+    assert response.status_code == 200
+    body = response.json()
+    assert body["decision"] == "masked"
+    assert body["entity_counts"] == expected_counts
+    for finding in body["findings"]:
+        span = text[finding["start"] : finding["end"]]
+        assert span
+        assert finding["action"] == "mask"
+    assert len(body["findings"]) == sum(expected_counts.values())
+    for value in sensitive:
+        assert value in body["original_text"]
+        assert value not in body["masked_text"]
+    for placeholder in (
+        "<TJ_PERSON_",
+        "<TJ_DOB_",
+        "<TJ_GENDER_",
+        "<TJ_ADDRESS_",
+        "<TJ_PAN_",
+        "<TJ_AADHAAR_",
+    ):
+        assert placeholder in body["masked_text"]
+    assert body["findings"] == sorted(
+        body["findings"], key=lambda item: (item["start"], item["end"])
+    )
+    assert rows and rows[0]["entity_counts"] == expected_counts
+    audit_text = json.dumps(rows)
+    log_text = "\n".join(record.getMessage() for record in caplog.records)
+    for value in sensitive:
+        assert value not in audit_text
+        assert value not in log_text
+
+
+def test_ui_document_masks_unlabelled_card_name_and_standalone_gender(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    text = (
+        "GOVERNMENT OF INDIA\n"
+        "PHOTO\n"
+        "Ramesh Kumar\n"
+        "DOB: 01/01/1990\n"
+        "Male\n"
+        "Aadhaar No. : 8000 0000 0008\n"
+        "Address: 12 Sample Street, Bengaluru, Karnataka 560001\n"
+    )
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        response = client.post(
+            "/ui/documents/process",
+            json=_doc("aadhaar-card.txt", text),
+            headers=AUTH,
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["entity_counts"] == {
+        "PERSON": 1,
+        "DOB": 1,
+        "GENDER": 1,
+        "AADHAAR": 1,
+        "ADDRESS": 1,
+    }
+    for value in (
+        "Ramesh Kumar",
+        "01/01/1990",
+        "Male",
+        "8000 0000 0008",
+        "12 Sample Street, Bengaluru, Karnataka 560001",
+    ):
+        assert value in body["original_text"]
+        assert value not in body["masked_text"]
+    for placeholder in (
+        "<TJ_PERSON_",
+        "<TJ_DOB_",
+        "<TJ_GENDER_",
+        "<TJ_AADHAAR_",
+        "<TJ_ADDRESS_",
+    ):
+        assert placeholder in body["masked_text"]
 
 
 def test_ui_document_blocked_returns_result_without_masked_copy(

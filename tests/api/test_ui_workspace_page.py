@@ -115,6 +115,15 @@ def test_ui_floating_panels_support_horizontal_resize(
     assert html.count('id="workspace-menu-resize"') == 1
 
 
+def test_ui_document_highlights_use_actions_and_entity_titles(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    html = _html(tmp_path, clean_mock)
+    assert '"hl-allow"' in html
+    assert "mark.title = range.entityType" in html
+    assert "return a.start - b.start || b.end - a.end;" in html
+
+
 def test_ui_script_persists_workspaces_locally_and_masks_tray(
     tmp_path: Path, clean_mock: str
 ) -> None:

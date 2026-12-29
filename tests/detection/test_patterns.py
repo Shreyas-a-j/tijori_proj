@@ -7,6 +7,7 @@ import re
 import pytest
 
 from tijori_lite.contracts import ENTITY_TYPES
+from tijori_lite.detection.document_fields import LABELED_ENTITY_TYPES
 from tijori_lite.detection.patterns import PATTERNS
 
 _SAMPLES = {
@@ -27,8 +28,8 @@ _SAMPLES = {
 }
 
 
-def test_patterns_cover_every_non_neural_entity() -> None:
-    assert set(PATTERNS) == set(ENTITY_TYPES) - {"PERSON"}
+def test_patterns_cover_every_regex_entity() -> None:
+    assert set(PATTERNS) == set(ENTITY_TYPES) - set(LABELED_ENTITY_TYPES)
 
 
 @pytest.mark.parametrize("entity_type", sorted(_SAMPLES))

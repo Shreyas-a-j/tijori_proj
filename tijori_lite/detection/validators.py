@@ -109,8 +109,13 @@ def aadhaar_valid(s: str) -> bool:
 
 
 def pan_valid(s: str) -> bool:
-    """Validate a 10-character PAN, including the 4th-letter entity code."""
-    upper = s.upper()
+    """Validate a 10-character PAN, including the 4th-letter entity code.
+
+    OCR/layout sometimes separates PAN groups with spaces or hyphens. Those
+    separators are ignored for validation; the stored offsets still cover the
+    rendered span.
+    """
+    upper = re.sub(r"[ \t\u00a0\-]+", "", s).upper()
     if not _PAN_RE.fullmatch(upper):
         return False
     return upper[3] in _PAN_ENTITY_CODES

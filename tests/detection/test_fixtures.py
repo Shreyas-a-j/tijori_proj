@@ -14,6 +14,7 @@ from tests.detection.make_fixtures import (
     write_corpus,
 )
 from tijori_lite.contracts import ENTITY_TYPES as CONTRACT_ENTITY_TYPES
+from tijori_lite.detection.document_fields import LABELED_ENTITY_TYPES
 from tijori_lite.detection.patterns import PATTERNS
 from tijori_lite.detection.validators import VALIDATORS
 
@@ -27,8 +28,8 @@ def _load_records() -> list[dict]:
     return [json.loads(line) for line in lines if line.strip()]
 
 
-def test_generator_entities_match_contract() -> None:
-    assert set(ENTITY_TYPES) == set(CONTRACT_ENTITY_TYPES) - {"PERSON"}
+def test_generator_entities_match_regex_contract() -> None:
+    assert set(ENTITY_TYPES) == set(CONTRACT_ENTITY_TYPES) - set(LABELED_ENTITY_TYPES)
     assert set(ENTITY_TYPES) == set(PATTERNS)
 
 

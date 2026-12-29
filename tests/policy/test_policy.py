@@ -153,6 +153,9 @@ def test_default_config_policy_is_valid_and_matches_requirements() -> None:
         "IN_MOBILE",
         "JWT",
         "PERSON",
+        "ADDRESS",
+        "DOB",
+        "GENDER",
     }
     must_allow = {"EMAIL"}
 
