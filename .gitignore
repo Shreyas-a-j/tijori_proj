@@ -13,3 +13,6 @@ ROLE.md
 .opencode/
 config/keys.yaml
 config/keys.json
+build/
+*.egg-info/
+logs/

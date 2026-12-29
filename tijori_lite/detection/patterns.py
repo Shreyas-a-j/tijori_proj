@@ -11,11 +11,18 @@ import re
 
 from tijori_lite.detection.validators import DEFAULT_UPI_PROVIDERS
 
+_AADHAAR_SEP = r"[ \t\u00a0\-\u2013\u2014\r\n]{0,6}"
+
 AADHAAR = re.compile(
-    r"(?<!\d)(?<!\d[ -])[2-9][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}(?![ -]?[0-9])"
+    rf"(?<!\d)(?<!\d[ \t\u00a0\-\u2013\u2014])[2-9][0-9]{{3}}{_AADHAAR_SEP}"
+    rf"[0-9]{{4}}{_AADHAAR_SEP}[0-9]{{4}}(?![ \t\u00a0\-\u2013\u2014]{{0,6}}[0-9])"
 )
 
-PAN = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])")
+_PAN_SEP = r"[ \t\u00a0\-]{0,2}"
+
+PAN = re.compile(
+    rf"(?<![A-Za-z0-9])[A-Za-z]{{5}}{_PAN_SEP}[0-9]{{4}}{_PAN_SEP}[A-Za-z](?![A-Za-z0-9])"
+)
 
 GSTIN = re.compile(
     r"(?<![A-Z0-9])[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z](?![A-Z0-9])"

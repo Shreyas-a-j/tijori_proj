@@ -113,6 +113,9 @@ show `qwen2.5:3b`. The proxy calls `TIJORI_UPSTREAM_URL` and adds
 | `TIJORI_MAX_BODY_BYTES` | `1000000` | Maximum request body size in bytes. Larger requests get 413. |
 | `TIJORI_NEURAL` | `0` | `0` = rules only; `1` = also use optional Presidio/GLiNER extras (must be installed). |
 | `TIJORI_UPSTREAM_TIMEOUT` | `180` | Upstream timeout in seconds. Keep it at 180 or more for CPU model replies. |
+| `TIJORI_MAX_UPLOAD_BYTES` | `5000000` | Maximum size in bytes of one file uploaded through the browser UI. |
+| `TIJORI_UI_MAX_EXTRACTED_CHARS` | `200000` | Maximum extracted characters per uploaded document before detection/masking; longer text is truncated with a warning. |
+| `TIJORI_UI_CONTEXT_CHARS` | `12000` | Total character budget for uploaded document text included as chat context. |
 
 The shipped `config/policy.yaml` blocks private keys, AWS/GitHub/OpenAI/Anthropic
 secrets and AWS access keys, masks Aadhaar, PAN, GSTIN, IFSC, UPI, mobile, JWT
@@ -163,13 +166,35 @@ curl http://127.0.0.1:8080/healthz
 Invoke-RestMethod http://127.0.0.1:8080/healthz
 ```
 
-### Chat page in the browser
+### Browser workspace
 
-Open `http://127.0.0.1:8080/` in a browser. Paste the key from step 3 into
-**Client key**, keep the model name (`qwen2.5:3b`), type a message, and press
-**Send**. The key stays in that browser tab. The page calls the same
-`POST /v1/chat/completions` endpoint, so auth, policy and audit work the same
-way as with curl or the SDK.
+Open `http://127.0.0.1:8080/` in a browser. With no active workspace you see a
+welcome screen with two actions:
+
+- **Generate a new workspace** creates a fresh client key named
+  `workspace-…` on the gateway. On localhost this is self-service; on a
+  non-localhost bind it requires an already-authenticated key. The raw key is
+  shown once — copy it and keep it safe. The gateway writes only its SHA-256
+  hash to the keys file. The new workspace opens blank and is separate from
+  other workspaces.
+- **Enter with an existing client key** validates the key against the gateway
+  and reopens that workspace's browser data, or opens a blank workspace if this
+  browser has not used that key before.
+
+The raw key stays in this browser tab's session storage. Workspace
+conversations, documents, outputs, provider settings and masked export tray
+entries are stored in this browser's IndexedDB, keyed by workspace id; the
+gateway does not store that content. Online provider API keys are session-only
+and never persisted. Theme preference is browser-wide.
+
+Inside the workspace, choose a model provider (local Ollama or an online
+OpenAI-compatible provider), type a message, and press **Send**. Browser chat
+uses the gateway's `/ui/chat` endpoint, so auth, policy, masking, streaming
+restoration and audit follow the same rules as API clients. Use **Documents**
+to upload files, **Outputs** to manage downloads, **Client keys** to create or
+revoke keys, and the sidebar **Select & export tray** to select masked
+exchanges and export them as a `.docx`. Nothing in the tray exports
+automatically.
 
 ## 7. Sample request
 

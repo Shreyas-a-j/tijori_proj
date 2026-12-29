@@ -346,6 +346,62 @@ async def test_upstream_maps_errors_and_sends_expected_payload() -> None:
     with pytest.raises(UpstreamError) as exc:
         await client.complete({"model": "m", "messages": []})
     assert "CANARY_BODY" not in str(exc.value)
+    assert exc.value.status_code == 500
+
+
+async def test_upstream_stream_falls_back_to_non_stream_when_stream_is_rejected() -> None:
+    seen: list[dict] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen.append(body)
+        if body.get("stream") is True:
+            return httpx.Response(
+                400,
+                json={"error": {"message": "CANARY_STREAM_REJECTED"}},
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {"message": {"role": "assistant", "content": "fallback reply"}}
+                ]
+            },
+        )
+
+    client = UpstreamClient(
+        "http://localhost:9000", "", transport=httpx.MockTransport(handler)
+    )
+    chunks = [
+        chunk
+        async for chunk in client.complete_stream(
+            {"model": "m", "messages": [{"role": "user", "content": "hi"}]}
+        )
+    ]
+    assert "".join(chunks) == "fallback reply"
+    assert len(seen) == 2
+    assert seen[0].get("stream") is True
+    assert "stream" not in seen[1]
+
+
+async def test_upstream_stream_does_not_fall_back_on_auth_error() -> None:
+    calls: list[dict] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        return httpx.Response(401, json={"error": {"message": "CANARY_AUTH"}})
+
+    client = UpstreamClient(
+        "http://localhost:9000", "", transport=httpx.MockTransport(handler)
+    )
+    with pytest.raises(UpstreamError) as exc:
+        async for _chunk in client.complete_stream(
+            {"model": "m", "messages": [{"role": "user", "content": "hi"}]}
+        ):
+            pass
+    assert len(calls) == 1
+    assert exc.value.status_code == 401
+    assert "CANARY_AUTH" not in str(exc.value)
 
 
 def test_config_defaults_and_invalid_env(monkeypatch: pytest.MonkeyPatch) -> None:

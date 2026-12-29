@@ -9,11 +9,11 @@ ENTITY_TYPES = (
     "AADHAAR", "PAN", "GSTIN", "IFSC", "UPI_ID", "IN_MOBILE",
     # generic
     "EMAIL",
+    # personal / document fields
+    "PERSON", "ADDRESS", "DOB", "GENDER",
     # secrets
     "AWS_ACCESS_KEY", "AWS_SECRET_KEY", "GITHUB_TOKEN",
     "OPENAI_KEY", "ANTHROPIC_KEY", "JWT", "PEM_PRIVATE_KEY",
-    # optional neural path only
-    "PERSON",
 )
 
 class Action(str, Enum):

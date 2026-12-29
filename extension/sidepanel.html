@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tijori Lite</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <img class="brand-mark" src="icons/icon-48.png" width="36" height="36" alt="">
+      <div>
+        <div class="brand-line"><span class="brand-name">Tijori</span><span class="brand-tag">Lite</span></div>
+        <div class="brand-sub">private model gateway</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="conn" id="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Connecting…</span></span>
+      <button class="icon-btn" type="button" id="open-model-btn" title="Gateway and model settings" aria-label="Gateway and model settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7h.08A1.7 1.7 0 0 0 10.1 3.14V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="gw-line">
+    <span class="gw-dot"></span>
+    <span class="mono" id="gw-url-label">http://127.0.0.1:8080</span>
+    <span class="mono gw-workspace hidden" id="gw-workspace-label"></span>
+    <span class="gw-provider" id="gw-provider-label">Local · qwen2.5:3b</span>
+  </div>
+
+  <nav class="tabs" aria-label="Workspace">
+    <button class="tab-btn active" type="button" data-view="chat">Chat</button>
+    <button class="tab-btn" type="button" data-view="docs">Documents <span class="tab-count" id="doc-count">0</span></button>
+    <button class="tab-btn" type="button" data-view="keys">Keys</button>
+    <button class="tab-btn" type="button" data-view="model">Model</button>
+  </nav>
+
+  <div class="offline hidden" id="offline-banner">
+    <span id="offline-text">Gateway is not reachable.</span>
+    <button class="mini-btn" type="button" id="offline-settings">Open settings</button>
+  </div>
+
+  <main class="main">
+    <section class="view active" id="view-chat" aria-label="Chat">
+      <div class="context-row">
+        <div class="context-list" id="context-chips"></div>
+        <button class="link-btn" type="button" id="manage-docs-btn">Docs</button>
+      </div>
+      <div class="chat-log" id="chat-log" aria-live="polite"></div>
+      <div class="composer-wrap">
+        <div class="composer">
+          <label class="sr-only" for="chat-text">Message</label>
+          <textarea id="chat-text" rows="2" placeholder="Ask through the gateway…"></textarea>
+          <div class="composer-row">
+            <span class="status" id="status" role="status" aria-live="polite"></span>
+            <button class="btn btn-ghost btn-sm" type="button" id="clear-chat">Clear</button>
+            <button class="btn btn-primary btn-sm" type="button" id="send">Send</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-docs" aria-label="Documents">
+      <div class="section-head">
+        <div>
+          <h2>Documents</h2>
+          <p class="hint">Extracted, scanned and masked before they can become chat context. Nothing is stored by the gateway.</p>
+        </div>
+        <span class="badge neutral" id="docs-badge">0</span>
+      </div>
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload documents">
+        <input id="files" type="file" multiple hidden accept=".txt,.md,.markdown,.pdf,.doc,.docx,.jpg,.jpeg,.png">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <div>
+          <strong>Drop files here or browse</strong>
+          <span>PDF, DOC/DOCX, TXT, MD, JPG/PNG</span>
+        </div>
+      </div>
+      <div class="status-line" id="upload-status" aria-live="polite"></div>
+      <div class="queue" id="queue"></div>
+      <div class="doc-list" id="doc-list"></div>
+    </section>
+
+    <section class="view" id="view-keys" aria-label="Client keys">
+      <div class="section-head">
+        <div>
+          <h2>Client keys</h2>
+          <p class="hint">Generate and revoke gateway keys without touching config files. Only hashes are stored on the server.</p>
+        </div>
+      </div>
+      <div class="card keys-banner" id="keys-banner"></div>
+      <div class="card key-form">
+        <div class="field">
+          <label for="new-key-id">Key name</label>
+          <input id="new-key-id" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="e.g. browser-extension">
+        </div>
+        <button class="btn btn-primary btn-sm" type="button" id="generate-key-btn">Generate key</button>
+      </div>
+      <div class="form-msg" id="key-form-msg" role="status" aria-live="polite"></div>
+      <div class="card reveal hidden" id="reveal-card">
+        <div class="reveal-head">
+          <strong>Copy your new key</strong>
+          <span class="badge masked">shown once</span>
+        </div>
+        <p class="hint">This is the only time the raw key for <strong id="reveal-key-id"></strong> is shown.</p>
+        <div class="reveal-row">
+          <input id="reveal-key-value" type="text" readonly spellcheck="false" aria-label="Generated client key">
+          <button class="btn btn-sm" type="button" id="reveal-copy">Copy</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" id="reveal-hide">Hide</button>
+      </div>
+      <div class="keys-list" id="keys-list"></div>
+      <p class="helper-note">Keys file: <code id="keys-file-path">config/keys.yaml</code>. On a non-localhost bind, the gateway refuses to start without keys and the last key cannot be revoked.</p>
+    </section>
+
+    <section class="view" id="view-model" aria-label="Gateway and model">
+      <div class="section-head">
+        <div>
+          <h2>Gateway</h2>
+          <p class="hint">The extension talks only to your local Tijori Lite server.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="field">
+          <label for="gateway-url">Gateway URL</label>
+          <input id="gateway-url" type="url" spellcheck="false" placeholder="http://127.0.0.1:8080">
+        </div>
+        <div class="row-wrap">
+          <button class="btn btn-primary btn-sm" type="button" id="gateway-save">Save &amp; test</button>
+          <button class="btn btn-sm hidden" type="button" id="grant-host">Allow access to this host</button>
+        </div>
+        <div class="gateway-status" id="gateway-status"></div>
+      </div>
+
+      <div class="section-head" style="margin-top: 18px">
+        <div>
+          <h2>Workspace</h2>
+          <p class="hint">A workspace is tied to one gateway client key. Each workspace keeps its own masked session tray and provider settings in this browser.</p>
+        </div>
+      </div>
+      <div class="card workspace-card">
+        <div class="workspace-line">
+          <div style="min-width: 0">
+            <div class="key-id" id="workspace-name">No workspace</div>
+            <div class="key-sub" id="workspace-sub">Enter a key or generate a workspace.</div>
+          </div>
+          <span class="badge neutral" id="workspace-badge">locked</span>
+        </div>
+        <div class="row-wrap">
+          <button class="btn btn-sm" type="button" id="workspace-new-btn">Generate new workspace</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="workspace-signout-btn">Sign out</button>
+        </div>
+        <span class="field-hint">A new workspace starts blank and has its own masked session tray and provider settings. Raw client keys stay in this browser session only. On chatgpt.com, the bridge uses this workspace to mask the current composer prompt and show restored replies locally.</span>
+      </div>
+
+      <div class="section-head" style="margin-top: 18px">
+        <div>
+          <h2>Model provider</h2>
+          <p class="hint">Switch between a local Ollama model and an online OpenAI-compatible provider per request.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="seg" role="group" aria-label="Model provider">
+          <button class="seg-btn active" type="button" data-mode="local"><span class="dot"></span>Local</button>
+          <button class="seg-btn" type="button" data-mode="online"><span class="dot"></span>Online</button>
+        </div>
+
+        <div class="provider-panel" id="provider-local">
+          <div class="field">
+            <label for="local-url">Local base URL</label>
+            <input id="local-url" type="url" spellcheck="false" placeholder="http://localhost:11434">
+            <span class="field-hint">Ollama root URL, or an OpenAI-compatible local server such as the mock provider on port 9000.</span>
+          </div>
+          <div class="field">
+            <label for="local-model">Model</label>
+            <div class="inline-row">
+              <input id="local-model" type="text" list="local-model-list" spellcheck="false" placeholder="qwen2.5:3b">
+              <button class="btn btn-sm" type="button" id="local-refresh">Load models</button>
+            </div>
+            <datalist id="local-model-list"></datalist>
+            <span class="models-status" id="local-models-status"></span>
+          </div>
+        </div>
+
+        <div class="provider-panel hidden" id="provider-online">
+          <div class="field">
+            <label for="online-key">Provider API key</label>
+            <div class="input-wrap">
+              <input id="online-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
+              <button class="mini-btn" type="button" id="online-key-toggle">Show</button>
+            </div>
+            <span class="field-hint">Held in extension session storage only and sent with masked chat requests. Never written to the keys file or logs.</span>
+            <span class="models-status" id="online-models-status" role="status"></span>
+          </div>
+        </div>
+
+        <div class="callout">Provider settings are attached to each chat request. Requests still pass through gateway authentication, detection, policy, masking and audit first.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<button class="tray-handle hidden" id="tray-handle" type="button" aria-controls="tray" aria-expanded="false" title="Open masked session tray">
+  <span class="tray-handle-text">Session tray</span>
+  <span class="tray-handle-count" id="tray-handle-count">0</span>
+</button>
+<div class="tray-scrim hidden" id="tray-scrim"></div>
+<aside class="tray" id="tray" aria-label="Masked session tray" aria-hidden="true">
+  <div class="tray-head">
+    <div>
+      <h2>Session tray</h2>
+      <p class="hint">Masked exchanges only. Raw prompts and restored replies are never stored here.</p>
+    </div>
+    <button class="icon-btn tray-close" id="tray-close" type="button" aria-label="Close session tray">×</button>
+  </div>
+  <div class="tray-tools">
+    <button class="mini-btn" type="button" id="tray-select-all">Select all</button>
+    <button class="mini-btn" type="button" id="tray-select-none">Select none</button>
+    <span class="tray-tools-count" id="tray-count">0</span>
+  </div>
+  <div class="tray-list" id="tray-list"></div>
+  <div class="tray-foot">
+    <button class="btn btn-primary btn-sm" type="button" id="tray-export" disabled>Export selected (.docx)</button>
+    <span class="field-hint">Exports timestamps, decisions, entity types/counts, masked prompts and masked upstream replies only. Nothing exports automatically.</span>
+  </div>
+</aside>
+
+<div class="gate hidden" id="workspace-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-card">
+    <img class="brand-mark" src="icons/icon-48.png" width="42" height="42" alt="">
+    <span class="gate-kicker">Tijori Gateway</span>
+    <h2 id="gate-title">Open your workspace</h2>
+    <p id="gate-message">A workspace is tied to one gateway client key. Generate a new workspace to start blank, or enter a key you already saved to reopen its masked session tray and provider settings.</p>
+    <form class="gate-form" id="gate-enter-form">
+      <div class="field">
+        <label for="gate-key">Existing client key</label>
+        <div class="reveal-row">
+          <input id="gate-key" type="password" autocomplete="off" spellcheck="false" placeholder="key-...">
+          <button class="mini-btn" type="button" id="gate-key-toggle">Show</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" type="submit" id="gate-enter">Enter workspace</button>
+    </form>
+    <div class="gate-divider"><span>or</span></div>
+    <button class="btn btn-primary gate-new" type="button" id="gate-generate">Generate new workspace</button>
+    <div class="gate-error" id="gate-error" role="alert"></div>
+    <button class="link-btn gate-settings" type="button" id="gate-settings">Gateway settings</button>
+    <p class="helper-note">Raw keys are shown once and kept in this browser session only. On localhost you can generate a workspace without an existing key; on a network bind, enter an existing key first.</p>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+<script src="sidepanel.js"></script>
+</body>
+</html>

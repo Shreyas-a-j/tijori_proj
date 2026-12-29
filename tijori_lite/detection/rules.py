@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from tijori_lite.contracts import Detector, DetectorError, Finding
-from tijori_lite.detection import patterns, validators
+from tijori_lite.detection import document_fields, patterns, validators
 
 MAX_INPUT_LEN = 1_048_576
 _CONTEXT_WINDOW = 80
@@ -61,6 +61,7 @@ class RuleDetector(Detector):
                         continue
                     findings.append(Finding(entity_type=entity_type, start=start, end=end))
 
+            findings.extend(document_fields.detect_labeled_fields(text))
             findings.sort(key=lambda finding: (finding.start, finding.end, finding.entity_type))
             return findings
         except DetectorError:

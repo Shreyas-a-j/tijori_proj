@@ -39,7 +39,7 @@ _P = [
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
     [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
-    [8, 9, 1, 6, 0, 4, 3, 5, 7, 2],
+    [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
     [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
     [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
     [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
@@ -93,6 +93,44 @@ def test_verhoeff_known_vectors() -> None:
     assert verhoeff_valid("2364") is False
     assert verhoeff_valid("") is False
     assert verhoeff_valid("12a45") is False
+
+
+# Standard Verhoeff permutation table row 3 must be (8, 9, 1, 6, 0, 4, 3, 5, 2, 7).
+# These synthetic vectors exercise positions whose checksum depends on that row,
+# including the leading digit (index 11 from the right) for 8 and 9.
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("800000000008", True),
+        ("900000000002", True),
+        ("712345678908", True),
+        ("234567898127", True),
+        ("234567890826", True),
+        ("800000000009", False),
+        ("900000000003", False),
+    ],
+)
+def test_verhoeff_reference_vectors_cover_row_three(value: str, expected: bool) -> None:
+    assert verhoeff_valid(value) is expected
+
+
+@pytest.mark.parametrize(
+    "rendered",
+    [
+        "8000 0000 0008",
+        "8000  0000  0008",
+        "8000\t0000\t0008",
+        "8000\n0000\n0008",
+        "8000\u00a00000\u00a00008",
+        "8000-0000-0008",
+        "9000 0000 0002",
+        "900000000002",
+    ],
+)
+def test_aadhaar_accepts_separator_variants(rendered: str) -> None:
+    findings = _find("AADHAAR", f"mera aadhaar {rendered} hai")
+    assert len(findings) == 1
+    assert findings[0].group(0) == rendered
 
 
 @pytest.mark.parametrize(
@@ -157,13 +195,25 @@ def test_aadhaar_inside_json_and_code_block() -> None:
 # --------------------------------------------------------------------------- PAN
 
 
-@pytest.mark.parametrize("pan", ["ABCPE1234F", "abcpe1234f", "AbCpE1234f"])
+@pytest.mark.parametrize(
+    "pan",
+    [
+        "ABCPE1234F",
+        "abcpe1234f",
+        "AbCpE1234f",
+        "ABCPE 1234 F",
+        "ABCPE  1234  F",
+        "ABCPE\t1234\tF",
+        "ABCPE-1234-F",
+    ],
+)
 def test_pan_positive_and_case_insensitive(pan: str) -> None:
     text = f"mera PAN {pan} hai"
     findings = _find("PAN", text)
 
     assert len(findings) == 1
     assert text[findings[0].start() : findings[0].end()] == pan
+    assert pan_valid(pan) is True
 
 
 @pytest.mark.parametrize("pan", ["ABCDE1234F", "ABCQE1234F", "ABCZE1234F"])

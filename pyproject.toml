@@ -35,11 +35,20 @@ neural = [
     "gliner",
 ]
 
+[project.scripts]
+tijori-lite = "tijori_lite.launcher:main"
+
 [tool.setuptools.packages.find]
 include = ["tijori_lite*", "mock_provider*"]
 
 [tool.setuptools.package-data]
-tijori_lite = ["static/*.html"]
+tijori_lite = [
+    "static/*.html",
+    "static/*.webmanifest",
+    "static/*.js",
+    "static/fonts/*.woff2",
+    "static/icons/*.png",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

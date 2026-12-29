@@ -41,23 +41,36 @@ standard, and it does not claim to prevent all leaks.
 Supported:
 
 - `POST /v1/chat/completions` (non-streaming) and `GET /healthz`
-- Small chat page at `GET /` (plain HTML and JavaScript, no extra service).
-  Open `http://127.0.0.1:8080/`, paste the client key, and send messages.
+- Browser app at `GET /` (plain HTML and JavaScript, installable PWA): welcome
+  screen to generate a new workspace or enter an existing client key, workspace
+  persistence in this browser (IndexedDB), multiple conversations, streaming
+  browser chat with a moment-by-moment Gateway proof (before masking, masked
+  payload sent upstream, policy decision, raw vs restored reply), bulk document
+  upload (PDF/DOC/DOCX/TXT/MD/JPG/JPEG/PNG) with masked-document downloads,
+  document context for chat, and answer documents (answers over 500 words are
+  delivered as downloadable documents instead of long chat messages). Also
+  includes collapsible sidebar, document/output removal, model-provider
+  switching, in-browser client-key management, a masked-only select-and-export
+  `.docx` tray, and light/dark/system theme. Uploaded files and workspace chat
+  text stay in the browser workspace; the gateway does not store them.
 - Message roles `system`, `user`, `assistant`
 - Content as a string or a list of `{"type": "text", "text": "..."}` parts
 - `model`, `temperature`, `max_tokens`, `n=1`
 - Rule detection for: `AADHAAR` (Verhoeff), `PAN`, `GSTIN` (checksum), `IFSC`,
   `UPI_ID`, `IN_MOBILE`, `EMAIL`, `AWS_ACCESS_KEY`, `AWS_SECRET_KEY` (needs
   context keyword), `GITHUB_TOKEN`, `OPENAI_KEY`, `ANTHROPIC_KEY`, `JWT`,
-  `PEM_PRIVATE_KEY`, plus optional neural `PERSON` when the `neural` extra is
-  installed and `TIJORI_NEURAL=1`
+  `PEM_PRIVATE_KEY`, plus document-field detection for `PERSON` (holder and
+  father/mother/spouse/guardian names), `ADDRESS`, `DOB` and `GENDER` from
+  labels and common ID-card layouts. Optional neural `PERSON` detection is
+  available when the `neural` extra is installed and `TIJORI_NEURAL=1`.
 - Policy actions `mask`, `block`, `allow` per entity type with a default action
 - Mock provider for local tests and demos
 - Local Ollama support (for example `qwen2.5:3b` at `http://localhost:11434`)
 
 Unsupported:
 
-- Streaming (`stream=true` gives 400)
+- Streaming on `/v1/chat/completions` (`stream=true` gives 400; the browser
+  `/ui/chat` endpoint streams over SSE)
 - Images, audio, files, non-text content parts (400)
 - Tool/function calling (400)
 - Fields outside the allow-list (`name`, `user`, `metadata`, etc. are dropped)
@@ -71,7 +84,9 @@ See [SETUP.md](SETUP.md) for Linux and Windows PowerShell steps, all environment
 variables, Ollama setup, mock-provider mode, the sample request and common
 errors. See [docs/USAGE.md](docs/USAGE.md) for the day-to-day usage guide
 (requests, browser chat page, policy changes, audit log, evaluation and
-troubleshooting).
+troubleshooting), and [docs/EXTENSION.md](docs/EXTENSION.md) for the browser
+extension (workspaces, masked session tray, `.docx` export and the optional
+ChatGPT composer bridge).
 
 Minimal Linux path:
 
@@ -104,6 +119,9 @@ entities:
   EMAIL: allow
   JWT: mask
   PERSON: mask
+  ADDRESS: mask
+  DOB: mask
+  GENDER: mask
   PEM_PRIVATE_KEY: block
   AWS_ACCESS_KEY: block
   AWS_SECRET_KEY: block
@@ -150,7 +168,10 @@ See [LIMITATIONS.md](LIMITATIONS.md) for the full list. Key points:
 - Adversarial evasion (obfuscation, spacing, encodings, homoglyphs) was not
   tested.
 - Text that was not detected still reaches the upstream provider.
-- `PERSON` needs the optional neural extra and is not enabled by default.
+- Rule-based `PERSON`, `ADDRESS`, `DOB` and `GENDER` detection relies on visible
+  document labels or common card layouts. Arbitrary names and addresses in free
+  prose are not detected by the default rules; the optional neural `PERSON` path
+  exists for extra name detection but was not measured.
 - Static keys only, single process, one SQLite audit file, no tenancy or key
   rotation, no encryption at rest.
 - Audit rows hold metadata only (counts, decision, latency), so requests cannot

@@ -106,17 +106,22 @@ def parse_bearer(header_value: str | None) -> str | None:
     return token or None
 
 
-def _write_keys_file(path: Path, entries: list[KeyEntry]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+def save_keys(path: str | Path, entries: Sequence[KeyEntry]) -> None:
+    """Atomically write the keys file, storing only hashes, with mode 0600."""
+    file_path = Path(path)
+    file_path.parent.mkdir(parents=True, exist_ok=True)
     rows = [{"id": entry.id, "sha256": entry.sha256} for entry in entries]
-    if path.suffix.lower() == ".json":
-        path.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    if file_path.suffix.lower() == ".json":
+        text = json.dumps(rows, indent=2) + "\n"
     else:
-        path.write_text(yaml.safe_dump(rows, sort_keys=False), encoding="utf-8")
+        text = yaml.safe_dump(rows, sort_keys=False)
+    tmp_path = file_path.with_name(f".{file_path.name}.tmp")
+    tmp_path.write_text(text, encoding="utf-8")
     try:
-        path.chmod(0o600)
+        tmp_path.chmod(0o600)
     except OSError:
         pass
+    tmp_path.replace(file_path)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -142,7 +147,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     existing = []
             existing = [item for item in existing if item.id != entry.id]
             existing.append(entry)
-            _write_keys_file(out_path, existing)
+            save_keys(out_path, existing)
         print("Store this key now; it is not shown again:")
         print(raw_key)
         print("YAML entry:")

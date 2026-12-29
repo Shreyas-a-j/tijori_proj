@@ -6,8 +6,10 @@ the listed identifiers in the tested scenarios", not more.
 
 ## Shape of the API
 
-- **One endpoint, non-streaming.** It answers a single OpenAI-style request and
-  returns one complete reply. `stream: true` is out of scope.
+- **API endpoint is non-streaming.** `POST /v1/chat/completions` answers one
+  OpenAI-style request with one complete reply; `stream: true` is out of scope
+  there. The browser app's `/ui/chat` endpoint streams over SSE and restores
+  placeholders incrementally in the browser.
 - **Text only.** Images, files, audio and tool call arguments are out of scope.
 - **One upstream call per request.** No retries, failover or fan-out.
 - **Prompt injection is out of scope.** Text that tells the model to leak data is
@@ -37,9 +39,14 @@ the listed identifiers in the tested scenarios", not more.
   like an Aadhaar can be masked; a phone number split across lines can be
   missed.
 - **Languages were not studied.** Only the languages in the corpus were tried.
-- **Names need the optional neural path.** `PERSON` is not found by the default
-  build. With the neural extras it can be found, but that path was not measured:
-  no neural latency or quality number exists in the report.
+- **Document-field detection is label/layout based.** The default build finds
+  `PERSON`, `ADDRESS`, `DOB` and `GENDER` from labelled fields (including
+  label-only lines whose value is on the next line) and from common
+  identity-card layouts, such as a name line next to DOB or gender on an
+  Aadhaar/PAN-like card. Arbitrary names and addresses in free prose, or fields
+  printed without a label or a recognised layout cue, can still pass through.
+  The optional neural `PERSON` path was not measured: no neural latency or
+  quality number exists in the report.
 - **The upstream provider still receives all non-detected text.** Masking removes
   the values that were found. The rest of your prompt — context, names of
   places, account details, medical facts, free text — reaches the provider as
@@ -47,14 +54,37 @@ the listed identifiers in the tested scenarios", not more.
 
 ## Identity, keys and data
 
-- **Static API keys only.** A key is a static string in a keys file. There is no
-  rotation, expiry, scope or revocation flow.
+- **Static API keys only.** A key is a static string in a keys file. The browser
+  app can generate named keys and revoke them, but there is no automatic
+  rotation, expiry or per-key scope.
 - **No tenant isolation.** All keys share one process, one policy and one audit
   database. There is no per-tenant policy, quota, rate limit or data separation.
-  Do not serve two customers from one instance.
-- **The vault is per request, in memory.** Placeholders are mapped back to values
-  for the reply of the same request only. Nothing is stored for a later request,
-  so a follow-up call cannot re-use an earlier placeholder.
+  Do not serve two customers from one instance. Browser workspaces are separate
+  local records keyed by client key in one browser profile; they are not a
+  server-side tenancy boundary.
+- **Browser workspace data is local and unencrypted.** In the web app,
+  conversations, uploaded document text, outputs, provider settings and the
+  masked export tray are stored in this browser's IndexedDB. The extension
+  stores per-workspace provider settings and the masked-only session tray in
+  `chrome.storage.local`. Raw client keys stay in session storage; online
+  provider API keys are session-only and are not persisted in the workspace
+  record. Anyone with access to the browser profile can read the workspace
+  data, so use a separate browser profile and device controls.
+- **The ChatGPT bridge is DOM- and path-specific.** Its content script runs
+  only on `chatgpt.com` and `chat.openai.com`, relies on the current composer,
+  send-control and reply selectors, and only masks the prompt submitted from
+  that composer. It does not cover other sites, earlier conversation turns,
+  requests made outside the composer, other extensions or browser changes, and
+  a ChatGPT redesign can break interception or restoration. Restored replies
+  are shown in a local panel; if restoration is unavailable, the masked reply
+  is shown instead.
+- **Vaults are short-lived and in memory.** Chat and document requests map
+  placeholders back to values only for that response. The separate `/ui/mask`
+  helper keeps a transient, client-key-bound session in process memory (with a
+  TTL and session cap) so `/ui/restore` can restore placeholders for the same
+  key; nothing is written to disk or the audit log, and the mapping is lost on
+  expiry, eviction or gateway restart. A follow-up chat request cannot re-use an
+  earlier placeholder.
 - **The audit log is metadata only, by design.** It keeps timestamp, key id,
   entity counts, decision and latency. Because it keeps no request text, you
   cannot replay a request or prove after the fact what a specific request
