@@ -308,6 +308,7 @@ mark.hl { border-radius: 4px; padding: 1px 2px; color: inherit; }
 mark.hl-mask { background: #f7e5b7; box-shadow: inset 0 -1px 0 rgba(168, 106, 22, .35); }
 mark.hl-block { background: #f5cdc8; box-shadow: inset 0 -1px 0 rgba(168, 64, 58, .4); }
 mark.hl-allow { background: #d6eee5; }
+mark.ph { color: #8a5a14; font-weight: 700; background: #f7e5b7; border: 1px solid rgba(168, 106, 22, .35); border-radius: 5px; padding: 0 4px; }
 .proof-error { border: 1px solid rgba(168, 64, 58, .22); background: var(--danger-soft); color: var(--danger); border-radius: 11px; padding: 8px 10px; font-size: 11px; }
 
 .composer-wrap { flex: none; padding: 8px 11px 11px; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .52); }

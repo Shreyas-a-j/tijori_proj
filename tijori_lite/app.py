@@ -244,7 +244,11 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     async def ui() -> FileResponse:
-        return FileResponse(UI_PAGE, media_type="text/html")
+        return FileResponse(
+            UI_PAGE,
+            media_type="text/html",
+            headers={"Cache-Control": "no-cache"},
+        )
 
     @app.get("/manifest.webmanifest", include_in_schema=False)
     async def manifest() -> FileResponse:

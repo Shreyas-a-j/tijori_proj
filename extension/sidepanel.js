@@ -1079,10 +1079,32 @@
       if (start > cursor) container.appendChild(document.createTextNode(source.slice(cursor, start)));
       const action = finding.action === "block" ? "hl-block" : finding.action === "allow" ? "hl-allow" : "hl-mask";
       const mark = el("mark", "hl " + action, source.slice(start, end));
+      if (finding.entity_type) mark.title = String(finding.entity_type);
       container.appendChild(mark);
       cursor = end;
     });
     if (cursor < source.length) container.appendChild(document.createTextNode(source.slice(cursor)));
+  }
+
+  function fillPlaceholders(container, text) {
+    const value = String(text || "");
+    const pattern = /(<TJ_[A-Z0-9_]+_\d+_[0-9a-f]{6}>|\[[A-Z0-9_]+_\d+\]|\[REDACTED[^\]]*\])/g;
+    let last = 0;
+    let match;
+    while ((match = pattern.exec(value)) !== null) {
+      if (match.index > last) {
+        container.appendChild(document.createTextNode(value.slice(last, match.index)));
+      }
+      const placeholder = match[0];
+      const mark = el("mark", "ph", placeholder);
+      const tagged = /^<TJ_([A-Z0-9_]+)_\d+_[0-9a-f]{6}>$/.exec(placeholder);
+      mark.title = tagged ? "Masked " + tagged[1] : "Masked placeholder";
+      container.appendChild(mark);
+      last = match.index + placeholder.length;
+    }
+    if (last < value.length) {
+      container.appendChild(document.createTextNode(value.slice(last)));
+    }
   }
 
   function renderContextChips() {
@@ -1665,7 +1687,9 @@
         role.style.marginTop = "6px";
         role.style.marginBottom = "2px";
         sent.appendChild(role);
-        sent.appendChild(el("pre", "proof-text", message.content || ""));
+        const maskedPre = el("pre", "proof-text");
+        fillPlaceholders(maskedPre, message.content || "");
+        sent.appendChild(maskedPre);
       });
     }
     wrap.appendChild(sent);
@@ -1674,7 +1698,9 @@
     if (rawReply) {
       const rawBlock = el("div", "proof-block");
       rawBlock.appendChild(el("h4", "", "Model reply — before restoring placeholders"));
-      rawBlock.appendChild(el("pre", "proof-text", typeof rawReply === "string" ? rawReply : duplicateJson(rawReply)));
+      const rawPre = el("pre", "proof-text");
+      fillPlaceholders(rawPre, typeof rawReply === "string" ? rawReply : duplicateJson(rawReply));
+      rawBlock.appendChild(rawPre);
       wrap.appendChild(rawBlock);
     }
     if (proof.reply) {

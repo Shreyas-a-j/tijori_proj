@@ -133,6 +133,10 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         assert "scheduleOnlineModelFetch" in panel_js
         assert "pickFetchedModel" in panel_js
         assert "Paste an API key to load models." in panel_js
+        assert "fillPlaceholders(maskedPre, message.content || \"\")" in panel_js
+        assert "fillPlaceholders(rawPre, typeof rawReply === \"string\"" in panel_js
+        panel_css = archive.read("sidepanel.css").decode("utf-8")
+        assert "mark.ph" in panel_css
         background_js = archive.read("background.js").decode("utf-8")
         assert "/ui/mask" in background_js
         assert "/ui/restore" in background_js

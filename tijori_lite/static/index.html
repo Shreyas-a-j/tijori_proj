@@ -627,10 +627,10 @@
   .outbound-item { margin-top: 7px; border-top: 1px solid var(--line); padding-top: 7px; }
   .outbound-role { font-size: 9.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
   mark.hl { border-radius: 4px; padding: 1px 2px; color: inherit; }
-  mark.hl-mask { background: var(--mask-bg); box-shadow: inset 0 -1px 0 var(--mask-border); }
+  mark.hl-mask { background: var(--mask-bg); box-shadow: inset 0 -1px 0 var(--mask-border); border-radius: 4px; padding: 1px 2px; }
   mark.hl-block { background: var(--danger-soft); box-shadow: inset 0 -1px 0 var(--danger-border); }
   mark.hl-allow { background: var(--allow-bg); }
-  .ph { color: var(--mask-fg); font-weight: 650; background: var(--mask-bg); border-radius: 4px; padding: 0 3px; }
+  .ph { color: var(--mask-fg); font-weight: 700; background: var(--mask-bg); border: 1px solid var(--mask-border); border-radius: 5px; padding: 0 4px; }
 
   /* Documents */
   .view-card { padding: 22px; width: 100%; max-width: 1080px; margin: 0 auto; }
@@ -2881,7 +2881,7 @@
       const placeholder = match[0];
       const mark = el("mark", "ph", placeholder);
       const tagged = /^<TJ_([A-Z0-9_]+)_\d+_[0-9a-f]{6}>$/.exec(placeholder);
-      if (tagged) mark.title = tagged[1];
+      mark.title = tagged ? "Masked " + tagged[1] : "Masked placeholder";
       container.appendChild(mark);
       last = match.index + placeholder.length;
     }
@@ -3344,7 +3344,7 @@
     const beforeCard = el("div", "step-card");
     const beforeTitle = el("div", "step-title");
     beforeTitle.appendChild(el("span", "", "Before masking — your message"));
-    const beforeSub = el("span", "step-sub", "Matches highlighted");
+    const beforeSub = el("span", "step-sub", "Masked spans highlighted");
     beforeTitle.appendChild(beforeSub);
     beforeCard.appendChild(beforeTitle);
     const beforeText = el("div", "proof-text proof-before");
@@ -3363,7 +3363,7 @@
     const outboundCard = el("div", "step-card");
     const outTitle = el("div", "step-title");
     outTitle.appendChild(el("span", "", blocked ? "Stopped at gateway" : "Sent to model — masked payload"));
-    outTitle.appendChild(el("span", "step-sub", blocked ? "Nothing forwarded" : "Exact outbound body"));
+    outTitle.appendChild(el("span", "step-sub", blocked ? "Nothing forwarded" : "Exact outbound body · masked tokens highlighted"));
     outboundCard.appendChild(outTitle);
     if (blocked) {
       const types = blockedTypes.length ? blockedTypes.join(", ") : "policy rule";

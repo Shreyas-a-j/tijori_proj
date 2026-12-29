@@ -131,8 +131,10 @@ def test_ui_gateway_proof_highlights_masked_placeholders(
     assert 'fillPlaceholders(maskedPre, maskedContent || "(no content)")' in html
     assert "fillPlaceholders(pre, stringifyMessageContent(message.content))" in html
     assert 'fillPlaceholders(pre, typeof rawReply === "string"' in html
-    assert 'mark.title = tagged[1]' in html
+    assert 'mark.title = tagged ? "Masked " + tagged[1] : "Masked placeholder"' in html
     assert 'el("mark", "ph", placeholder)' in html
+    assert "masked tokens highlighted" in html
+    assert "Masked spans highlighted" in html
 
 
 def test_ui_provider_auto_selects_loaded_model_when_current_is_stale(
