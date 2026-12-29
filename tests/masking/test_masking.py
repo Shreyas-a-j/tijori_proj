@@ -7,7 +7,7 @@ import time
 import pytest
 
 from tijori_lite.contracts import Finding, MaskResult
-from tijori_lite.masking import Vault, apply_policy
+from tijori_lite.masking import Vault, apply_policy, resolve_findings
 
 
 class FakePolicy:
@@ -430,3 +430,178 @@ def test_restore_regex_has_no_catastrophic_backtracking() -> None:
     assert v.restore(adversarial) == adversarial
     elapsed = time.perf_counter() - t0
     assert elapsed < 1.0, f"restore took too long: {elapsed:.3f}s"
+
+
+# --- Repeated value propagation tests ---
+
+
+def test_repeated_masked_name_reuses_the_same_placeholder() -> None:
+    v = Vault()
+    policy = FakePolicy({"PERSON": "mask"})
+    name = "Asha Rao"
+    text = f"Name: {name}. {name} called today."
+    first = text.index(name)
+    findings = [F("PERSON", first, first + len(name))]
+    res = apply_policy(text, findings, policy, v)
+    placeholders = re.findall(r"<TJ_PERSON_\d+_[0-9a-f]{6}>", res.text)
+    assert len(placeholders) == 2
+    assert placeholders[0] == placeholders[1]
+    assert name not in res.text
+    assert res.counts == {"PERSON": 2}
+    assert res.masked_count == 2
+    assert v.issued == 1
+    assert v.restore(res.text) == text
+
+
+@pytest.mark.parametrize(
+    ("entity_type", "value"),
+    [("ADDRESS", "12 MG Road, Pune"), ("DOB", "01/01/1990")],
+)
+def test_repeated_address_or_dob_reuses_the_same_placeholder(
+    entity_type: str, value: str
+) -> None:
+    v = Vault()
+    policy = FakePolicy({entity_type: "mask"})
+    text = f"First: {value}. Again: {value}."
+    first = text.index(value)
+    findings = [F(entity_type, first, first + len(value))]
+    res = apply_policy(text, findings, policy, v)
+    placeholders = re.findall(
+        rf"<TJ_{entity_type}_\d+_[0-9a-f]{{6}}>", res.text
+    )
+    assert len(placeholders) == 2
+    assert placeholders[0] == placeholders[1]
+    assert value not in res.text
+    assert res.counts == {entity_type: 2}
+    assert res.masked_count == 2
+    assert v.restore(res.text) == text
+
+
+def test_non_repeated_value_is_masked_once_and_other_text_unchanged() -> None:
+    v = Vault()
+    policy = FakePolicy({"PERSON": "mask"})
+    name = "Asha Rao"
+    text = f"Hello {name}, welcome aboard."
+    start = text.index(name)
+    res = apply_policy(text, [F("PERSON", start, start + len(name))], policy, v)
+    placeholders = re.findall(r"<TJ_PERSON_\d+_[0-9a-f]{6}>", res.text)
+    assert len(placeholders) == 1
+    assert res.counts == {"PERSON": 1}
+    assert res.text.endswith(", welcome aboard.")
+    assert v.restore(res.text) == text
+
+
+def test_no_findings_leaves_text_unchanged() -> None:
+    v = Vault()
+    policy = FakePolicy({"PERSON": "mask"})
+    text = "Nothing sensitive here."
+    res = apply_policy(text, [], policy, v)
+    assert res.text == text
+    assert res.counts == {}
+    assert res.masked_count == 0
+
+
+def test_allow_findings_are_not_propagated() -> None:
+    v = Vault()
+    policy = FakePolicy({"EMAIL": "allow"})
+    text = "mail a@b.com or a@b.com"
+    first = text.index("a@b.com")
+    findings = [F("EMAIL", first, first + len("a@b.com"))]
+    res = apply_policy(text, findings, policy, v)
+    assert res.text == text
+    assert res.counts == {"EMAIL": 1}
+    assert res.masked_count == 0
+
+
+def test_blocked_request_keeps_current_behavior_without_propagation() -> None:
+    v = Vault()
+    policy = FakePolicy({"PEM_PRIVATE_KEY": "block", "PAN": "mask"})
+    pem = "-----BEGIN RSA-----"
+    pan = "ABCDE1234F"
+    text = f"key={pem} PAN {pan} again {pan}"
+    pem_start = text.index(pem)
+    pan_start = text.index(pan)
+    findings = [
+        F("PEM_PRIVATE_KEY", pem_start, pem_start + len(pem)),
+        F("PAN", pan_start, pan_start + len(pan)),
+    ]
+    res = apply_policy(text, findings, policy, v)
+    assert res.blocked is True
+    assert res.text == ""
+    assert res.counts == {"PEM_PRIVATE_KEY": 1, "PAN": 1}
+    assert res.masked_count == 0
+
+
+def test_propagated_longer_value_wins_over_existing_shorter_mask() -> None:
+    v = Vault()
+    policy = FakePolicy({"PERSON": "mask"})
+    name = "Asha Rao"
+    text = f"{name} called. {name} left."
+    second = text.index(name, 1)
+    # First spot only has a short detection; the second has the full name.
+    findings = [
+        F("PERSON", 0, 4, score=0.5),
+        F("PERSON", second, second + len(name), score=0.9),
+    ]
+    res = apply_policy(text, findings, policy, v)
+    placeholders = re.findall(r"<TJ_PERSON_\d+_[0-9a-f]{6}>", res.text)
+    assert len(placeholders) == 2
+    assert placeholders[0] == placeholders[1]
+    assert name not in res.text
+    assert res.counts == {"PERSON": 2}
+    assert res.masked_count == 2
+    assert v.issued == 1
+    assert v.restore(res.text) == text
+
+
+def test_partial_match_inside_a_larger_word_is_not_masked() -> None:
+    v = Vault()
+    policy = FakePolicy({"PERSON": "mask"})
+    text = "Asha called AshaRao today."
+    findings = [F("PERSON", 0, 4)]
+    res = apply_policy(text, findings, policy, v)
+    placeholders = re.findall(r"<TJ_PERSON_\d+_[0-9a-f]{6}>", res.text)
+    assert len(placeholders) == 1
+    assert "AshaRao" in res.text
+    assert res.counts == {"PERSON": 1}
+    assert res.masked_count == 1
+
+
+def test_single_character_value_is_not_propagated() -> None:
+    v = Vault()
+    policy = FakePolicy({"PERSON": "mask"})
+    text = "A B A"
+    res = apply_policy(text, [F("PERSON", 0, 1)], policy, v)
+    assert res.masked_count == 1
+    assert res.counts == {"PERSON": 1}
+    assert res.text.endswith(" B A")
+
+
+def test_resolve_findings_includes_propagated_occurrences() -> None:
+    policy = FakePolicy({"PERSON": "mask"})
+    name = "Asha Rao"
+    text = f"Name: {name}. {name} called."
+    first = text.index(name)
+    second = text.index(name, first + 1)
+    effective = resolve_findings(
+        text, [F("PERSON", first, first + len(name))], policy
+    )
+    assert [(f.entity_type, f.start, f.end, str(a)) for f, a in effective] == [
+        ("PERSON", first, first + len(name), "mask"),
+        ("PERSON", second, second + len(name), "mask"),
+    ]
+
+
+def test_collision_across_entity_types_is_deterministic() -> None:
+    v = Vault()
+    policy = FakePolicy({"IN_MOBILE": "mask", "PAN": "mask"})
+    value = "9876543210"
+    text = f"{value} {value} {value}"
+    findings = [F("PAN", 0, 10), F("IN_MOBILE", 11, 21)]
+    res = apply_policy(text, findings, policy, v)
+    placeholders = re.findall(r"<TJ_[A-Z_]+_\d+_[0-9a-f]{6}>", res.text)
+    assert len(placeholders) == 3
+    assert placeholders[2] == placeholders[1]
+    assert placeholders[2].startswith("<TJ_IN_MOBILE_")
+    assert res.counts == {"PAN": 1, "IN_MOBILE": 2}
+    assert v.restore(res.text) == text

@@ -28,7 +28,7 @@ from tijori_lite.documents import (
     build_docx,
     extract_text,
 )
-from tijori_lite.masking import Vault, apply_policy
+from tijori_lite.masking import Vault, apply_policy, resolve_findings
 
 logger = logging.getLogger("tijori_lite.ui")
 
@@ -290,9 +290,9 @@ class UiService:
                     500, "detection failed", "server_error", "detector_error"
                 ) from None
             try:
+                effective = resolve_findings(text, findings, self._policy)
                 message_findings: list[dict[str, Any]] = []
-                for finding in findings:
-                    action = self._policy.action_for(finding.entity_type)
+                for finding, action in effective:
                     action_value = action.value if hasattr(action, "value") else str(action)
                     message_findings.append(
                         {
@@ -304,7 +304,9 @@ class UiService:
                             "action": action_value,
                         }
                     )
-                result = apply_policy(text, findings, self._policy, vault)
+                result = apply_policy(
+                    text, findings, self._policy, vault, resolved=effective
+                )
             except Exception:
                 self._record(Decision.REJECTED_DETECTOR_ERROR, totals, key_id, started)
                 raise UiError(
@@ -441,9 +443,9 @@ class UiService:
             raise UiError(500, "detection failed", "server_error", "detector_error") from None
 
         try:
+            effective = resolve_findings(text, findings, self._policy)
             finding_trace: list[dict[str, Any]] = []
-            for finding in findings:
-                action = self._policy.action_for(finding.entity_type)
+            for finding, action in effective:
                 action_value = action.value if hasattr(action, "value") else str(action)
                 finding_trace.append(
                     {
@@ -453,7 +455,9 @@ class UiService:
                         "action": action_value,
                     }
                 )
-            result = apply_policy(text, findings, self._policy, Vault())
+            result = apply_policy(
+                text, findings, self._policy, Vault(), resolved=effective
+            )
         except Exception:
             self._record(Decision.REJECTED_DETECTOR_ERROR, {}, key_id, started)
             raise UiError(500, "policy processing failed", "server_error", "policy_error") from None

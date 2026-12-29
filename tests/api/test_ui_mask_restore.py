@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
+import re
 from pathlib import Path
 
 import httpx
@@ -11,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from tests.api.test_ui_features import PAN, _config
 from tijori_lite.app import create_app
+from tijori_lite.contracts import Finding
 from tijori_lite.masking.vault import Vault
 from tijori_lite.ui_service import MaskSessionStore
 
@@ -224,6 +227,115 @@ def test_mask_allowed_creates_restorable_session_without_counts(
         )
         assert restore.status_code == 200
         assert restore.json()["text"] == "Hello plain text."
+
+
+class _FirstOnlyDetector:
+    """Detects only the first occurrence of a value, like a field detector."""
+
+    def __init__(self, value: str, entity_type: str) -> None:
+        self.value = value
+        self.entity_type = entity_type
+
+    def detect(self, text: str) -> list[Finding]:
+        index = text.find(self.value)
+        if index == -1:
+            return []
+        return [
+            Finding(
+                entity_type=self.entity_type,
+                start=index,
+                end=index + len(self.value),
+            )
+        ]
+
+
+def test_mask_and_chat_trace_include_propagated_occurrences(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    detector = _FirstOnlyDetector("Asha Rao", "PERSON")
+    text = "Name: Asha Rao.\nAsha Rao called today."
+    with TestClient(app) as client:
+        app.state.ui._detector = detector
+        app.state.pipeline._detector = detector
+        masked = client.post(
+            "/ui/mask",
+            json={"messages": [{"role": "user", "content": text}]},
+            headers=AUTH,
+        )
+        assert masked.status_code == 200
+        mask_body = masked.json()
+        masked_text = mask_body["messages"][0]["content"]
+        mask_placeholders = re.findall(
+            r"<TJ_PERSON_\d+_[0-9a-f]{6}>", masked_text
+        )
+        assert len(mask_placeholders) == 2
+        assert mask_placeholders[0] == mask_placeholders[1]
+        assert "Asha Rao" not in masked_text
+        assert mask_body["entity_counts"] == {"PERSON": 2}
+        assert [item["action"] for item in mask_body["findings"]] == [
+            "mask",
+            "mask",
+        ]
+        assert len(mask_body["findings"]) == 2
+        assert "Asha Rao" not in json.dumps(mask_body)
+
+        chat = client.post(
+            "/ui/chat",
+            json={
+                "model": "mock-model",
+                "messages": [{"role": "user", "content": text}],
+            },
+            headers=AUTH,
+        )
+        assert chat.status_code == 200
+        trace = chat.json()["tijori_trace"]
+        trace_findings = trace["messages"][0]["findings"]
+        assert len(trace_findings) == 2
+        assert all(item["entity_type"] == "PERSON" for item in trace_findings)
+        assert all(item["action"] == "mask" for item in trace_findings)
+        outbound = trace["outbound"]["messages"][0]["content"]
+        outbound_placeholders = re.findall(
+            r"<TJ_PERSON_\d+_[0-9a-f]{6}>", outbound
+        )
+        assert len(outbound_placeholders) == 2
+        assert outbound_placeholders[0] == outbound_placeholders[1]
+        assert trace["messages"][0]["entity_counts"] == {"PERSON": 2}
+        received = _mock_received(clean_mock)
+        assert len(received) == 1
+        assert "Asha Rao" not in received[0]
+        assert received[0].count(outbound_placeholders[0]) == 2
+
+
+def test_document_findings_include_propagated_occurrences(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    detector = _FirstOnlyDetector("Asha Rao", "PERSON")
+    text = "Name: Asha Rao.\nAsha Rao called today."
+    with TestClient(app) as client:
+        app.state.ui._detector = detector
+        response = client.post(
+            "/ui/documents/process",
+            json={
+                "name": "note.txt",
+                "data_base64": base64.b64encode(text.encode("utf-8")).decode(
+                    "ascii"
+                ),
+            },
+            headers=AUTH,
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["entity_counts"] == {"PERSON": 2}
+    assert len(body["findings"]) == 2
+    assert all(item["action"] == "mask" for item in body["findings"])
+    placeholders = re.findall(
+        r"<TJ_PERSON_\d+_[0-9a-f]{6}>", body["masked_text"]
+    )
+    assert len(placeholders) == 2
+    assert placeholders[0] == placeholders[1]
+    assert "Asha Rao" not in body["masked_text"]
 
 
 def test_mask_session_store_caps_old_sessions() -> None:

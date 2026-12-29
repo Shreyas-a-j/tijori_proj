@@ -9,12 +9,14 @@ Security/behavior notes:
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable
 
 from tijori_lite.contracts import Action, Finding, MaskResult, PolicyLike
 from tijori_lite.masking.vault import Vault
 
 _ACTION_RANK: dict[str, int] = {"block": 3, "mask": 2, "allow": 1}
+_MIN_PROPAGATION_CHARS = 2
 
 
 def _norm_action(action: Action | str) -> str:
@@ -159,29 +161,122 @@ def _is_better(candidate: tuple[Finding, Action], current: tuple[Finding, Action
     return cand_f.end < cur_f.end
 
 
+def _is_word_char(ch: str) -> bool:
+    return ch == "_" or ch.isalnum()
+
+
+def _source_priority(pair: tuple[Finding, Action]) -> tuple[int, str, int, int]:
+    finding, action = pair
+    return (-_action_rank(action), finding.entity_type, finding.start, finding.end)
+
+
+def _propagate_masked_values(
+    text: str, resolved: list[tuple[Finding, Action]]
+) -> list[tuple[Finding, Action]]:
+    """Return derived findings for repeated occurrences of masked values.
+
+    Only exact, case-sensitive slice matches of kept MASK findings are used.
+    Values shorter than two characters or made only of whitespace are skipped.
+    Existing resolved spans are skipped so they are not counted twice.
+    """
+    sources: dict[str, tuple[Finding, Action]] = {}
+    for pair in resolved:
+        finding, action = pair
+        if _norm_action(action) != "mask":
+            continue
+        value = text[finding.start:finding.end]
+        if len(value) < _MIN_PROPAGATION_CHARS or not value.strip():
+            continue
+        current = sources.get(value)
+        if current is None or _source_priority(pair) < _source_priority(current):
+            sources[value] = pair
+    if not sources:
+        return []
+
+    parts: list[str] = []
+    for value in sorted(sources, key=lambda item: (-len(item), item)):
+        escaped = re.escape(value)
+        if _is_word_char(value[0]):
+            escaped = r"(?<!\w)" + escaped
+        if _is_word_char(value[-1]):
+            escaped = escaped + r"(?!\w)"
+        parts.append(escaped)
+    pattern = re.compile("|".join(parts))
+
+    resolved_spans = [(finding.start, finding.end) for finding, _ in resolved]
+    extra: list[tuple[Finding, Action]] = []
+    span_index = 0
+    for match in pattern.finditer(text):
+        start, end = match.start(), match.end()
+        if start == end:
+            continue
+        while (
+            span_index < len(resolved_spans)
+            and resolved_spans[span_index][1] <= start
+        ):
+            span_index += 1
+        if span_index < len(resolved_spans):
+            existing_start, existing_end = resolved_spans[span_index]
+            if existing_start <= start and end <= existing_end:
+                # Already covered by a kept finding; do not count it twice.
+                continue
+        source_finding, source_action = sources[match.group(0)]
+        derived = Finding(
+            entity_type=source_finding.entity_type,
+            start=start,
+            end=end,
+            score=source_finding.score,
+            source=source_finding.source,
+        )
+        extra.append((derived, source_action))
+    return extra
+
+
+def resolve_findings(
+    text: str,
+    findings: Iterable[Finding],
+    policy: PolicyLike,
+) -> list[tuple[Finding, Action]]:
+    """Validate findings, propagate masked values and resolve overlaps.
+
+    Effective findings include repeated occurrences of values whose resolved
+    action is MASK. Blocked requests skip propagation and keep the original
+    resolved findings.
+    """
+    text_len = len(text)
+    valid: list[tuple[Finding, Action]] = []
+    for finding in findings:
+        if not _is_valid_finding(finding, text_len):
+            continue
+        action = policy.action_for(finding.entity_type)
+        valid.append((finding, action))
+
+    resolved = _resolve_overlaps(valid)
+    if any(_norm_action(action) == "block" for _, action in resolved):
+        return resolved
+    extra = _propagate_masked_values(text, resolved)
+    if not extra:
+        return resolved
+    return _resolve_overlaps([*resolved, *extra])
+
+
 def apply_policy(
     text: str,
     findings: Iterable[Finding],
     policy: PolicyLike,
     vault: Vault,
+    *,
+    resolved: list[tuple[Finding, Action]] | None = None,
 ) -> MaskResult:
     """Apply policy actions to findings over text.
 
     Returns a MaskResult. If any kept finding is BLOCK, result is blocked and
     text is "" (to avoid accidental leakage). Masked findings are replaced with
-    vault-issued placeholders.
+    vault-issued placeholders. Pass ``resolved`` when the caller already called
+    :func:`resolve_findings` for the same text and findings.
     """
-    text_len = len(text)
-
-    # Collect valid findings with their resolved actions.
-    valid: list[tuple[Finding, Action]] = []
-    for f in findings:
-        if not _is_valid_finding(f, text_len):
-            continue
-        action = policy.action_for(f.entity_type)
-        valid.append((f, action))
-
-    resolved = _resolve_overlaps(valid)
+    if resolved is None:
+        resolved = resolve_findings(text, findings, policy)
 
     # Counts include every kept finding by entity_type (including allow).
     counts: dict[str, int] = {}
