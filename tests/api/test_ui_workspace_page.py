@@ -271,3 +271,32 @@ def test_ui_document_upload_does_not_create_masked_output_entry(
     assert "restoreWarningMessage" in html
     assert "showRestoreWarning" in html
     assert "proof-warning" in html
+
+
+def test_ui_chat_renders_safe_markdown_output(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    html = _html(tmp_path, clean_mock)
+    for marker in [
+        "renderMarkdownInto",
+        "renderMarkdownNodes",
+        "appendMarkdownInline",
+        "safeMarkdownUrl",
+        "md-table-wrap",
+        "renderMarkdownInto(streamNode.bubble, streamText)",
+        "renderMarkdownInto(node.bubble, reply)",
+    ]:
+        assert marker in html
+    # Assistant replies are rendered structurally, not as raw markdown text.
+    start = html.index("function normalizeMarkdown")
+    end = html.index("function addMessage", start)
+    markdown_source = html[start:end]
+    assert "innerHTML" not in markdown_source
+    assert "textContent" in markdown_source
+    assert 'link.rel = "noopener noreferrer"' in markdown_source
+    assert "javascript:" not in markdown_source
+    # Chat output uses compact, readable spacing and typography.
+    assert ".md p { margin: 0 0 12px; }" in html
+    assert ".md pre {" in html
+    assert ".md table {" in html
+    assert ".long-summary" in html
