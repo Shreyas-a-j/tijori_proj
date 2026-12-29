@@ -734,6 +734,7 @@
   .input-wrap input { padding-right: 58px; }
   .input-wrap .mini-btn { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); border: 0; background: var(--surface-muted); color: var(--ink-soft); border-radius: 7px; padding: 4px 7px; font-size: 10px; font-weight: 650; }
   .models-status { font-size: 10px; color: var(--muted); min-height: 14px; }
+  .model-picker { margin-top: 7px; }
   .provider-note { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 
   /* Modal, toasts */
@@ -1171,6 +1172,7 @@
                 <input id="online-model" type="text" list="online-model-list" spellcheck="false" placeholder="gpt-4o-mini">
                 <button class="btn btn-sm" type="button" id="online-refresh">Load models</button>
               </div>
+              <select id="online-model-select" class="model-picker" hidden aria-label="Available online models"></select>
               <datalist id="online-model-list"></datalist>
               <span class="models-status" id="online-models-status"></span>
             </div>
@@ -2204,12 +2206,35 @@
   function renderModelOptions(mode) {
     const list = $(mode + "-model-list");
     if (!list) return;
+    const models = state.provider[mode].models || [];
     list.textContent = "";
-    (state.provider[mode].models || []).forEach(function (name) {
+    models.forEach(function (name) {
       const option = document.createElement("option");
       option.value = name;
       list.appendChild(option);
     });
+    if (mode === "online") {
+      const picker = $("online-model-select");
+      if (!picker) return;
+      picker.textContent = "";
+      if (!models.length) {
+        picker.hidden = true;
+        return;
+      }
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose a loaded model (" + models.length + ")";
+      picker.appendChild(placeholder);
+      models.forEach(function (name) {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        picker.appendChild(option);
+      });
+      const current = (state.provider.online.model || "").trim();
+      picker.value = models.indexOf(current) !== -1 ? current : "";
+      picker.hidden = false;
+    }
   }
 
   function renderProviderForm() {
@@ -2334,7 +2359,6 @@
       }
       const models = body && Array.isArray(body.models) ? body.models : [];
       cfg.models = models;
-      renderModelOptions(mode);
       const previousModel = (cfg.model || "").trim();
       const currentMissing = mode === "online"
         && previousModel
@@ -2350,6 +2374,7 @@
           switched = true;
         }
       }
+      renderModelOptions(mode);
       if (status) {
         status.textContent = models.length
           ? models.length + " model" + (models.length === 1 ? "" : "s") + " found"
@@ -4006,6 +4031,14 @@
     });
     on("online-model", "change", function () {
       state.provider.online.model = this.value.trim();
+      renderModelOptions("online");
+      persistProvider();
+      updateProviderChrome();
+    });
+    on("online-model-select", "change", function () {
+      if (!this.value) return;
+      state.provider.online.model = this.value.trim();
+      if ($("online-model")) $("online-model").value = this.value;
       persistProvider();
       updateProviderChrome();
     });

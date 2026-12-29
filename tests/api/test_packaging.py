@@ -122,6 +122,7 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         assert "<script>" not in panel_html
         assert 'id="workspace-gate"' in panel_html
         assert 'id="gate-generate"' in panel_html
+        assert 'id="online-model-select"' in panel_html
         assert 'id="tray"' in panel_html
         assert 'id="tray-export"' in panel_html
         assert "Nothing exports automatically." in panel_html
@@ -129,6 +130,9 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         assert "/ui/workspaces" in panel_js
         assert "/ui/export" in panel_js
         assert "maskedPromptFromTrace" in panel_js
+        assert "scheduleOnlineModelFetch" in panel_js
+        assert "pickFetchedModel" in panel_js
+        assert "Paste an API key to load models." in panel_js
         background_js = archive.read("background.js").decode("utf-8")
         assert "/ui/mask" in background_js
         assert "/ui/restore" in background_js

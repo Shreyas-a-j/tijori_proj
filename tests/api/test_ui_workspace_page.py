@@ -148,6 +148,10 @@ def test_ui_provider_auto_selects_loaded_model_when_current_is_stale(
     assert "scheduleOnlineModelFetch(50)" in html
     assert "modelFetchSerial" in html
     assert '"Paste an API key to load models."' in html
+    assert 'id="online-model-select"' in html
+    assert "Choose a loaded model" in html
+    assert "picker.value = models.indexOf(current) !== -1 ? current : \"\"" in html
+    assert "gpt-4.1-mini" in html
 
 
 def test_ui_script_persists_workspaces_locally_and_masks_tray(
