@@ -48,6 +48,64 @@ SERVICE_WORKER = STATIC_DIR / "sw.js"
 KEY_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 MAX_PROVIDER_KEY_CHARS = 4096
 
+ONLINE_PROVIDERS: tuple[tuple[tuple[str, ...], str, str], ...] = (
+    (("sk-or-",), "openrouter", "https://openrouter.ai/api"),
+    (("gsk_",), "groq", "https://api.groq.com/openai"),
+    (("xai-",), "xai", "https://api.x.ai"),
+    (
+        ("sk-proj-", "sk-svcacct-", "sk-admin-", "sk-"),
+        "openai",
+        "https://api.openai.com",
+    ),
+)
+ONLINE_PROVIDER_MODELS: dict[str, str] = {
+    "openrouter": "openai/gpt-4o-mini",
+    "groq": "llama-3.3-70b-versatile",
+    "xai": "",
+    "openai": "gpt-4o-mini",
+}
+UNSUPPORTED_PROVIDER_PREFIXES: tuple[str, ...] = ("sk-ant-",)
+
+
+class _ProviderModelsError(Exception):
+    """Provider model-list failure with a safe status and code."""
+
+    def __init__(self, status_code: int, message: str, code: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
+        self.code = code
+
+
+def detect_online_provider(api_key: object) -> dict[str, str] | None:
+    """Detect provider settings from an online API key prefix.
+
+    Returns None for empty keys, unsupported prefixes and unknown formats.
+    """
+    if not isinstance(api_key, str):
+        return None
+    key = api_key.strip()
+    if not key:
+        return None
+    lowered = key.lower()
+    if any(lowered.startswith(prefix) for prefix in UNSUPPORTED_PROVIDER_PREFIXES):
+        return None
+    for prefixes, preset, base_url in ONLINE_PROVIDERS:
+        if any(key.startswith(prefix) for prefix in prefixes):
+            return {
+                "preset": preset,
+                "base_url": base_url,
+                "model": ONLINE_PROVIDER_MODELS[preset],
+            }
+    return None
+
+
+def _is_unsupported_provider_key(api_key: object) -> bool:
+    if not isinstance(api_key, str):
+        return False
+    lowered = api_key.strip().lower()
+    return any(lowered.startswith(prefix) for prefix in UNSUPPORTED_PROVIDER_PREFIXES)
+
 
 def _clean_base_url(value: object) -> str:
     if not isinstance(value, str):
@@ -71,13 +129,20 @@ def _build_provider_client(
     mode = provider.get("mode")
     if mode is not None and mode not in ("local", "online"):
         raise ValueError("provider mode must be local or online")
-    base_url = _clean_base_url(provider.get("base_url"))
     raw_key = provider.get("api_key", "")
     if raw_key is None:
         raw_key = ""
     if not isinstance(raw_key, str) or len(raw_key) > MAX_PROVIDER_KEY_CHARS:
         raise ValueError("provider api key is invalid")
     raw_key = raw_key.strip()
+    raw_base = provider.get("base_url")
+    if mode == "online":
+        if _is_unsupported_provider_key(raw_key):
+            raise ValueError("provider api key type is not supported")
+        detected = detect_online_provider(raw_key)
+        if detected is not None:
+            raw_base = detected["base_url"]
+    base_url = _clean_base_url(raw_base)
     extra = {"keep_alive": "30m"} if mode == "local" else None
     return UpstreamClient(
         base_url,
@@ -109,8 +174,18 @@ async def _fetch_provider_models(
     else:
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.get(url, headers=headers)
+    if response.status_code in (401, 403):
+        raise _ProviderModelsError(
+            401,
+            "API key was rejected by the provider",
+            "provider_key_rejected",
+        )
     if response.status_code != 200:
-        raise ValueError("provider returned an error")
+        raise _ProviderModelsError(
+            502,
+            "could not fetch models from the provider",
+            "provider_unreachable",
+        )
     data = response.json()
     names: list[str] = []
     if isinstance(data, dict):
@@ -469,15 +544,6 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "invalid_request_error",
                 "invalid_provider",
             )
-        try:
-            base_url = _clean_base_url(parsed.get("base_url"))
-        except ValueError:
-            return error_response(
-                400,
-                "provider base URL is invalid",
-                "invalid_request_error",
-                "invalid_provider",
-            )
         raw_key = parsed.get("api_key", "")
         if raw_key is None:
             raw_key = ""
@@ -489,9 +555,35 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "invalid_provider",
             )
         raw_key = raw_key.strip()
+        raw_base = parsed.get("base_url")
+        if mode == "online":
+            if _is_unsupported_provider_key(raw_key):
+                return error_response(
+                    400,
+                    "this provider API key type is not supported",
+                    "invalid_request_error",
+                    "unsupported_provider_key",
+                )
+            detected = detect_online_provider(raw_key)
+            if detected is not None:
+                raw_base = detected["base_url"]
+        try:
+            base_url = _clean_base_url(raw_base)
+        except ValueError:
+            return error_response(
+                400,
+                "provider base URL is invalid",
+                "invalid_request_error",
+                "invalid_provider",
+            )
         try:
             models = await _fetch_provider_models(
                 mode, base_url, raw_key, app.state.http_client
+            )
+        except _ProviderModelsError as exc:
+            logger.warning("provider model list failed")
+            return error_response(
+                exc.status_code, exc.message, "upstream_error", exc.code
             )
         except Exception:
             logger.warning("provider model list failed")
@@ -589,6 +681,14 @@ def create_app(config: Config | None = None) -> FastAPI:
         if isinstance(parsed, dict):
             request_payload = dict(parsed)
             request_payload.pop("stream", None)
+            provider_cfg = request_payload.get("provider")
+            if isinstance(provider_cfg, dict) and provider_cfg.get("mode") == "online":
+                detected = detect_online_provider(provider_cfg.get("api_key"))
+                if detected is not None:
+                    raw_model = request_payload.get("model")
+                    if not isinstance(raw_model, str) or not raw_model.strip():
+                        if detected["model"]:
+                            request_payload["model"] = detected["model"]
             if context_text:
                 raw_messages = request_payload.get("messages")
                 if isinstance(raw_messages, list):

@@ -149,11 +149,76 @@ def test_ui_provider_auto_selects_loaded_model_when_current_is_stale(
     assert "scheduleOnlineModelFetch(350)" in html
     assert "scheduleOnlineModelFetch(50)" in html
     assert "modelFetchSerial" in html
-    assert '"Paste an API key to load models."' in html
-    assert 'id="online-model-select"' in html
-    assert "Choose a loaded model" in html
-    assert "picker.value = models.indexOf(current) !== -1 ? current : \"\"" in html
     assert "gpt-4.1-mini" in html
+
+
+def test_ui_online_provider_is_key_only_and_auto_detected(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    html = _html(tmp_path, clean_mock)
+    start = html.index('id="provider-online-card"')
+    end = html.index('</div>\n        </div>', start)
+    online_card = html[start:end]
+    # Only the API key input and an auto-status line remain.
+    assert 'id="online-key"' in online_card
+    assert 'id="online-key-toggle"' in online_card
+    assert 'id="online-models-status"' in online_card
+    for removed in [
+        "online-preset",
+        "online-url",
+        'id="online-model"',
+        "online-model-select",
+        "online-model-list",
+        "online-refresh",
+        "Load models",
+        "Provider preset",
+        "Base URL",
+    ]:
+        assert removed not in online_card
+    # Local provider controls stay intact.
+    local_start = html.index('id="provider-local-card"')
+    local_card = html[local_start:start]
+    assert 'id="local-url"' in local_card
+    assert 'id="local-model"' in local_card
+    assert 'id="local-refresh"' in local_card
+    assert "Load models" in local_card
+    # Provider detection helper, base URLs, models and safe statuses.
+    for marker in [
+        "function detectOnlineProvider(apiKey)",
+        "function applyDetectedOnlineProvider(key)",
+        "function setOnlineStatus(message, kind)",
+        "ONLINE_PROVIDERS",
+        "UNSUPPORTED_KEY_PREFIXES",
+        "sk-or-",
+        "https://openrouter.ai/api",
+        "openai/gpt-4o-mini",
+        "gsk_",
+        "https://api.groq.com/openai",
+        "llama-3.3-70b-versatile",
+        "xai-",
+        "https://api.x.ai",
+        "sk-proj-",
+        "sk-svcacct-",
+        "sk-admin-",
+        "https://api.openai.com",
+        "sk-ant-",
+        "Anthropic API keys are not supported",
+        "API key rejected.",
+        "Could not reach provider.",
+        'Connected · ',
+        'state.provider.mode = "online"',
+        "scheduleOnlineModelFetch(350)",
+        "base_url: detected.baseUrl",
+        "api_key: String(cfg.apiKey || \"\").trim()",
+    ]:
+        assert marker in html
+    # Stale saved online base URL/model values are overridden on load.
+    assert "base.online.preset = detected.preset" in html
+    assert "base.online.baseUrl = detected.baseUrl" in html
+    assert "base.online.model = detected.model" in html
+    # No visible manual model-loading control in the online card.
+    assert 'id="online-model-select"' not in html
+    assert '"Paste an API key to load models."' not in html
 
 
 def test_ui_script_persists_workspaces_locally_and_masks_tray(

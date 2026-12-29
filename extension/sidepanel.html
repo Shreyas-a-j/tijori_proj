@@ -187,36 +187,13 @@
 
         <div class="provider-panel hidden" id="provider-online">
           <div class="field">
-            <label for="online-preset">Provider preset</label>
-            <select id="online-preset">
-              <option value="openai">OpenAI</option>
-              <option value="openrouter">OpenRouter</option>
-              <option value="groq">Groq</option>
-              <option value="custom">Custom OpenAI-compatible</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="online-url">Base URL</label>
-            <input id="online-url" type="url" spellcheck="false" placeholder="https://api.openai.com">
-            <span class="field-hint">Without <code>/v1</code>; the gateway appends the chat completions path. A trailing <code>/v1</code> is accepted.</span>
-          </div>
-          <div class="field">
             <label for="online-key">Provider API key</label>
             <div class="input-wrap">
               <input id="online-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
               <button class="mini-btn" type="button" id="online-key-toggle">Show</button>
             </div>
             <span class="field-hint">Held in extension session storage only and sent with masked chat requests. Never written to the keys file or logs.</span>
-          </div>
-          <div class="field">
-            <label for="online-model">Model</label>
-            <div class="inline-row">
-              <input id="online-model" type="text" list="online-model-list" spellcheck="false" placeholder="gpt-4o-mini">
-              <button class="btn btn-sm" type="button" id="online-refresh">Load models</button>
-            </div>
-            <select id="online-model-select" class="model-picker" hidden aria-label="Available online models"></select>
-            <datalist id="online-model-list"></datalist>
-            <span class="models-status" id="online-models-status"></span>
+            <span class="models-status" id="online-models-status" role="status"></span>
           </div>
         </div>
 

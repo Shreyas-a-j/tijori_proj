@@ -122,7 +122,18 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         assert "<script>" not in panel_html
         assert 'id="workspace-gate"' in panel_html
         assert 'id="gate-generate"' in panel_html
-        assert 'id="online-model-select"' in panel_html
+        assert 'id="online-key"' in panel_html
+        assert 'id="online-models-status"' in panel_html
+        assert 'id="online-model-select"' not in panel_html
+        assert 'id="online-preset"' not in panel_html
+        online_start = panel_html.index('id="provider-online"')
+        online_end = panel_html.index("</section>", online_start)
+        online_panel = panel_html[online_start:online_end]
+        assert "Load models" not in online_panel
+        assert 'id="online-url"' not in online_panel
+        assert 'id="online-model"' not in online_panel
+        assert 'id="local-url"' in panel_html
+        assert 'id="local-refresh"' in panel_html
         assert 'id="tray"' in panel_html
         assert 'id="tray-export"' in panel_html
         assert "Nothing exports automatically." in panel_html
@@ -132,7 +143,22 @@ def test_extension_build_produces_publishable_zip(tmp_path: Path) -> None:
         assert "maskedPromptFromTrace" in panel_js
         assert "scheduleOnlineModelFetch" in panel_js
         assert "pickFetchedModel" in panel_js
-        assert "Paste an API key to load models." in panel_js
+        assert "function detectOnlineProvider(apiKey)" in panel_js
+        assert "function applyDetectedOnlineProvider(key)" in panel_js
+        assert "ONLINE_PROVIDERS" in panel_js
+        assert "sk-or-" in panel_js
+        assert "https://openrouter.ai/api" in panel_js
+        assert "openai/gpt-4o-mini" in panel_js
+        assert "gsk_" in panel_js
+        assert "https://api.groq.com/openai" in panel_js
+        assert "llama-3.3-70b-versatile" in panel_js
+        assert "xai-" in panel_js
+        assert "https://api.x.ai" in panel_js
+        assert "sk-ant-" in panel_js
+        assert "state.provider.mode = \"online\"" in panel_js
+        assert "base_url: detected.baseUrl" in panel_js
+        assert "Paste an API key to load models." not in panel_js
+        assert 'id="online-model-select"' not in panel_js
         assert "fillPlaceholders(maskedPre, message.content || \"\")" in panel_js
         assert "fillPlaceholders(rawPre, typeof rawReply === \"string\"" in panel_js
         panel_css = archive.read("sidepanel.css").decode("utf-8")

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import mock_received, write_keys_file
@@ -259,6 +260,78 @@ def test_ui_chat_rejects_invalid_provider_settings(
         rows = app.state.pipeline._audit.fetch_recent()
     assert mock_received(clean_mock) == []
     assert rows and all(row["decision"] == "rejected_invalid" for row in rows)
+
+
+def test_detect_online_provider_from_key_prefix() -> None:
+    from tijori_lite.app import detect_online_provider
+
+    assert detect_online_provider("sk-or-v1-abc") == {
+        "preset": "openrouter",
+        "base_url": "https://openrouter.ai/api",
+        "model": "openai/gpt-4o-mini",
+    }
+    assert detect_online_provider("  gsk_test  ") == {
+        "preset": "groq",
+        "base_url": "https://api.groq.com/openai",
+        "model": "llama-3.3-70b-versatile",
+    }
+    assert detect_online_provider("xai-test") == {
+        "preset": "xai",
+        "base_url": "https://api.x.ai",
+        "model": "",
+    }
+    for key in ("sk-proj-abc", "sk-svcacct-abc", "sk-admin-abc", "sk-abc"):
+        assert detect_online_provider(key) == {
+            "preset": "openai",
+            "base_url": "https://api.openai.com",
+            "model": "gpt-4o-mini",
+        }
+    assert detect_online_provider("sk-ant-api03-abc") is None
+    assert detect_online_provider("unknown-key") is None
+    assert detect_online_provider("") is None
+    assert detect_online_provider(None) is None
+
+
+def test_build_provider_client_uses_detected_base_url_for_known_prefix(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    from tijori_lite.app import _build_provider_client
+
+    cfg = _config(tmp_path, clean_mock)
+    client = _build_provider_client(
+        {
+            "mode": "online",
+            "base_url": "http://127.0.0.1:1",
+            "api_key": "sk-or-test",
+        },
+        cfg,
+    )
+    assert client._url == "https://openrouter.ai/api/v1/chat/completions"
+    with pytest.raises(ValueError):
+        _build_provider_client(
+            {
+                "mode": "online",
+                "base_url": "http://127.0.0.1:1",
+                "api_key": "sk-ant-test",
+            },
+            cfg,
+        )
+
+
+def test_ui_models_rejects_unsupported_provider_key_without_network(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        response = client.post(
+            "/ui/models",
+            json={"mode": "online", "api_key": "sk-ant-secret-test"},
+            headers=AUTH,
+        )
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "unsupported_provider_key"
+    assert "sk-ant-secret-test" not in response.text
+    assert mock_received(clean_mock) == []
 
 
 def test_ui_models_lists_local_and_online_models(tmp_path: Path, clean_mock: str) -> None:

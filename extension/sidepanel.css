@@ -201,7 +201,7 @@ input[type="text"], input[type="url"], input[type="password"], select, textarea 
 input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(12, 92, 75, .55); box-shadow: 0 0 0 3px rgba(18, 122, 100, .1); }
 .field-hint, .models-status { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
 .models-status.ok { color: var(--jade); }
-.model-picker { margin-top: 6px; }
+.models-status.error { color: var(--danger); }
 .input-wrap { display: flex; gap: 6px; }
 .input-wrap input { flex: 1; min-width: 0; }
 .inline-row { display: flex; gap: 6px; }

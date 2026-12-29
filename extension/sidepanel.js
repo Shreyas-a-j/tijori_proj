@@ -14,8 +14,75 @@
     openai: { baseUrl: "https://api.openai.com", model: "gpt-4o-mini" },
     openrouter: { baseUrl: "https://openrouter.ai/api", model: "openai/gpt-4o-mini" },
     groq: { baseUrl: "https://api.groq.com/openai", model: "llama-3.3-70b-versatile" },
+    xai: { baseUrl: "https://api.x.ai", model: "" },
     custom: { baseUrl: "", model: "" }
   };
+
+  const ONLINE_PROVIDERS = [
+    { preset: "openrouter", label: "OpenRouter", prefixes: ["sk-or-"], baseUrl: PRESETS.openrouter.baseUrl, model: PRESETS.openrouter.model },
+    { preset: "groq", label: "Groq", prefixes: ["gsk_"], baseUrl: PRESETS.groq.baseUrl, model: PRESETS.groq.model },
+    { preset: "xai", label: "xAI", prefixes: ["xai-"], baseUrl: PRESETS.xai.baseUrl, model: PRESETS.xai.model },
+    { preset: "openai", label: "OpenAI", prefixes: ["sk-proj-", "sk-svcacct-", "sk-admin-", "sk-"], baseUrl: PRESETS.openai.baseUrl, model: PRESETS.openai.model }
+  ];
+  const UNSUPPORTED_KEY_PREFIXES = ["sk-ant-"];
+
+  function detectOnlineProvider(apiKey) {
+    const key = String(apiKey || "").trim();
+    if (!key) return { ok: false, reason: "empty", message: "Paste a provider API key." };
+    const lower = key.toLowerCase();
+    for (let i = 0; i < UNSUPPORTED_KEY_PREFIXES.length; i += 1) {
+      if (lower.indexOf(UNSUPPORTED_KEY_PREFIXES[i]) === 0) {
+        return {
+          ok: false,
+          reason: "unsupported",
+          message: "Anthropic API keys are not supported. Use an OpenAI, OpenRouter, Groq or xAI key."
+        };
+      }
+    }
+    for (let i = 0; i < ONLINE_PROVIDERS.length; i += 1) {
+      const provider = ONLINE_PROVIDERS[i];
+      for (let j = 0; j < provider.prefixes.length; j += 1) {
+        if (key.indexOf(provider.prefixes[j]) === 0) {
+          return {
+            ok: true,
+            preset: provider.preset,
+            label: provider.label,
+            baseUrl: provider.baseUrl,
+            model: provider.model
+          };
+        }
+      }
+    }
+    return {
+      ok: false,
+      reason: "unsupported",
+      message: "Unsupported API key format. Use an OpenAI, OpenRouter, Groq or xAI key."
+    };
+  }
+
+  function applyDetectedOnlineProvider(key) {
+    const cfg = state.provider.online;
+    cfg.apiKey = String(key || "").trim();
+    const detected = detectOnlineProvider(cfg.apiKey);
+    cfg.models = [];
+    if (!detected.ok) {
+      cfg.preset = "custom";
+      cfg.baseUrl = "";
+      cfg.model = "";
+      return detected;
+    }
+    cfg.preset = detected.preset;
+    cfg.baseUrl = detected.baseUrl;
+    cfg.model = detected.model;
+    return detected;
+  }
+
+  function setOnlineStatus(message, kind) {
+    const status = $("online-models-status");
+    if (!status) return;
+    status.textContent = message || "";
+    status.className = "models-status" + (kind ? " " + kind : "");
+  }
 
   function defaultProvider() {
     return {
@@ -187,10 +254,10 @@
       if (state.gatewayOk && state.provider.mode === "local" && !state.provider.local.models.length) {
         fetchModels("local", true);
       }
-      if (state.gatewayOk && state.provider.online.apiKey && !state.provider.online.models.length) {
+      if (String(state.provider.online.apiKey || "").trim()) {
         scheduleOnlineModelFetch(50);
-      } else if (!state.provider.online.apiKey && $("online-models-status")) {
-        $("online-models-status").textContent = "Paste an API key to load models.";
+      } else {
+        setOnlineStatus("Paste an API key. The provider and model are detected automatically.", "");
       }
     }
     if (view === "chat") renderContextChips();
@@ -236,6 +303,13 @@
       }
     }
     if (typeof apiKey === "string") base.online.apiKey = apiKey;
+    base.online.apiKey = String(base.online.apiKey || "").trim();
+    const detected = detectOnlineProvider(base.online.apiKey);
+    if (detected.ok) {
+      base.online.preset = detected.preset;
+      base.online.baseUrl = detected.baseUrl;
+      base.online.model = detected.model;
+    }
     return base;
   }
 
@@ -347,6 +421,9 @@
     renderTray();
     updateChrome();
     updateWorkspaceUi();
+    if (state.gatewayOk && String(state.provider.online.apiKey || "").trim()) {
+      scheduleOnlineModelFetch(50);
+    }
     await persistWorkspaceRecord();
   }
 
@@ -827,6 +904,7 @@
   }
 
   function renderModelOptions(mode) {
+    if (mode !== "local") return;
     const list = $(mode + "-model-list");
     if (!list) return;
     const cfg = providerCfg(mode);
@@ -837,45 +915,27 @@
       option.value = name;
       list.appendChild(option);
     });
-    if (mode === "online") {
-      const picker = $("online-model-select");
-      if (!picker) return;
-      picker.textContent = "";
-      if (!models.length) {
-        picker.hidden = true;
-        return;
-      }
-      const placeholder = document.createElement("option");
-      placeholder.value = "";
-      placeholder.textContent = "Choose a loaded model (" + models.length + ")";
-      picker.appendChild(placeholder);
-      models.forEach(function (name) {
-        const option = document.createElement("option");
-        option.value = name;
-        option.textContent = name;
-        picker.appendChild(option);
-      });
-      const current = String(cfg.model || "").trim();
-      picker.value = models.indexOf(current) !== -1 ? current : "";
-      picker.hidden = false;
-    }
   }
 
   function renderProviderForm() {
     const p = state.provider;
     $("local-url").value = p.local.baseUrl || "";
     $("local-model").value = p.local.model || "";
-    $("online-url").value = p.online.baseUrl || "";
-    $("online-model").value = p.online.model || "";
     $("online-key").value = p.online.apiKey || "";
-    $("online-preset").value = p.online.preset || "openai";
     document.querySelectorAll(".seg-btn").forEach(function (btn) {
       btn.classList.toggle("active", btn.getAttribute("data-mode") === p.mode);
     });
     $("provider-local").classList.toggle("hidden", p.mode !== "local");
     $("provider-online").classList.toggle("hidden", p.mode !== "online");
     renderModelOptions("local");
-    renderModelOptions("online");
+    const detected = detectOnlineProvider(p.online.apiKey);
+    if (!String(p.online.apiKey || "").trim()) {
+      setOnlineStatus("Paste an API key. The provider and model are detected automatically.", "");
+    } else if (detected.ok) {
+      setOnlineStatus("Connected · " + detected.label + " · " + (p.online.model || "detecting model…"), "ok");
+    } else {
+      setOnlineStatus(detected.message, "error");
+    }
     updateChrome();
   }
 
@@ -884,8 +944,12 @@
     state.provider.mode = mode;
     persistProviderConfig();
     renderProviderForm();
-    if (mode === "online" && state.provider.online.apiKey && !state.provider.online.models.length) {
-      scheduleOnlineModelFetch(50);
+    if (mode === "online") {
+      if (String(state.provider.online.apiKey || "").trim()) {
+        scheduleOnlineModelFetch(50);
+      } else {
+        setOnlineStatus("Paste an API key. The provider and model are detected automatically.", "");
+      }
     }
   }
 
@@ -896,22 +960,20 @@
     if (onlineModelFetchTimer) clearTimeout(onlineModelFetchTimer);
     onlineModelFetchTimer = null;
     const cfg = state.provider.online;
-    const status = $("online-models-status");
-    if (!String(cfg.apiKey || "").trim()) {
-      if (status) {
-        status.textContent = "Paste an API key to load models.";
-        status.className = "models-status";
-      }
+    const key = String(cfg.apiKey || "").trim();
+    if (!key) {
+      setOnlineStatus("Paste an API key. The provider and model are detected automatically.", "");
       return;
     }
-    if (!String(cfg.baseUrl || "").trim()) {
-      if (status) status.textContent = "Enter a base URL first.";
+    const detected = detectOnlineProvider(key);
+    if (!detected.ok) {
+      setOnlineStatus(detected.message, "error");
       return;
     }
-    if (status) {
-      status.textContent = "Loading models…";
-      status.className = "models-status";
-    }
+    cfg.preset = detected.preset;
+    cfg.baseUrl = detected.baseUrl;
+    if (!String(cfg.model || "").trim()) cfg.model = detected.model;
+    setOnlineStatus("Detecting " + detected.label + "…", "");
     onlineModelFetchTimer = setTimeout(function () {
       onlineModelFetchTimer = null;
       fetchModels("online", false);
@@ -920,11 +982,23 @@
 
   function currentProviderPayload() {
     const mode = state.provider.mode;
-    const cfg = providerCfg(mode);
+    if (mode === "online") {
+      const cfg = state.provider.online;
+      const detected = detectOnlineProvider(cfg.apiKey);
+      if (!detected.ok) {
+        return { mode: "online", base_url: "", api_key: "" };
+      }
+      return {
+        mode: "online",
+        base_url: detected.baseUrl,
+        api_key: String(cfg.apiKey || "").trim()
+      };
+    }
+    const cfg = providerCfg("local");
     return {
-      mode: mode,
+      mode: "local",
       base_url: String(cfg.baseUrl || "").trim(),
-      api_key: mode === "online" ? String(cfg.apiKey || "").trim() : ""
+      api_key: ""
     };
   }
 
@@ -932,15 +1006,32 @@
     const cfg = providerCfg(mode);
     const status = $(mode + "-models-status");
     if (!state.gatewayOk) {
+      if (mode === "online") setOnlineStatus("Could not reach provider.", "error");
       if (!silent) toast("Gateway is offline. Start it or fix the gateway URL.");
       return;
+    }
+    let baseUrl = String(cfg.baseUrl || "").trim();
+    let apiKey = "";
+    if (mode === "online") {
+      apiKey = String(cfg.apiKey || "").trim();
+      const detected = detectOnlineProvider(apiKey);
+      if (!detected.ok) {
+        setOnlineStatus(detected.message, "error");
+        return;
+      }
+      baseUrl = detected.baseUrl;
+      cfg.preset = detected.preset;
+      cfg.baseUrl = baseUrl;
+      if (!String(cfg.model || "").trim()) cfg.model = detected.model;
     }
     if (mode === "online" && onlineModelFetchTimer) {
       clearTimeout(onlineModelFetchTimer);
       onlineModelFetchTimer = null;
     }
     const serial = (modelFetchSerial[mode] = (modelFetchSerial[mode] || 0) + 1);
-    if (status) {
+    if (mode === "online") {
+      setOnlineStatus("Detecting " + detectOnlineProvider(apiKey).label + "…", "");
+    } else if (status) {
       status.textContent = "Loading models…";
       status.className = "models-status";
     }
@@ -950,13 +1041,26 @@
         headers: { "Content-Type": "application/json" },
         body: duplicateJson({
           mode: mode,
-          base_url: String(cfg.baseUrl || "").trim(),
-          api_key: mode === "online" ? String(cfg.apiKey || "").trim() : ""
+          base_url: baseUrl,
+          api_key: mode === "online" ? apiKey : ""
         })
       });
       const body = await readBody(response);
       if (serial !== modelFetchSerial[mode]) return;
-      if (!response.ok || !body) throw new Error(errorText(body, response.status));
+      if (!response.ok || !body) {
+        if (mode === "online") {
+          const code = body && body.error ? body.error.code : "";
+          if (response.status === 401 || response.status === 403 || code === "provider_key_rejected") {
+            setOnlineStatus("API key rejected.", "error");
+          } else {
+            setOnlineStatus("Could not reach provider.", "error");
+          }
+        } else if (status) {
+          status.textContent = errorText(body, response.status);
+          status.className = "models-status";
+        }
+        return;
+      }
       cfg.models = Array.isArray(body.models) ? body.models : [];
       const previousModel = String(cfg.model || "").trim();
       const currentMissing = mode === "online"
@@ -968,25 +1072,40 @@
         const picked = pickFetchedModel(cfg.models);
         if (picked && picked !== previousModel) {
           cfg.model = picked;
-          $(mode + "-model").value = picked;
+          const input = $(mode + "-model");
+          if (input) input.value = picked;
           switched = true;
         }
       }
       renderModelOptions(mode);
-      if (status) {
+      if (mode === "online") {
+        const detected = detectOnlineProvider(apiKey);
+        const selected = String(cfg.model || "").trim();
+        if (selected) {
+          setOnlineStatus("Connected · " + detected.label + " · " + selected, "ok");
+        } else {
+          setOnlineStatus("Could not reach provider.", "error");
+        }
+        if (switched || selected) {
+          persistProviderConfig();
+          updateChrome();
+        }
+      } else if (status) {
         status.textContent = cfg.models.length
           ? cfg.models.length + " models found — pick one or type a model id."
             + (switched ? " Selected " + cfg.model + "." : "")
           : "No models returned by the provider.";
         status.className = "models-status ok";
-      }
-      if (switched) {
-        persistProviderConfig();
-        updateChrome();
+        if (switched) {
+          persistProviderConfig();
+          updateChrome();
+        }
       }
     } catch (error) {
       if (serial !== modelFetchSerial[mode]) return;
-      if (status) {
+      if (mode === "online") {
+        setOnlineStatus("Could not reach provider.", "error");
+      } else if (status) {
         status.textContent = error.message || "Could not load models.";
         status.className = "models-status";
       }
@@ -1742,17 +1861,36 @@
     }
     const mode = state.provider.mode;
     const cfg = providerCfg(mode);
+    if (mode === "online") {
+      const key = String(cfg.apiKey || "").trim();
+      const detected = detectOnlineProvider(key);
+      if (!key) {
+        addMessage("error", "Paste an online provider API key, or switch to Local.");
+        return;
+      }
+      if (!detected.ok) {
+        addMessage("error", detected.message);
+        return;
+      }
+      cfg.apiKey = key;
+      cfg.preset = detected.preset;
+      cfg.baseUrl = detected.baseUrl;
+      if (!String(cfg.model || "").trim()) {
+        const picked = pickFetchedModel(cfg.models || []) || detected.model;
+        if (picked) cfg.model = picked;
+      }
+    }
     const model = String(cfg.model || "").trim();
     if (!model) {
-      addMessage("error", "Choose a model in the Model tab first.");
+      addMessage("error", mode === "online"
+        ? "Could not reach provider yet. Wait for the connection status and try again."
+        : "Choose a local model in the Model tab first.");
       return;
     }
     if (!String(cfg.baseUrl || "").trim()) {
-      addMessage("error", "Set a base URL for the selected provider in the Model tab.");
-      return;
-    }
-    if (mode === "online" && !cfg.apiKey) {
-      addMessage("error", "Enter an API key for the online provider, or switch to Local.");
+      addMessage("error", mode === "online"
+        ? "Could not reach provider. Check the connection status."
+        : "Set a local base URL in the Model tab.");
       return;
     }
 
@@ -2055,38 +2193,32 @@
       persistProviderConfig();
       updateChrome();
     });
-    $("online-url").addEventListener("change", function () {
-      state.provider.online.baseUrl = this.value.trim();
-      state.provider.online.preset = "custom";
-      state.provider.online.models = [];
-      $("online-preset").value = "custom";
-      renderModelOptions("online");
+    function handleOnlineKeyChange(value) {
+      const detected = applyDetectedOnlineProvider(value);
+      const key = state.provider.online.apiKey || "";
+      if (!key) {
+        setOnlineStatus("Paste an API key. The provider and model are detected automatically.", "");
+        persistProviderConfig();
+        updateChrome();
+        return false;
+      }
+      if (!detected.ok) {
+        setOnlineStatus(detected.message, "error");
+        persistProviderConfig();
+        updateChrome();
+        return false;
+      }
+      state.provider.mode = "online";
       persistProviderConfig();
       updateChrome();
-      scheduleOnlineModelFetch(100);
-    });
-    $("online-model").addEventListener("change", function () {
-      state.provider.online.model = this.value.trim();
-      renderModelOptions("online");
-      persistProviderConfig();
-      updateChrome();
-    });
-    $("online-model-select").addEventListener("change", function () {
-      if (!this.value) return;
-      state.provider.online.model = this.value.trim();
-      $("online-model").value = state.provider.online.model;
-      persistProviderConfig();
-      updateChrome();
-    });
+      return true;
+    }
     $("online-key").addEventListener("input", function () {
-      state.provider.online.apiKey = this.value;
-      persistProviderConfig();
-      scheduleOnlineModelFetch(350);
+      if (handleOnlineKeyChange(this.value)) scheduleOnlineModelFetch(350);
     });
     $("online-key").addEventListener("change", function () {
-      state.provider.online.apiKey = this.value;
-      persistProviderConfig();
-      scheduleOnlineModelFetch(50);
+      this.value = this.value.trim();
+      if (handleOnlineKeyChange(this.value)) scheduleOnlineModelFetch(50);
     });
     $("online-key-toggle").addEventListener("click", function () {
       const input = $("online-key");
@@ -2098,35 +2230,12 @@
         this.textContent = "Show";
       }
     });
-    $("online-preset").addEventListener("change", function () {
-      const preset = this.value;
-      state.provider.online.preset = preset;
-      if (PRESETS[preset]) {
-        state.provider.online.baseUrl = PRESETS[preset].baseUrl;
-        state.provider.online.model = PRESETS[preset].model;
-        $("online-url").value = PRESETS[preset].baseUrl;
-        $("online-model").value = PRESETS[preset].model;
-        state.provider.online.models = [];
-        renderModelOptions("online");
-      }
-      persistProviderConfig();
-      updateChrome();
-      scheduleOnlineModelFetch(100);
-    });
     $("local-refresh").addEventListener("click", function () {
       state.provider.local.baseUrl = $("local-url").value.trim();
       state.provider.local.model = $("local-model").value.trim();
       persistProviderConfig();
       updateChrome();
       fetchModels("local", false);
-    });
-    $("online-refresh").addEventListener("click", function () {
-      state.provider.online.baseUrl = $("online-url").value.trim();
-      state.provider.online.model = $("online-model").value.trim();
-      state.provider.online.apiKey = $("online-key").value;
-      persistProviderConfig();
-      updateChrome();
-      fetchModels("online", false);
     });
 
     /* Gateway */
