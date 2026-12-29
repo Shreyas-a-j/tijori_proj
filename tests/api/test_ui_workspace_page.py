@@ -300,3 +300,6 @@ def test_ui_chat_renders_safe_markdown_output(
     assert ".md pre {" in html
     assert ".md table {" in html
     assert ".long-summary" in html
+    # Assistant output adapts to its content and available width.
+    assert "width: auto; max-width: min(72ch, 100%);" in html
+    assert "max-width: 100%;" in html
