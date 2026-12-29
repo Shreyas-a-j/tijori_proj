@@ -106,7 +106,9 @@ class MaskSessionStore:
             )
             return session_id
 
-    def restore(self, session_id: str, text: str, key_id: str | None) -> str:
+    def restore_with_report(
+        self, session_id: str, text: str, key_id: str | None
+    ) -> tuple[str, dict[str, Any] | None]:
         now = float(self._clock())
         with self._lock:
             item = self._sessions.get(session_id)
@@ -133,7 +135,11 @@ class MaskSessionStore:
                     "invalid_request_error",
                     "session_not_found",
                 )
-            return item.vault.restore(text)
+            return item.vault.restore_with_report(text)
+
+    def restore(self, session_id: str, text: str, key_id: str | None) -> str:
+        restored, _warning = self.restore_with_report(session_id, text, key_id)
+        return restored
 
 
 _MASK_ROLES = frozenset({"system", "user", "assistant"})
@@ -366,8 +372,14 @@ class UiService:
                 "invalid_request_error",
                 "invalid_restore_request",
             )
-        restored = self._mask_sessions.restore(session_id, text, key_id)
-        return {"session_id": session_id, "text": restored}
+        restored, restore_warning = self._mask_sessions.restore_with_report(
+            session_id, text, key_id
+        )
+        return {
+            "session_id": session_id,
+            "text": restored,
+            "restore_warning": restore_warning,
+        }
 
     def process_document(
         self,

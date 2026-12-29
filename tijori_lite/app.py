@@ -710,6 +710,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 body["tijori_trace"] = trace
                 body["word_count"] = 0
                 body["context"] = context_info
+                body["restore_warning"] = trace.get("restore_warning")
                 return JSONResponse(status_code=status, content=body)
             assert events is not None
 
@@ -735,6 +736,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                         "reply": "",
                         "word_count": 0,
                         "context": context_info,
+                        "restore_warning": trace.get("restore_warning"),
                     }
                     yield "data: " + json.dumps(fallback) + "\n\n"
                 yield "data: [DONE]\n\n"
@@ -760,6 +762,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         body["tijori_trace"] = trace
         body["word_count"] = len(reply.split())
         body["context"] = context_info
+        body["restore_warning"] = trace.get("restore_warning")
         return JSONResponse(status_code=status, content=body)
 
     @app.post("/ui/mask")

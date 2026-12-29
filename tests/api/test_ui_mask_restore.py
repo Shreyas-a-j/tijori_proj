@@ -350,3 +350,165 @@ def test_mask_session_store_caps_old_sessions() -> None:
         assert getattr(exc, "code", "") == "session_not_found"
     else:  # pragma: no cover
         raise AssertionError("evicted session should be missing")
+
+
+class _ContextEchoUpstream:
+    """Fake upstream that echoes the masked document context message."""
+
+    def __init__(self) -> None:
+        self.payloads: list[dict] = []
+
+    async def complete(self, payload: dict) -> dict:
+        self.payloads.append(payload)
+        messages = payload.get("messages") or []
+        content = messages[0]["content"] if messages else ""
+        return {
+            "choices": [{"message": {"role": "assistant", "content": content}}]
+        }
+
+
+class _TokenReplyUpstream:
+    """Fake upstream that reuses issued placeholders and adds bad tokens."""
+
+    def __init__(self) -> None:
+        self.payloads: list[dict] = []
+
+    async def complete(self, payload: dict) -> dict:
+        self.payloads.append(payload)
+        content = payload["messages"][-1]["content"]
+        tokens = list(
+            dict.fromkeys(re.findall(r"<TJ_[A-Z_]+_\d+_[0-9a-f]{6}>", content))
+        )
+        altered = tokens[0][:-7] + ("0" if tokens[0][-7] != "0" else "1") + tokens[0][-6:]
+        reply = (
+            f"first {tokens[0]} again {tokens[0]} second {tokens[1]} "
+            f"bad {altered} <TJ_PERSON_99_ffffff> broken <TJ_PAN_1_abc"
+        )
+        return {
+            "choices": [{"message": {"role": "assistant", "content": reply}}]
+        }
+
+
+def test_ui_chat_restores_placeholders_from_document_context(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock, ui_context_chars=4000))
+    upstream = _ContextEchoUpstream()
+    with TestClient(app) as client:
+        app.state.pipeline._upstream = upstream
+        response = client.post(
+            "/ui/chat",
+            json={
+                "model": "mock-model",
+                "messages": [
+                    {"role": "user", "content": "Summarise the document."}
+                ],
+                "document_context": [
+                    {"name": "note.txt", "text": f"Customer PAN {PAN} is listed."}
+                ],
+            },
+            headers=AUTH,
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert upstream.payloads
+    outbound = upstream.payloads[0]["messages"]
+    assert outbound[0]["role"] == "system"
+    assert PAN not in json.dumps(outbound)
+    assert "<TJ_PAN_" in outbound[0]["content"]
+    trace = body["tijori_trace"]
+    assert trace["messages"][0]["masked"] == outbound[0]["content"]
+    assert "<TJ_PAN_" in trace["upstream_reply_raw"]
+    assert PAN not in trace["upstream_reply_raw"]
+    reply = body["choices"][0]["message"]["content"]
+    assert PAN in reply
+    assert "<TJ_PAN_" not in reply
+    assert PAN in trace["restored_reply"]
+    assert body.get("restore_warning") is None
+
+
+def test_ui_chat_restores_repeated_placeholders_and_warns_safely(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock, ui_context_chars=4000))
+    upstream = _TokenReplyUpstream()
+    aadhaar = "8000 0000 0008"
+    prompt = (
+        f"PAN {PAN} twice {PAN}. Aadhaar {aadhaar} again {aadhaar}."
+    )
+    with TestClient(app) as client:
+        app.state.pipeline._upstream = upstream
+        response = client.post(
+            "/ui/chat",
+            json={
+                "model": "mock-model",
+                "messages": [{"role": "user", "content": prompt}],
+            },
+            headers=AUTH,
+        )
+    assert response.status_code == 200
+    body = response.json()
+    reply = body["choices"][0]["message"]["content"]
+    assert reply.count(PAN) == 2
+    assert reply.count(aadhaar) == 1
+    trace = body["tijori_trace"]
+    raw = trace["upstream_reply_raw"]
+    outbound = trace["outbound"]["messages"][-1]["content"]
+    issued = list(dict.fromkeys(re.findall(r"<TJ_[A-Z_]+_\d+_[0-9a-f]{6}>", outbound)))
+    assert issued
+    altered = issued[0][:-7] + ("0" if issued[0][-7] != "0" else "1") + issued[0][-6:]
+    for token in issued:
+        assert token not in reply
+        assert token in raw
+    assert altered in reply
+    assert "<TJ_PERSON_99_ffffff>" in reply
+    assert "<TJ_PAN_1_abc" in reply
+    warning = body["restore_warning"]
+    assert warning is not None
+    assert warning["unrestored_count"] == 3
+    assert warning["entity_types"] == {"PAN": 2, "PERSON": 1}
+    dumped = json.dumps(warning)
+    assert PAN not in dumped
+    assert aadhaar not in dumped
+    for token in issued:
+        assert token not in dumped
+    assert altered not in dumped
+
+
+def test_restore_leaves_altered_placeholder_and_reports_safe_warning(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        masked = client.post(
+            "/ui/mask",
+            json={"messages": [{"role": "user", "content": f"PAN {PAN}"}]},
+            headers=AUTH,
+        )
+        assert masked.status_code == 200
+        mask_body = masked.json()
+        token = re.search(
+            r"<TJ_PAN_\d+_[0-9a-f]{6}>", mask_body["messages"][0]["content"]
+        )
+        assert token is not None
+        issued = token.group(0)
+        altered = issued[:-7] + ("0" if issued[-7] != "0" else "1") + issued[-6:]
+        restore = client.post(
+            "/ui/restore",
+            json={
+                "session_id": mask_body["session_id"],
+                "text": f"ok {issued} bad {altered}",
+            },
+            headers=AUTH,
+        )
+    assert restore.status_code == 200
+    body = restore.json()
+    assert body["text"] == f"ok {PAN} bad {altered}"
+    warning = body["restore_warning"]
+    assert warning is not None
+    assert warning["unrestored_count"] == 1
+    assert warning["entity_types"] == {"PAN": 1}
+    dumped = json.dumps(warning)
+    assert PAN not in dumped
+    assert issued not in dumped
+    assert altered not in dumped

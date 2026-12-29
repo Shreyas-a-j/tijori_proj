@@ -184,6 +184,19 @@
     }, 3000);
   }
 
+  function restoreWarningMessage(warning) {
+    if (!warning) return "";
+    if (typeof warning === "string") return warning.slice(0, 300);
+    if (typeof warning.message === "string") return warning.message.slice(0, 300);
+    return "";
+  }
+
+  function showRestoreWarning(warning) {
+    const message = restoreWarningMessage(warning);
+    if (message) toast(message);
+    return message;
+  }
+
   async function readBody(response) {
     try { return await response.json(); } catch (error) { return null; }
   }
@@ -1293,7 +1306,7 @@
       actions.appendChild(toggle);
 
       ["docx", "md"].forEach(function (format) {
-        const button = el("button", "btn btn-sm", "Masked ." + format);
+        const button = el("button", "btn btn-sm", "Pre-send masked ." + format);
         button.type = "button";
         button.addEventListener("click", function () {
           downloadExport({
@@ -1768,6 +1781,13 @@
       ));
     }
 
+    const restoreWarning = restoreWarningMessage(proof.restoreWarning)
+      || (trace.restore_warning && trace.restore_warning.message)
+      || "";
+    if (restoreWarning) {
+      wrap.appendChild(el("div", "proof-warning", restoreWarning));
+    }
+
     const meta = el("div", "counts");
     if (trace.decision) {
       meta.appendChild(el("span", "badge " + (trace.decision === "blocked" ? "blocked" : trace.decision === "masked" ? "masked" : "allowed"), trace.decision));
@@ -1952,6 +1972,7 @@
       let reply = "";
       let traceData = {};
       let wordCount = 0;
+      let restoreWarning = null;
       const contentType = response.headers.get("content-type") || "";
 
       if (contentType.indexOf("text/event-stream") === -1 || !response.body) {
@@ -1961,6 +1982,7 @@
         }
         if (typeof reply !== "string") reply = duplicateJson(reply);
         traceData = (data && data.tijori_trace) || {};
+        restoreWarning = (data && data.restore_warning) || (traceData && traceData.restore_warning) || null;
         wordCount = typeof data.word_count === "number"
           ? data.word_count
           : reply.split(/\s+/).filter(Boolean).length;
@@ -2053,6 +2075,7 @@
         }
         reply = typeof finalEvent.reply === "string" ? finalEvent.reply : streamText;
         traceData = finalEvent.trace || {};
+        restoreWarning = finalEvent.restore_warning || (traceData && traceData.restore_warning) || null;
         wordCount = typeof finalEvent.word_count === "number"
           ? finalEvent.word_count
           : reply.split(/\s+/).filter(Boolean).length;
@@ -2063,6 +2086,7 @@
         before: text,
         trace: traceData,
         reply: reply,
+        restoreWarning: restoreWarning,
         wordCount: wordCount,
         model: model,
         providerMode: mode
@@ -2107,6 +2131,7 @@
         const log = $("chat-log");
         if (log) log.scrollTop = log.scrollHeight;
       }
+      if (restoreWarning) showRestoreWarning(restoreWarning);
       setBusy(false, "");
     } catch (error) {
       if (streamNode) streamNode.row.remove();

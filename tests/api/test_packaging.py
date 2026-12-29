@@ -200,6 +200,28 @@ def test_extension_build_rejects_missing_content_script(tmp_path: Path) -> None:
         module.build_extension(out_path=tmp_path / "out.zip", extension_dir=copied)
 
 
+def test_extension_restores_model_replies_and_avoids_masked_outputs() -> None:
+    panel_js = (REPO_ROOT / "extension" / "sidepanel.js").read_text(encoding="utf-8")
+    panel_css = (REPO_ROOT / "extension" / "sidepanel.css").read_text(encoding="utf-8")
+    background_js = (REPO_ROOT / "extension" / "background.js").read_text(encoding="utf-8")
+    bridge_js = (REPO_ROOT / "extension" / "chatgpt-bridge.js").read_text(encoding="utf-8")
+    # The masked pre-send document draft is not a user-facing output entry.
+    assert "addOutput" not in panel_js
+    assert "Pre-send masked ." in panel_js
+    # Long answers, chat replies and warnings use the restored reply data.
+    assert "content: reply," in panel_js
+    assert "restore_warning" in panel_js
+    assert "restoreWarningMessage" in panel_js
+    assert "showRestoreWarning" in panel_js
+    assert "proof-warning" in panel_css
+    # The bridge forwards safe restore warnings without tokens or originals.
+    assert "safeRestoreWarning" in background_js
+    assert "restore_warning" in background_js
+    assert "restore_warning" in bridge_js
+    assert "showRestored(result.text, result.warning)" in bridge_js
+    assert "showUnrestored(text, result.warning)" in bridge_js
+
+
 def test_launcher_picks_a_free_port_and_prepares_environment(
     monkeypatch,
 ) -> None:

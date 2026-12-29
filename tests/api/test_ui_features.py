@@ -722,3 +722,50 @@ def test_prepare_context_respects_budget(tmp_path: Path, clean_mock: str) -> Non
     assert len(info) == 2
     assert all(item["included_chars"] == 600 for item in info)
     assert all(item["truncated"] for item in info)
+
+
+def test_ui_chat_long_reply_and_answer_exports_contain_restored_values(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock, max_body_bytes=20000))
+    prompt = f"PAN {PAN} " + " ".join(["word"] * 505)
+    with TestClient(app) as client:
+        chat = client.post("/ui/chat", json=_chat(prompt), headers=AUTH)
+        assert chat.status_code == 200
+        body = chat.json()
+        reply = body["choices"][0]["message"]["content"]
+        assert body["word_count"] > 500
+        assert PAN in reply
+        assert "<TJ_PAN_" not in reply
+        trace = body["tijori_trace"]
+        assert "<TJ_PAN_" in trace["upstream_reply_raw"]
+        assert PAN not in trace["upstream_reply_raw"]
+        assert body.get("restore_warning") is None
+        md = client.post(
+            "/ui/export",
+            json={
+                "title": "Tijori Lite answer",
+                "filename": "answer-1",
+                "content": reply,
+                "format": "md",
+            },
+            headers=AUTH,
+        )
+        docx = client.post(
+            "/ui/export",
+            json={
+                "title": "Tijori Lite answer",
+                "filename": "answer-1",
+                "content": reply,
+                "format": "docx",
+            },
+            headers=AUTH,
+        )
+    assert md.status_code == 200
+    assert PAN in md.text
+    assert "<TJ_PAN_" not in md.text
+    assert docx.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(docx.content)) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    assert PAN in xml
+    assert "&lt;TJ_PAN_" not in xml

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -431,3 +432,122 @@ def test_ui_keys_cannot_remove_last_key_on_non_localhost(tmp_path: Path, clean_m
         assert still.status_code == 200
         assert still.json()["auth_enabled"] is True
         assert [item["id"] for item in still.json()["keys"]] == ["demo"]
+
+
+class _ContextEchoStreamingUpstream:
+    """Fake streaming upstream that echoes the masked context one char at a time."""
+
+    def __init__(self) -> None:
+        self.payloads: list[dict] = []
+
+    async def complete_stream(self, payload: dict):
+        self.payloads.append(payload)
+        messages = payload.get("messages") or []
+        reply = messages[0]["content"] if messages else ""
+        for index in range(len(reply)):
+            yield reply[index : index + 1]
+
+
+class _TokenStreamingUpstream:
+    """Fake streaming upstream that reuses issued placeholders and adds a bad token."""
+
+    async def complete_stream(self, payload: dict):
+        content = payload["messages"][-1]["content"]
+        tokens = list(
+            dict.fromkeys(re.findall(r"<TJ_[A-Z_]+_\d+_[0-9a-f]{6}>", content))
+        )
+        altered = tokens[0][:-7] + ("0" if tokens[0][-7] != "0" else "1") + tokens[0][-6:]
+        reply = (
+            f"first {tokens[0]} again {tokens[0]} second {tokens[1]} bad {altered}"
+        )
+        for char in reply:
+            yield char
+
+
+def test_ui_chat_stream_restores_document_context_placeholder_split_across_chunks(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(
+        _config(tmp_path, clean_mock, ui_context_chars=4000, max_body_bytes=20000)
+    )
+    upstream = _ContextEchoStreamingUpstream()
+    with TestClient(app) as client:
+        app.state.pipeline._upstream = upstream
+        response = client.post(
+            "/ui/chat",
+            json=_chat(
+                "Summarise the document.",
+                document_context=[
+                    {"name": "note.txt", "text": f"Customer PAN {PAN} is listed."}
+                ],
+                stream=True,
+            ),
+            headers=AUTH,
+        )
+    assert response.status_code == 200
+    events = _sse_events(response.text)
+    deltas = "".join(
+        str(event["content"]) for event in events if event.get("type") == "delta"
+    )
+    done_events = [event for event in events if event.get("type") == "done"]
+    assert done_events
+    done = done_events[-1]
+    assert PAN in deltas
+    assert "<TJ_" not in deltas
+    assert done["reply"] == deltas
+    assert PAN in done["reply"]
+    assert done.get("restore_warning") is None
+    trace = done["trace"]
+    assert "<TJ_PAN_" in trace["upstream_reply_raw"]
+    assert PAN not in trace["upstream_reply_raw"]
+    assert PAN in trace["restored_reply"]
+    outbound = upstream.payloads[0]["messages"]
+    assert outbound[0]["role"] == "system"
+    assert "<TJ_PAN_" in outbound[0]["content"]
+    assert PAN not in json.dumps(outbound)
+
+
+def test_ui_chat_stream_restores_repeated_placeholders_and_warns_safely(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(
+        _config(tmp_path, clean_mock, ui_context_chars=4000, max_body_bytes=20000)
+    )
+    aadhaar = "8000 0000 0008"
+    prompt = f"PAN {PAN} twice {PAN}. Aadhaar {aadhaar} again {aadhaar}."
+    with TestClient(app) as client:
+        app.state.pipeline._upstream = _TokenStreamingUpstream()
+        response = client.post(
+            "/ui/chat",
+            json=_chat(prompt, stream=True),
+            headers=AUTH,
+        )
+    assert response.status_code == 200
+    events = _sse_events(response.text)
+    deltas = "".join(
+        str(event["content"]) for event in events if event.get("type") == "delta"
+    )
+    done = [event for event in events if event.get("type") == "done"][-1]
+    assert done["reply"] == deltas
+    assert deltas.count(PAN) == 2
+    assert deltas.count(aadhaar) == 1
+    trace = done["trace"]
+    raw = trace["upstream_reply_raw"]
+    outbound = trace["outbound"]["messages"][-1]["content"]
+    issued = list(dict.fromkeys(re.findall(r"<TJ_[A-Z_]+_\d+_[0-9a-f]{6}>", outbound)))
+    assert issued
+    for token in issued:
+        assert token not in deltas
+        assert token in raw
+    altered = issued[0][:-7] + ("0" if issued[0][-7] != "0" else "1") + issued[0][-6:]
+    assert altered in deltas
+    warning = done["restore_warning"]
+    assert warning is not None
+    assert warning["unrestored_count"] == 1
+    assert warning["entity_types"] == {"PAN": 1}
+    dumped = json.dumps(warning)
+    assert PAN not in dumped
+    assert aadhaar not in dumped
+    for token in issued:
+        assert token not in dumped
+    assert altered not in dumped

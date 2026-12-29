@@ -610,6 +610,7 @@
   .legend-num { width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 9px; color: var(--primary-ink); background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line)); flex: none; }
   .proof-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 14px; }
   .proof-error { border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; margin-bottom: 12px; }
+  .proof-warning { border: 1px solid var(--mask-border); background: var(--mask-bg); color: var(--mask-fg); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; margin-bottom: 12px; }
   .proof-steps { display: grid; gap: 12px; }
   .proof-step { position: relative; padding-left: 33px; }
   .proof-step::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: -13px; width: 1px; background: linear-gradient(var(--primary), transparent); opacity: .35; }
@@ -1460,6 +1461,19 @@
       node.classList.add("leaving");
       window.setTimeout(function () { node.remove(); }, 240);
     }, 3200);
+  }
+
+  function restoreWarningMessage(warning) {
+    if (!warning) return "";
+    if (typeof warning === "string") return warning.slice(0, 300);
+    if (typeof warning.message === "string") return warning.message.slice(0, 300);
+    return "";
+  }
+
+  function showRestoreWarning(warning) {
+    const message = restoreWarningMessage(warning);
+    if (message) toast(message);
+    return message;
   }
 
   async function readBody(response) {
@@ -2733,11 +2747,15 @@
     const footerActions = el("div", "doc-actions-row");
     if (doc.decision !== "blocked") {
       ["docx", "md"].forEach(function (format) {
-        const button = el("button", "btn btn-sm", "Download masked ." + format);
+        const button = el("button", "btn btn-sm", "Download pre-send masked ." + format);
         button.type = "button";
         button.addEventListener("click", function () {
-          const output = addOutput(doc.name + " — masked", doc.name + " (masked)", doc.masked_text, [format]);
-          downloadOutput(output, format);
+          exportAndDownload({
+            title: doc.name + " (masked)",
+            content: doc.masked_text || "",
+            filename: doc.name.replace(/\.[a-z0-9]+$/i, "") + "-masked",
+            format: format
+          });
         });
         footerActions.appendChild(button);
       });
@@ -2830,9 +2848,6 @@
       state.docs.push(doc);
       renderDocs();
       persistWorkspace();
-      if (doc.decision !== "blocked") {
-        addOutput(doc.name + " — masked", doc.name + " (masked)", doc.masked_text, ["docx", "md"]);
-      }
       slot.badge.textContent = decisionLabel(doc.decision);
       slot.badge.className = "badge " + decisionClass(doc.decision);
     }
@@ -3004,7 +3019,7 @@
     if (!box) return;
     box.textContent = "";
     if (!state.outputs.length) {
-      box.appendChild(el("p", "empty-note", "Masked documents and answer documents appear here when ready."));
+      box.appendChild(el("p", "empty-note", "Answer documents from model replies appear here when ready."));
       return;
     }
     state.outputs.forEach(function (out) {
@@ -3425,6 +3440,13 @@
       panel.appendChild(err);
     }
 
+    const restoreWarning = restoreWarningMessage(proof.restoreWarning)
+      || (trace.restore_warning && trace.restore_warning.message)
+      || "";
+    if (restoreWarning) {
+      panel.appendChild(el("div", "proof-warning", restoreWarning));
+    }
+
     const steps = el("div", "proof-steps");
 
     const stepBefore = el("div", "proof-step");
@@ -3723,11 +3745,13 @@
       let reply = "";
       let traceData = {};
       let wordCount = 0;
+      let restoreWarning = null;
 
       if (contentType.indexOf("text/event-stream") === -1 || !response.body) {
         const data = await response.json();
         reply = extractReply(data);
         traceData = data.tijori_trace || {};
+        restoreWarning = data.restore_warning || (traceData && traceData.restore_warning) || null;
         wordCount = typeof data.word_count === "number"
           ? data.word_count
           : reply.split(/\s+/).filter(Boolean).length;
@@ -3820,6 +3844,7 @@
         }
         reply = typeof finalEvent.reply === "string" ? finalEvent.reply : streamText;
         traceData = finalEvent.trace || {};
+        restoreWarning = finalEvent.restore_warning || (traceData && traceData.restore_warning) || null;
         wordCount = typeof finalEvent.word_count === "number"
           ? finalEvent.word_count
           : reply.split(/\s+/).filter(Boolean).length;
@@ -3839,6 +3864,7 @@
         wordCount: wordCount,
         longAnswer: longAnswer,
         reply: reply,
+        restoreWarning: restoreWarning,
         model: model,
         providerMode: requestedMode
       };
@@ -3884,6 +3910,7 @@
       renderConversationList();
       persistWorkspace();
       renderProof(proof);
+      if (restoreWarning) showRestoreWarning(restoreWarning);
 
       if (longAnswer && !state.autoDownloaded[proof.id]) {
         state.autoDownloaded[proof.id] = true;

@@ -7,9 +7,62 @@ from __future__ import annotations
 
 import re
 import secrets
+from collections.abc import Iterable
+from typing import Any
 
 _PLACEHOLDER_RE = re.compile(r"<TJ_[A-Z_]+_\d+_[0-9a-f]{6}>")
+_PLACEHOLDER_CANDIDATE_RE = re.compile(r"<TJ_[A-Za-z0-9_]*>?")
 _MAX_PLACEHOLDER_CHARS = 96
+
+
+def _placeholder_entity_type(token: str) -> str:
+    body = token.removeprefix("<TJ_").rstrip(">")
+    entity = re.sub(r"_\d+(?:_[0-9A-Za-z]*)?$", "", body)
+    if entity and re.fullmatch(r"[A-Z][A-Z_]{0,31}", entity):
+        return entity
+    return "UNKNOWN"
+
+
+def _build_restore_warning(types: dict[str, int]) -> dict[str, Any] | None:
+    counts = {
+        name: count
+        for name, count in sorted(types.items())
+        if isinstance(count, int) and not isinstance(count, bool) and count > 0
+    }
+    total = sum(counts.values())
+    if total <= 0:
+        return None
+    detail = ", ".join(f"{name} × {count}" for name, count in counts.items())
+    noun = "placeholder" if total == 1 else "placeholders"
+    return {
+        "unrestored_count": total,
+        "entity_types": counts,
+        "message": (
+            f"{total} masked {noun} could not be restored and "
+            f"were left unchanged ({detail})."
+        ),
+    }
+
+
+def merge_restore_warnings(
+    warnings: Iterable[dict[str, Any] | None],
+) -> dict[str, Any] | None:
+    totals: dict[str, int] = {}
+    for warning in warnings:
+        if not isinstance(warning, dict):
+            continue
+        types = warning.get("entity_types")
+        if not isinstance(types, dict):
+            continue
+        for name, count in types.items():
+            if (
+                isinstance(name, str)
+                and isinstance(count, int)
+                and not isinstance(count, bool)
+                and count > 0
+            ):
+                totals[name] = totals.get(name, 0) + count
+    return _build_restore_warning(totals)
 
 
 def _is_partial_placeholder(tail: str) -> bool:
@@ -83,6 +136,29 @@ class Vault:
         # re.sub performs a single left-to-right pass over the original text;
         # replacement text is not rescanned.
         return _PLACEHOLDER_RE.sub(_replace, text)
+
+    def unrestored_warning(self, text: str) -> dict[str, Any] | None:
+        """Describe placeholder-like tokens that this vault cannot restore.
+
+        Only counts and entity types are returned; tokens and originals are
+        never included. Exact tokens issued by this vault are skipped.
+        """
+        if not text:
+            return None
+        types: dict[str, int] = {}
+        for match in _PLACEHOLDER_CANDIDATE_RE.finditer(text):
+            token = match.group(0)
+            if token in self._placeholder_to_original:
+                continue
+            entity_type = _placeholder_entity_type(token)
+            types[entity_type] = types.get(entity_type, 0) + 1
+        return _build_restore_warning(types)
+
+    def restore_with_report(
+        self, text: str
+    ) -> tuple[str, dict[str, Any] | None]:
+        """Restore exact tokens and report any unresolved placeholder tokens."""
+        return self.restore(text), self.unrestored_warning(text)
 
     def __repr__(self) -> str:
         # Safe: never expose mapping or original values.

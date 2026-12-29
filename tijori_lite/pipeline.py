@@ -21,7 +21,7 @@ from tijori_lite.contracts import (
 )
 from tijori_lite.errors import error_payload
 from tijori_lite.masking import Vault, apply_policy, resolve_findings
-from tijori_lite.masking.vault import StreamRestorer
+from tijori_lite.masking.vault import StreamRestorer, merge_restore_warnings
 from tijori_lite.upstream import UpstreamClient
 
 logger = logging.getLogger("tijori_lite.pipeline")
@@ -149,6 +149,7 @@ def _init_trace(trace: dict[str, Any] | None) -> None:
                 "outbound": None,
                 "upstream_reply_raw": None,
                 "restored_reply": None,
+                "restore_warning": None,
                 "decision": None,
                 "blocked_types": [],
             }
@@ -366,6 +367,7 @@ class Pipeline:
 
         raw_reply: str | None = None
         restored_reply: str | None = None
+        restore_warnings: list[dict[str, Any] | None] = []
         choices = upstream_response.get("choices")
         if isinstance(choices, list):
             for choice in choices:
@@ -373,14 +375,21 @@ class Pipeline:
                     continue
                 message = choice.get("message")
                 if isinstance(message, dict) and isinstance(message.get("content"), str):
+                    raw_content = message["content"]
+                    restored_content, warning = prepared.vault.restore_with_report(
+                        raw_content
+                    )
+                    restore_warnings.append(warning)
                     if raw_reply is None:
-                        raw_reply = message["content"]
-                    message["content"] = prepared.vault.restore(message["content"])
+                        raw_reply = raw_content
+                    message["content"] = restored_content
                     if restored_reply is None:
-                        restored_reply = message["content"]
+                        restored_reply = restored_content
+        restore_warning = merge_restore_warnings(restore_warnings)
         if trace is not None:
             trace["upstream_reply_raw"] = raw_reply
             trace["restored_reply"] = restored_reply
+            trace["restore_warning"] = restore_warning
 
         decision = Decision.MASKED if prepared.masked_count > 0 else Decision.ALLOWED
         record = self._record(decision, dict(prepared.totals), key_id, started)
@@ -429,6 +438,11 @@ class Pipeline:
                     yield {"type": "delta", "content": tail}
             except Exception as exc:
                 restored_so_far = "".join(restored_parts)
+                restore_warning = prepared.vault.unrestored_warning(
+                    "".join(raw_parts)
+                )
+                if trace is not None:
+                    trace["restore_warning"] = restore_warning
                 record = self._record(
                     Decision.UPSTREAM_ERROR, dict(prepared.totals), key_id, started
                 )
@@ -444,14 +458,17 @@ class Pipeline:
                     "trace": trace,
                     "reply": restored_so_far,
                     "word_count": len(restored_so_far.split()),
+                    "restore_warning": restore_warning,
                 }
                 return
 
             raw_reply = "".join(raw_parts)
             restored_reply = "".join(restored_parts)
+            restore_warning = prepared.vault.unrestored_warning(raw_reply)
             if trace is not None:
                 trace["upstream_reply_raw"] = raw_reply
                 trace["restored_reply"] = restored_reply
+                trace["restore_warning"] = restore_warning
             decision = (
                 Decision.MASKED if prepared.masked_count > 0 else Decision.ALLOWED
             )
@@ -464,6 +481,7 @@ class Pipeline:
                 "trace": trace,
                 "word_count": len(restored_reply.split()),
                 "decision": decision.value,
+                "restore_warning": restore_warning,
             }
 
         return None, _events()

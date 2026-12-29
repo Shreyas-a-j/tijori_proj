@@ -250,3 +250,24 @@ def test_ui_script_persists_workspaces_locally_and_masks_tray(
     assert "restored_reply" not in tray_source
     assert "original_text" not in tray_source
     assert "upstream_reply_raw" in tray_source
+
+
+def test_ui_document_upload_does_not_create_masked_output_entry(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    html = _html(tmp_path, clean_mock)
+    assert 'addOutput(doc.name + " — masked"' not in html
+    assert "Download pre-send masked ." in html
+    assert "Answer documents from model replies appear here when ready." in html
+    # Answer outputs still come from the restored reply variable.
+    assert "const answerOutput = addOutput(" in html
+    assert '"Tijori Lite answer",\n        reply,' in html
+    # Document inspection still shows extracted original and masked text.
+    assert 'fillPlaceholders(pre, doc.masked_text || "")' in html
+    assert "Before masking — extracted text" in html
+    assert "Masked text that can be forwarded" in html
+    # Restore warnings are safe, non-blocking metadata.
+    assert "restore_warning" in html
+    assert "restoreWarningMessage" in html
+    assert "showRestoreWarning" in html
+    assert "proof-warning" in html

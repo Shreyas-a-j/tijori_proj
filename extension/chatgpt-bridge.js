@@ -3,7 +3,7 @@
   "use strict";
 
   const HOST_ID = "tijori-bridge-host";
-  const PLACEHOLDER_HINT_RE = /<TJ_[A-Z0-9_]+_\d+_/;
+  const PLACEHOLDER_HINT_RE = /<TJ_[A-Z0-9_]+_\d+/;
   const SESSION_TTL_MS = 10 * 60 * 1000;
   const MAX_PENDING_SESSIONS = 20;
   const COMPOSER_SELECTOR = "#prompt-textarea, div.ProseMirror[contenteditable='true'], form textarea";
@@ -137,24 +137,31 @@
     if (kind !== "restored") clearRestored();
   }
 
-  function showRestored(text) {
+  function warningMessage(warning) {
+    if (!warning || typeof warning !== "object") return "";
+    return typeof warning.message === "string" ? warning.message.slice(0, 300) : "";
+  }
+
+  function showRestored(text, warning) {
     const p = ensurePanel();
     p.host.setAttribute("data-tijori-status", "restored");
     p.host.setAttribute("data-tijori-restored", "true");
     p.card.hidden = false;
     p.status.className = "status restored";
-    p.status.textContent = "Reply restored locally by Tijori.";
+    const extra = warningMessage(warning);
+    p.status.textContent = "Reply restored locally by Tijori." + (extra ? " " + extra : "");
     p.restored.textContent = text;
     p.restoredWrap.hidden = false;
   }
 
-  function showUnrestored(maskedText) {
+  function showUnrestored(maskedText, warning) {
     const p = ensurePanel();
     p.host.setAttribute("data-tijori-status", "restored-masked");
     p.host.setAttribute("data-tijori-restored", "masked");
     p.card.hidden = false;
     p.status.className = "status error";
-    p.status.textContent = "Placeholders could not be restored locally. Showing the masked reply.";
+    const extra = warningMessage(warning);
+    p.status.textContent = "Placeholders could not be restored locally. Showing the masked reply." + (extra ? " " + extra : "");
     p.restored.textContent = maskedText;
     p.restoredWrap.hidden = false;
   }
@@ -438,7 +445,8 @@
 
   async function restoreReplyText(text) {
     prunePendingSessions();
-    if (!pendingSessions.length) return "";
+    if (!pendingSessions.length) return { text: "", warning: null };
+    let lastWarning = null;
     const candidates = pendingSessions.slice().reverse();
     for (const item of candidates) {
       const response = await sendBridgeMessage({
@@ -447,14 +455,18 @@
         text: text
       });
       if (response && response.ok === true) {
+        const warning = response.restore_warning || null;
         if (typeof response.text === "string" && response.text !== text) {
-          return response.text;
+          return { text: response.text, warning: warning };
         }
+        if (warning) lastWarning = warning;
         continue;
       }
-      if (!response || response.code !== "session_unavailable") return "";
+      if (!response || response.code !== "session_unavailable") {
+        return { text: "", warning: lastWarning };
+      }
     }
-    return "";
+    return { text: "", warning: lastWarning };
   }
 
   async function scanReplies() {
@@ -469,10 +481,10 @@
       if (restoredByNode.get(node) === text) continue;
       scanningNodes.add(node);
       try {
-        const restored = await restoreReplyText(text);
+        const result = await restoreReplyText(text);
         restoredByNode.set(node, text);
-        if (restored) showRestored(restored);
-        else showUnrestored(text);
+        if (result.text) showRestored(result.text, result.warning);
+        else showUnrestored(text, result.warning);
       } finally {
         scanningNodes.delete(node);
       }

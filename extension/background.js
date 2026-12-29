@@ -128,6 +128,21 @@ function safeEntityCounts(value) {
   return counts;
 }
 
+function safeRestoreWarning(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const counts = safeEntityCounts(value.entity_types);
+  const total = typeof value.unrestored_count === "number" && value.unrestored_count > 0
+    ? Math.floor(value.unrestored_count)
+    : 0;
+  const message = typeof value.message === "string" ? value.message.slice(0, 300) : "";
+  if (!total && !message) return null;
+  return {
+    unrestored_count: total,
+    entity_types: counts,
+    message: message || "Some masked placeholders could not be restored."
+  };
+}
+
 async function handleMask(message, sender) {
   if (!senderAllowed(sender)) return { ok: false, code: "forbidden" };
   const messages = normalizeMessages(message.messages);
@@ -269,7 +284,12 @@ async function handleRestore(message, sender) {
       message: "Placeholder restoration failed."
     };
   }
-  return { ok: true, session_id: sessionId, text: body.text };
+  return {
+    ok: true,
+    session_id: sessionId,
+    text: body.text,
+    restore_warning: safeRestoreWarning(body.restore_warning)
+  };
 }
 
 async function handleStatus(_message, sender) {

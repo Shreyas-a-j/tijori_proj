@@ -605,3 +605,29 @@ def test_collision_across_entity_types_is_deterministic() -> None:
     assert placeholders[2].startswith("<TJ_IN_MOBILE_")
     assert res.counts == {"PAN": 1, "IN_MOBILE": 2}
     assert v.restore(res.text) == text
+
+
+def test_restore_with_report_handles_repeated_and_unmatched_placeholders() -> None:
+    vault = Vault()
+    pan = "ABCPE1234F"
+    aadhaar = "8000 0000 0008"
+    pan_token = vault._issue("PAN", pan)
+    aadhaar_token = vault._issue("AADHAAR", aadhaar)
+    altered = pan_token[:-7] + ("0" if pan_token[-7] != "0" else "1") + pan_token[-6:]
+    raw = (
+        f"{pan_token} {pan_token} {aadhaar_token} {altered} "
+        "<TJ_PERSON_7_abcdef> <TJ_PAN_1_abc"
+    )
+    restored, warning = vault.restore_with_report(raw)
+    assert restored == (
+        f"{pan} {pan} {aadhaar} {altered} "
+        "<TJ_PERSON_7_abcdef> <TJ_PAN_1_abc"
+    )
+    assert warning is not None
+    assert warning["unrestored_count"] == 3
+    assert warning["entity_types"] == {"PAN": 2, "PERSON": 1}
+    assert "could not be restored" in warning["message"]
+    dumped = repr(warning)
+    for secret in (pan, aadhaar, pan_token, aadhaar_token, altered):
+        assert secret not in dumped
+    assert vault.restore_with_report(f"{pan_token} {aadhaar_token}")[1] is None
