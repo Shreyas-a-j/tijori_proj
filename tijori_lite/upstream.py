@@ -3,12 +3,37 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 
 from tijori_lite.errors import UpstreamError
+
+logger = logging.getLogger("tijori_lite.upstream")
+
+_STREAM_REJECTED_STATUSES = frozenset({400, 415, 422, 501})
+
+
+def _content_text(value: object) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        parts: list[str] = []
+        for part in value:
+            if isinstance(part, str):
+                parts.append(part)
+            elif isinstance(part, dict):
+                text = part.get("text")
+                if isinstance(text, str):
+                    parts.append(text)
+        return "".join(parts)
+    if isinstance(value, dict):
+        text = value.get("text")
+        if isinstance(text, str):
+            return text
+    return ""
 
 
 def _first_content(data: object) -> str:
@@ -21,12 +46,39 @@ def _first_content(data: object) -> str:
     if not isinstance(first, dict):
         return ""
     message = first.get("message")
-    if isinstance(message, dict) and isinstance(message.get("content"), str):
-        return message["content"]
+    if isinstance(message, dict):
+        text = _content_text(message.get("content"))
+        if text:
+            return text
     delta = first.get("delta")
-    if isinstance(delta, dict) and isinstance(delta.get("content"), str):
-        return delta["content"]
-    return ""
+    if isinstance(delta, dict):
+        text = _content_text(delta.get("content"))
+        if text:
+            return text
+    return _content_text(first.get("text"))
+
+
+def _sse_pieces(raw: bytes) -> list[str]:
+    """Best-effort SSE parsing for providers that omit the SSE content type."""
+    text = raw.decode("utf-8", "replace")
+    pieces: list[str] = []
+    found_data = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("data:"):
+            continue
+        found_data = True
+        data_str = stripped[5:].strip()
+        if not data_str or data_str == "[DONE]":
+            continue
+        try:
+            event = json.loads(data_str)
+        except ValueError:
+            continue
+        piece = _first_content(event)
+        if piece:
+            pieces.append(piece)
+    return pieces if found_data else []
 
 
 class UpstreamClient:
@@ -88,10 +140,14 @@ class UpstreamClient:
             else:
                 async with httpx.AsyncClient(**self._client_kwargs()) as client:
                     response = await client.post(self._url, json=outbound, headers=headers)
-        except httpx.HTTPError:
+        except httpx.HTTPError as exc:
+            logger.warning("upstream request failed (%s)", type(exc).__name__)
             raise UpstreamError("upstream request failed") from None
         if response.status_code != 200:
-            raise UpstreamError("upstream returned an error")
+            logger.warning("upstream returned HTTP %s", response.status_code)
+            raise UpstreamError(
+                "upstream returned an error", status_code=response.status_code
+            )
         try:
             data = response.json()
         except ValueError:
@@ -104,17 +160,26 @@ class UpstreamClient:
         self, client: httpx.AsyncClient, payload: dict
     ) -> AsyncIterator[str]:
         headers = self.headers()
+        headers["Accept"] = "text/event-stream"
         async with client.stream(
             "POST", self._url, json=payload, headers=headers, timeout=self._timeout
         ) as response:
             if response.status_code != 200:
-                raise UpstreamError("upstream returned an error")
+                logger.warning("upstream returned HTTP %s", response.status_code)
+                raise UpstreamError(
+                    "upstream returned an error", status_code=response.status_code
+                )
             content_type = response.headers.get("content-type", "").lower()
             if "text/event-stream" not in content_type:
                 raw = await response.aread()
                 try:
                     data = json.loads(raw)
                 except ValueError:
+                    pieces = _sse_pieces(raw)
+                    if pieces:
+                        for piece in pieces:
+                            yield piece
+                        return
                     raise UpstreamError("upstream returned invalid JSON") from None
                 piece = _first_content(data)
                 if piece:
@@ -139,7 +204,9 @@ class UpstreamClient:
         """Yield content deltas from a streaming chat completion.
 
         Providers that ignore ``stream=true`` and return plain JSON are handled
-        as a single delta. Errors never include request or response bodies.
+        as a single delta. If a provider rejects the stream flag with a client
+        error before any content, one non-streaming retry is attempted. Errors
+        never include request or response bodies.
         """
         outbound = self._payload(payload, stream=True)
 
@@ -152,10 +219,26 @@ class UpstreamClient:
                 async for chunk in self._stream_with(client, outbound):
                     yield chunk
 
+        yielded = False
         try:
             async for chunk in _generate():
+                yielded = True
                 yield chunk
-        except UpstreamError:
+        except UpstreamError as exc:
+            if (
+                not yielded
+                and exc.status_code in _STREAM_REJECTED_STATUSES
+            ):
+                logger.warning(
+                    "upstream rejected streaming (HTTP %s); retrying non-streaming",
+                    exc.status_code,
+                )
+                data = await self.complete(payload)
+                piece = _first_content(data)
+                if piece:
+                    yield piece
+                return
             raise
-        except httpx.HTTPError:
+        except httpx.HTTPError as exc:
+            logger.warning("upstream stream failed (%s)", type(exc).__name__)
             raise UpstreamError("upstream request failed") from None

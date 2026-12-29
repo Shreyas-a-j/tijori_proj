@@ -135,6 +135,16 @@ def test_ui_gateway_proof_highlights_masked_placeholders(
     assert 'el("mark", "ph", placeholder)' in html
 
 
+def test_ui_provider_auto_selects_loaded_model_when_current_is_stale(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    html = _html(tmp_path, clean_mock)
+    assert "pickFetchedModel(models)" in html
+    assert "currentMissing" in html
+    assert '" · selected " + cfg.model' in html
+    assert "nonChat" in html
+
+
 def test_ui_script_persists_workspaces_locally_and_masks_tray(
     tmp_path: Path, clean_mock: str
 ) -> None:

@@ -2229,6 +2229,18 @@
     updateProviderChrome();
   }
 
+  function pickFetchedModel(models) {
+    const list = Array.isArray(models) ? models.filter(function (name) {
+      return typeof name === "string" && name.trim();
+    }) : [];
+    if (!list.length) return "";
+    const nonChat = /embed|audio|tts|whisper|dall-e|image|moderation|realtime|transcrib|rerank|guard|safety/i;
+    const chaty = /gpt|claude|llama|mistral|gemini|qwen|deepseek|command|sonar|mixtral|gemma|phi|o[134]/i;
+    const usable = list.filter(function (name) { return !nonChat.test(name); });
+    const preferred = usable.filter(function (name) { return chaty.test(name); });
+    return preferred[0] || usable[0] || list[0];
+  }
+
   async function fetchModels(mode, silent) {
     const cfg = providerCfg(mode);
     const status = $(mode + "-models-status");
@@ -2254,20 +2266,29 @@
       const models = body && Array.isArray(body.models) ? body.models : [];
       cfg.models = models;
       renderModelOptions(mode);
+      const previousModel = (cfg.model || "").trim();
+      const currentMissing = mode === "online"
+        && previousModel
+        && models.length
+        && models.indexOf(previousModel) === -1;
+      let switched = false;
+      if (models.length && (!previousModel || currentMissing)) {
+        const picked = pickFetchedModel(models);
+        if (picked && picked !== previousModel) {
+          cfg.model = picked;
+          const input = $(mode + "-model");
+          if (input) input.value = picked;
+          switched = true;
+        }
+      }
       if (status) {
         status.textContent = models.length
           ? models.length + " model" + (models.length === 1 ? "" : "s") + " found"
+            + (switched ? " · selected " + cfg.model : "")
           : "No models reported — type one manually.";
       }
-      if (!cfg.model && models.length) {
-        cfg.model = models[0];
-        const input = $(mode + "-model");
-        if (input) input.value = cfg.model;
-        persistProvider();
-        updateProviderChrome();
-      } else {
-        persistProvider();
-      }
+      persistProvider();
+      updateProviderChrome();
     } catch (err) {
       if (status && !silent) status.textContent = "Could not reach provider — check the URL and that it is running.";
     } finally {

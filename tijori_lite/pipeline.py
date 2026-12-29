@@ -124,6 +124,22 @@ def _now_iso() -> str:
     )
 
 
+def _upstream_failure_message(exc: Exception) -> str:
+    """Safe, static guidance based only on the provider HTTP status code."""
+    status = getattr(exc, "status_code", None)
+    if not isinstance(status, int):
+        return "upstream request failed"
+    if status in (401, 403):
+        detail = f"provider rejected the API key, HTTP {status}"
+    elif status == 404:
+        detail = "provider returned HTTP 404; check the selected model and base URL"
+    elif status == 429:
+        detail = "provider rate limit or quota exceeded, HTTP 429"
+    else:
+        detail = f"provider returned HTTP {status}"
+    return "upstream request failed (" + detail + ")"
+
+
 def _init_trace(trace: dict[str, Any] | None) -> None:
     if trace is not None:
         trace.clear()
@@ -331,7 +347,7 @@ class Pipeline:
         try:
             client = upstream if upstream is not None else self._upstream
             upstream_response = await client.complete(prepared.outbound)
-        except Exception:
+        except Exception as exc:
             record = self._record(
                 Decision.UPSTREAM_ERROR, dict(prepared.totals), key_id, started
             )
@@ -339,7 +355,9 @@ class Pipeline:
             return (
                 502,
                 error_payload(
-                    "upstream request failed", "upstream_error", "upstream_unavailable"
+                    _upstream_failure_message(exc),
+                    "upstream_error",
+                    "upstream_unavailable",
                 ),
                 record,
             )
@@ -407,7 +425,7 @@ class Pipeline:
                 if tail:
                     restored_parts.append(tail)
                     yield {"type": "delta", "content": tail}
-            except Exception:
+            except Exception as exc:
                 restored_so_far = "".join(restored_parts)
                 record = self._record(
                     Decision.UPSTREAM_ERROR, dict(prepared.totals), key_id, started
@@ -417,7 +435,7 @@ class Pipeline:
                     "type": "error",
                     "status": 502,
                     "payload": error_payload(
-                        "upstream request failed",
+                        _upstream_failure_message(exc),
                         "upstream_error",
                         "upstream_unavailable",
                     ),

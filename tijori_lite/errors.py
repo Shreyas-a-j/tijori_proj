@@ -12,7 +12,15 @@ class ConfigError(ValueError):
 
 
 class UpstreamError(Exception):
-    """Raised when the upstream model provider cannot be reached or fails."""
+    """Raised when the upstream model provider cannot be reached or fails.
+
+    ``status_code`` is optional metadata for safe diagnostics. Response bodies
+    and request content are never stored on the exception.
+    """
+
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class AuthError(Exception):
