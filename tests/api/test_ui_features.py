@@ -128,6 +128,179 @@ def test_image_ocr_falls_back_to_block_mode_when_layout_mode_is_empty(
     assert "Ramesh Kumar" in extracted.text
 
 
+def _write_ocr_output(outbase: str, text: str, confidence: float) -> None:
+    Path(outbase + ".txt").write_text(text, encoding="utf-8")
+    words = text.split()
+    rows = [
+        "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\t"
+        "left\ttop\twidth\theight\tconf\ttext"
+    ]
+    for index, word in enumerate(words):
+        rows.append(
+            f"5\t1\t1\t1\t1\t{index + 1}\t{100 + index * 80}\t100\t60\t24\t"
+            f"{confidence}\t{word}"
+        )
+    Path(outbase + ".tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+def test_image_ocr_preprocessing_picks_higher_confidence_result(
+    monkeypatch,
+) -> None:
+    tesseract_calls: list[list[str]] = []
+    ffmpeg_calls: list[list[str]] = []
+
+    def fake_which(name: str) -> str | None:
+        return f"/usr/bin/{name}" if name in {"tesseract", "ffmpeg"} else None
+
+    def fake_run(args: list[str], timeout: int) -> subprocess.CompletedProcess[bytes]:
+        if args[0].endswith("ffmpeg"):
+            ffmpeg_calls.append(list(args))
+            Path(args[-1]).write_bytes(b"processed-image")
+            return subprocess.CompletedProcess(args, 0, b"")
+        tesseract_calls.append(list(args))
+        path = args[1]
+        outbase = args[2]
+        if "normalized" in path:
+            _write_ocr_output(
+                outbase,
+                "GOVERNMENT OF INDIA\nName: Ramesh Kumar\nDOB: 01/01/1990\n",
+                80.0,
+            )
+        else:
+            _write_ocr_output(
+                outbase,
+                "GOVERNMENT OF INDIA\nName: Ramesh Kumar\n"
+                "DOB: 01/01/1990\nPAN: ABCPE 1234 F\n",
+                96.0,
+            )
+        return subprocess.CompletedProcess(args, 0, b"")
+
+    monkeypatch.setattr(documents_module.shutil, "which", fake_which)
+    monkeypatch.setattr(documents_module, "_run_tool", fake_run)
+
+    extracted = extract_text("scan.png", b"fake-image")
+
+    assert "ABCPE 1234 F" in extracted.text
+    assert ffmpeg_calls
+    assert any("normalized" in call[-1] for call in ffmpeg_calls)
+    assert any("binary" in call[-1] for call in ffmpeg_calls)
+    assert any("--dpi" in call and "300" in call for call in tesseract_calls)
+    assert not any(call[-1] == "0" for call in tesseract_calls)
+
+
+def test_image_ocr_corrects_orientation_and_selects_script_language(
+    monkeypatch,
+) -> None:
+    rotated = False
+    tesseract_calls: list[list[str]] = []
+    ffmpeg_filters: list[str] = []
+
+    def fake_which(name: str) -> str | None:
+        return f"/usr/bin/{name}" if name in {"tesseract", "ffmpeg"} else None
+
+    def fake_run(args: list[str], timeout: int) -> subprocess.CompletedProcess[bytes]:
+        nonlocal rotated
+        if args[0].endswith("ffmpeg"):
+            filter_chain = args[args.index("-vf") + 1]
+            ffmpeg_filters.append(filter_chain)
+            if "transpose=1" in filter_chain:
+                rotated = True
+            Path(args[-1]).write_bytes(b"image")
+            return subprocess.CompletedProcess(args, 0, b"")
+        tesseract_calls.append(list(args))
+        if "stdout" in args:
+            return subprocess.CompletedProcess(
+                args,
+                0,
+                b"Rotate: 90\nScript: Devanagari\nScript confidence: 5.0\n",
+            )
+        if rotated and "corrected" in args[1]:
+            _write_ocr_output(
+                args[2],
+                "Name: Ramesh Kumar\nDOB: 01/01/1990\nAadhaar No. : 8000 0000 0008\n",
+                96.0,
+            )
+        else:
+            _write_ocr_output(args[2], "unreadable scrambled text", 30.0)
+        return subprocess.CompletedProcess(args, 0, b"")
+
+    monkeypatch.setattr(documents_module.shutil, "which", fake_which)
+    monkeypatch.setattr(documents_module, "_run_tool", fake_run)
+
+    extracted = extract_text("rotated-card.png", b"fake-image")
+
+    assert "Ramesh Kumar" in extracted.text
+    assert "8000 0000 0008" in extracted.text
+    assert any("transpose=1" in chain for chain in ffmpeg_filters)
+    assert any(
+        call[3:5] == ["-l", "eng+hin+mar"] for call in tesseract_calls
+    )
+    assert any("0" in call and "osd" in call for call in tesseract_calls)
+
+
+def test_tsv_metrics_estimates_skew_angle() -> None:
+    rows = [
+        "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\t"
+        "left\ttop\twidth\theight\tconf\ttext",
+        "5\t1\t1\t1\t1\t1\t100\t100\t60\t24\t95\tGOVERNMENT",
+        "5\t1\t1\t1\t1\t2\t200\t112\t60\t24\t95\tOF",
+    ]
+    confidence, words, skew = documents_module._parse_tsv_metrics(
+        "\n".join(rows) + "\n"
+    )
+    assert confidence == 95.0
+    assert words == 2
+    assert skew is not None
+    assert 6.0 < skew < 7.5
+
+
+def test_extract_pdf_ocrs_only_untexted_pages_in_mixed_pdf(monkeypatch) -> None:
+    calls: list[list[str]] = []
+
+    def fake_which(name: str) -> str | None:
+        if name in {"pdftotext", "pdfinfo", "pdftoppm", "tesseract"}:
+            return f"/usr/bin/{name}"
+        return None
+
+    def fake_run(args: list[str], timeout: int) -> subprocess.CompletedProcess[bytes]:
+        calls.append(list(args))
+        tool = args[0]
+        if tool.endswith("pdfinfo"):
+            return subprocess.CompletedProcess(args, 0, b"Pages: 2\n")
+        if tool.endswith("pdftotext"):
+            return subprocess.CompletedProcess(
+                args, 0, b"Digital page one has readable text\f\f"
+            )
+        if tool.endswith("pdftoppm"):
+            page_no = args[args.index("-f") + 1]
+            prefix = args[-1]
+            Path(f"{prefix}-{page_no}.png").write_bytes(b"rendered-page")
+            return subprocess.CompletedProcess(args, 0, b"")
+        if "stdout" in args:
+            return subprocess.CompletedProcess(args, 0, b"Rotate: 0\nScript: Latin\n")
+        _write_ocr_output(
+            args[2],
+            "OCR page two Aadhaar No. 8000 0000 0008",
+            95.0,
+        )
+        return subprocess.CompletedProcess(args, 0, b"")
+
+    monkeypatch.setattr(documents_module.shutil, "which", fake_which)
+    monkeypatch.setattr(documents_module, "_run_tool", fake_run)
+
+    extracted = extract_text("mixed.pdf", b"%PDF-fake")
+
+    assert "Digital page one has readable text" in extracted.text
+    assert "OCR page two" in extracted.text
+    assert "8000 0000 0008" in extracted.text
+    assert any("OCR" in warning for warning in extracted.warnings)
+    render_calls = [call for call in calls if call[0].endswith("pdftoppm")]
+    assert len(render_calls) == 1
+    assert render_calls[0][render_calls[0].index("-r") + 1] == "300"
+    assert render_calls[0][render_calls[0].index("-f") + 1] == "2"
+    assert render_calls[0][render_calls[0].index("-l") + 1] == "2"
+
+
 def test_ui_document_masks_returns_offsets_and_audits(tmp_path: Path, clean_mock: str) -> None:
     app = create_app(_config(tmp_path, clean_mock))
     with TestClient(app) as client:
