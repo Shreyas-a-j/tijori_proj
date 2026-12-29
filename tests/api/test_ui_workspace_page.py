@@ -124,6 +124,17 @@ def test_ui_document_highlights_use_actions_and_entity_titles(
     assert "return a.start - b.start || b.end - a.end;" in html
 
 
+def test_ui_gateway_proof_highlights_masked_placeholders(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    html = _html(tmp_path, clean_mock)
+    assert 'fillPlaceholders(maskedPre, maskedContent || "(no content)")' in html
+    assert "fillPlaceholders(pre, stringifyMessageContent(message.content))" in html
+    assert 'fillPlaceholders(pre, typeof rawReply === "string"' in html
+    assert 'mark.title = tagged[1]' in html
+    assert 'el("mark", "ph", placeholder)' in html
+
+
 def test_ui_script_persists_workspaces_locally_and_masks_tray(
     tmp_path: Path, clean_mock: str
 ) -> None:

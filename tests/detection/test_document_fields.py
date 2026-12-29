@@ -181,3 +181,43 @@ def test_pan_with_ocr_spaces_offsets_cover_rendered_span() -> None:
     pan = next(f for f in findings if f.entity_type == "PAN")
     assert text[pan.start : pan.end] == "ABCPE 1234 F"
     assert "<TJ_PAN_" not in text
+
+
+def test_detects_fields_in_prose_and_inline_separated_values() -> None:
+    text = (
+        "My name is Rahul Sharma and my father's name is Suresh Sharma. "
+        "My DOB is 12/03/1990. My address is 12 MG Road, Pune 411001. "
+        "Gender: Male"
+    )
+    findings = RuleDetector().detect(text)
+    pairs = [(f.entity_type, text[f.start : f.end]) for f in findings]
+    assert ("PERSON", "Rahul Sharma") in pairs
+    assert ("PERSON", "Suresh Sharma") in pairs
+    assert ("DOB", "12/03/1990") in pairs
+    assert ("ADDRESS", "12 MG Road, Pune 411001") in pairs
+    assert ("GENDER", "Male") in pairs
+
+    inline = (
+        "Name: Rahul Sharma, Father's Name: Suresh Sharma, "
+        "DOB: 12/03/1990, Address: 12 MG Road, Pune 411001, Gender: Male"
+    )
+    inline_pairs = [
+        (f.entity_type, inline[f.start : f.end])
+        for f in RuleDetector().detect(inline)
+    ]
+    assert ("PERSON", "Rahul Sharma") in inline_pairs
+    assert ("PERSON", "Suresh Sharma") in inline_pairs
+    assert ("DOB", "12/03/1990") in inline_pairs
+    assert ("ADDRESS", "12 MG Road, Pune 411001") in inline_pairs
+    assert ("GENDER", "Male") in inline_pairs
+
+
+def test_lowercase_prose_names_detected_without_capturing_negation() -> None:
+    assert [
+        (f.entity_type, "my name is rahul sharma"[f.start : f.end])
+        for f in RuleDetector().detect("my name is rahul sharma")
+    ] == [("PERSON", "rahul sharma")]
+    assert [
+        f for f in RuleDetector().detect("My name is not available")
+        if f.entity_type == "PERSON"
+    ] == []

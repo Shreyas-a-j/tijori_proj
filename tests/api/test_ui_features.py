@@ -374,6 +374,49 @@ def test_ui_chat_trace_shows_masked_payload_and_restored_reply(
     assert "<TJ_PAN_" in received[0]
 
 
+def test_ui_chat_trace_masks_prose_identity_fields_in_outbound_payload(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    app = create_app(_config(tmp_path, clean_mock))
+    prompt = (
+        "My name is Rahul Sharma and my father's name is Suresh Sharma. "
+        "My DOB is 12/03/1990 and my address is 12 MG Road, Pune 411001. "
+        f"Gender: Male. PAN: {PAN}."
+    )
+    sensitive = [
+        "Rahul Sharma",
+        "Suresh Sharma",
+        "12/03/1990",
+        "12 MG Road, Pune 411001",
+        "Male",
+        PAN,
+    ]
+    with TestClient(app) as client:
+        response = client.post("/ui/chat", json=_chat(prompt), headers=AUTH)
+    assert response.status_code == 200
+    body = response.json()
+    trace = body["tijori_trace"]
+    outbound = trace["outbound"]["messages"][-1]["content"]
+    assert trace["decision"] == "masked"
+    for value in sensitive:
+        assert value not in outbound
+    for placeholder in (
+        "<TJ_PERSON_",
+        "<TJ_DOB_",
+        "<TJ_ADDRESS_",
+        "<TJ_GENDER_",
+        "<TJ_PAN_",
+    ):
+        assert placeholder in outbound
+    assert trace["messages"][-1]["masked"] == outbound
+    received = mock_received(clean_mock)
+    assert len(received) == 1
+    for value in sensitive:
+        assert value not in received[0]
+    for value in sensitive:
+        assert value in trace["restored_reply"]
+
+
 def test_ui_chat_with_document_context_masks_context_and_reports_budget(
     tmp_path: Path, clean_mock: str
 ) -> None:

@@ -35,14 +35,38 @@ _LABELS: dict[str, tuple[str, ...]] = {
         "cardholder name",
         "card holder name",
         "customer name",
+        "candidate's name",
+        "employee's name",
+        "student's name",
+        "patient's name",
+        "applicant's name",
+        "holder's name",
+        "account holder's name",
+        "cardholder's name",
+        "card holder's name",
+        "customer's name",
         "father's name",
         "fathers name",
         "father name",
         "father / guardian name",
         "father/guardian name",
+        "father's / guardian's name",
+        "father's/guardian's name",
+        "guardian's / father's name",
+        "father's / husband's name",
+        "father's/husband's name",
+        "father's / husband name",
+        "father / husband name",
+        "father/husband name",
+        "husband's / father's name",
+        "husband's/father's name",
+        "husband / father name",
+        "husband/father name",
         "mother's name",
         "mothers name",
         "mother name",
+        "mother's maiden name",
+        "mothers maiden name",
         "spouse's name",
         "spouses name",
         "spouse name",
@@ -57,11 +81,21 @@ _LABELS: dict[str, tuple[str, ...]] = {
         "guardian name",
         "legal guardian name",
         "name of applicant",
+        "name of the applicant",
         "name of candidate",
+        "name of the candidate",
         "name of employee",
+        "name of the employee",
         "name of student",
+        "name of the student",
         "name of patient",
+        "name of the patient",
         "name of holder",
+        "name of the holder",
+        "name of father",
+        "name of mother",
+        "name of spouse",
+        "name of guardian",
         "given name",
         "surname",
         "last name",
@@ -82,10 +116,16 @@ _LABELS: dict[str, tuple[str, ...]] = {
         "address",
         "residential address",
         "permanent address",
+        "temporary address",
         "communication address",
         "correspondence address",
         "present address",
         "current address",
+        "postal address",
+        "home address",
+        "office address",
+        "residence address",
+        "full address",
         "address line 1",
         "address line 2",
         "address line 3",
@@ -96,6 +136,8 @@ _LABELS: dict[str, tuple[str, ...]] = {
         "पता",
         "आवासीय पता",
         "स्थायी पता",
+        "वर्तमान पता",
+        "निवास",
     ),
     "DOB": (
         "date of birth",
@@ -139,11 +181,18 @@ for _entity_type, _labels in _LABELS.items():
         _LABEL_TO_ENTITY[_collapse(_label)] = _entity_type
 
 _ALL_LABELS = sorted(_LABEL_TO_ENTITY, key=lambda label: (-len(label), label))
+_LABEL_ALTERNATION = "|".join(_phrase_pattern(label) for label in _ALL_LABELS)
 _LABEL_RE = re.compile(
     r"^(?P<prefix>[ \t]*(?:(?:\d{1,2}[.)])|[-*•·])?[ \t]*)"
     r"(?P<label>"
-    + "|".join(_phrase_pattern(label) for label in _ALL_LABELS)
+    + _LABEL_ALTERNATION
     + r")(?P<tail>.*)$",
+    re.IGNORECASE,
+)
+_LABEL_ANY_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?P<label>"
+    + _LABEL_ALTERNATION
+    + r")(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
@@ -248,6 +297,23 @@ _NON_NAME_TOKENS: Final = frozenset(
         "w/o",
         "son",
         "daughter",
+        "not",
+        "none",
+        "unknown",
+        "required",
+        "optional",
+        "missing",
+        "printed",
+        "given",
+        "shown",
+        "below",
+        "above",
+        "here",
+        "there",
+        "this",
+        "that",
+        "please",
+        "call",
     }
 )
 
@@ -350,7 +416,7 @@ def _format_hint_length(value: str) -> int:
 
 
 def _delimiter_selection(
-    line: str, tail_start: int
+    line: str, tail_start: int, *, allow_lowercase: bool = False
 ) -> tuple[str, int, str] | None:
     """Classify what follows a label.
 
@@ -375,7 +441,7 @@ def _delimiter_selection(
     if not after.strip(_WS):
         return ("next", 0, "")
 
-    if after[0] in ":：-–—.":
+    if after[0] in ":：-–—.=":
         punctuation_skip = 1
         rest_after = after[punctuation_skip:]
         spaces = _lstrip_ws(rest_after)
@@ -388,15 +454,60 @@ def _delimiter_selection(
 
     if leading > 0:
         candidate = after
-        is_match = re.match(r"is[ \t]+", candidate, re.IGNORECASE)
+        is_match = re.match(r"(?:is|was|are)[ \t]+", candidate, re.IGNORECASE)
         if is_match is not None:
             consumed += is_match.end()
             candidate = candidate[is_match.end() :]
         if not candidate:
             return ("next", 0, "")
-        if leading >= 2 or "\t" in rest[:leading] or not candidate[0].islower():
+        if (
+            allow_lowercase
+            or leading >= 2
+            or "\t" in rest[:leading]
+            or not candidate[0].islower()
+        ):
             return ("value", tail_start + consumed, candidate)
     return None
+
+
+def _label_matches(line: str) -> list[tuple[int, int, str]]:
+    """Return ``(label_start, label_end, entity_type)`` for every label."""
+    normalized = _normalize_line(line)
+    matches: list[tuple[int, int, str]] = []
+    cursor = 0
+    while cursor < len(normalized):
+        match = _LABEL_ANY_RE.search(normalized, cursor)
+        if match is None:
+            break
+        entity_type = _LABEL_TO_ENTITY.get(_collapse(match.group("label")))
+        start = match.start("label")
+        end = match.end("label")
+        if entity_type is not None:
+            matches.append((start, end, entity_type))
+        cursor = max(end, start + 1)
+    return matches
+
+
+_CONNECTOR_TAIL_RE = re.compile(
+    r"(?:[\s,;|&]+|\b(?:and|&|my|his|her|our|their|its)\b)+$",
+    re.IGNORECASE,
+)
+
+
+def _trim_before_label(line: str, end: int) -> int:
+    """Drop separators/connectors sitting before the next field label."""
+    prefix = line[:end]
+    trimmed = _CONNECTOR_TAIL_RE.sub("", prefix)
+    return len(trimmed)
+
+
+_PERSON_END_RE = re.compile(
+    r"[,;|]|\t|\s+(?:and|&)\s+|\.(?=\s|$)", re.IGNORECASE
+)
+
+
+def _trim_value_end(value: str) -> str:
+    return value.rstrip(_WS + ",;.")
 
 
 def _strip_span(text: str, start: int, end: int) -> tuple[int, int]:
@@ -428,12 +539,16 @@ def _person_value(
     boundary = _FIELD_BOUNDARY_RE.search(suffix)
     if boundary is not None:
         suffix = suffix[: boundary.start()]
+    prose_boundary = _PERSON_END_RE.search(suffix)
+    if prose_boundary is not None:
+        suffix = suffix[: prose_boundary.start()]
     start, end = _strip_span(suffix, 0, len(suffix))
     if end <= start:
         return None
-    candidate = suffix[start:end]
+    candidate = _trim_value_end(suffix[start:end])
     if not _valid_person_name(candidate):
         return None
+    end = start + len(candidate)
     return line_start + value_start + start, line_start + value_start + end
 
 
@@ -569,9 +684,15 @@ def _valid_address(value: str) -> bool:
 
 
 def _address_span(
-    lines: list[tuple[int, str]], index: int, value_start: int
+    lines: list[tuple[int, str]],
+    index: int,
+    value_start: int,
+    *,
+    line_limit: int | None = None,
 ) -> tuple[int, int] | None:
     line_start, line = lines[index]
+    if line_limit is not None:
+        line = line[:line_limit]
     suffix = line[value_start:]
     boundary = re.search(r"\t|\|", suffix)
     if boundary is not None:
@@ -579,16 +700,19 @@ def _address_span(
     start_in_line, end_in_line = _strip_span(suffix, 0, len(suffix))
     if end_in_line <= start_in_line:
         return None
-    first_value = suffix[start_in_line:end_in_line]
+    first_value = suffix[start_in_line:end_in_line].rstrip(_WS + ",;.")
     if not _valid_address(first_value):
         return None
 
     global_start = line_start + value_start + start_in_line
-    global_end = line_start + value_start + end_in_line
+    global_end = global_start + len(first_value)
     in_span = first_value
+    inline_bounded = (
+        line_limit is not None and line_limit < len(lines[index][1])
+    )
     cursor = index + 1
     added = 0
-    while cursor < len(lines) and added < 5:
+    while not inline_bounded and cursor < len(lines) and added < 5:
         next_start, next_line = lines[cursor]
         if not next_line.strip():
             break
@@ -661,55 +785,69 @@ def detect_labeled_fields(text: str) -> list[Finding]:
     for index, (_line_start, line) in enumerate(lines):
         if not line.strip():
             continue
-        parsed = _parse_label_line(line)
-        if parsed is None:
+        labels = _label_matches(line)
+        if not labels:
             continue
-        entity_type, tail_start = parsed
-        selection = _delimiter_selection(line, tail_start)
-        if selection is None:
-            continue
+        for position, (_label_start, label_end, entity_type) in enumerate(labels):
+            next_label = labels[position + 1][0] if position + 1 < len(labels) else None
+            if next_label is not None:
+                delimiter_line = line[: _trim_before_label(line, next_label)]
+            else:
+                delimiter_line = line
+            selection = _delimiter_selection(
+                delimiter_line,
+                label_end,
+                allow_lowercase=entity_type in {"PERSON", "GENDER"},
+            )
+            if selection is None:
+                continue
 
-        kind, value_start, suffix = selection
-        target_index = index
-        if kind == "next":
-            next_index = _next_nonempty(lines, index)
-            if next_index is None:
-                continue
-            next_line = lines[next_index][1]
-            if _parse_label_line(next_line) is not None:
-                continue
-            if not next_line.strip():
-                continue
-            target_index = next_index
-            target_line = next_line
-            target_start = _lstrip_ws(target_line)
-            target_line_start = lines[target_index][0]
-        else:
-            target_line = line
-            target_start = value_start
-            target_line_start = lines[target_index][0]
-            # ``value_start`` is relative to the label line; for next-line
-            # values it is recomputed below.
-            if kind == "value":
-                target_line_start = lines[index][0]
+            kind, value_start, _suffix = selection
+            target_index = index
+            line_limit: int | None = None
+            if kind == "next":
+                next_index = _next_nonempty(lines, index)
+                if next_index is None:
+                    continue
+                next_line = lines[next_index][1]
+                if _parse_label_line(next_line) is not None:
+                    continue
+                if not next_line.strip():
+                    continue
+                target_index = next_index
+                target_line = next_line
+                target_start = _lstrip_ws(target_line)
+                target_line_start = lines[target_index][0]
+            else:
+                target_line = delimiter_line
                 target_start = value_start
+                target_line_start = lines[target_index][0]
+                if kind == "value":
+                    target_line_start = lines[index][0]
+                    target_start = value_start
+                    line_limit = len(delimiter_line)
 
-        if entity_type == "PERSON":
-            span = _person_value(target_line, target_start, target_line_start)
-            if span is not None:
-                add("PERSON", span[0], span[1])
-        elif entity_type == "DOB":
-            span = _dob_value(target_line, target_start, target_line_start)
-            if span is not None:
-                add("DOB", span[0], span[1])
-        elif entity_type == "GENDER":
-            span = _gender_value(target_line, target_start, target_line_start)
-            if span is not None:
-                add("GENDER", span[0], span[1])
-        elif entity_type == "ADDRESS":
-            span = _address_span(lines, target_index, target_start)
-            if span is not None:
-                add("ADDRESS", span[0], span[1])
+            if entity_type == "PERSON":
+                span = _person_value(target_line, target_start, target_line_start)
+                if span is not None:
+                    add("PERSON", span[0], span[1])
+            elif entity_type == "DOB":
+                span = _dob_value(target_line, target_start, target_line_start)
+                if span is not None:
+                    add("DOB", span[0], span[1])
+            elif entity_type == "GENDER":
+                span = _gender_value(target_line, target_start, target_line_start)
+                if span is not None:
+                    add("GENDER", span[0], span[1])
+            elif entity_type == "ADDRESS":
+                span = _address_span(
+                    lines,
+                    target_index,
+                    target_start,
+                    line_limit=line_limit,
+                )
+                if span is not None:
+                    add("ADDRESS", span[0], span[1])
 
     document_context = _DOCUMENT_HINT_RE.search(text) is not None
     if document_context:

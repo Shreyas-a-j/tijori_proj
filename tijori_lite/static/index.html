@@ -2762,8 +2762,12 @@
       if (match.index > last) {
         container.appendChild(document.createTextNode(value.slice(last, match.index)));
       }
-      container.appendChild(el("span", "ph", match[0]));
-      last = match.index + match[0].length;
+      const placeholder = match[0];
+      const mark = el("mark", "ph", placeholder);
+      const tagged = /^<TJ_([A-Z0-9_]+)_\d+_[0-9a-f]{6}>$/.exec(placeholder);
+      if (tagged) mark.title = tagged[1];
+      container.appendChild(mark);
+      last = match.index + placeholder.length;
     }
     if (last < value.length) {
       container.appendChild(document.createTextNode(value.slice(last)));
@@ -3255,7 +3259,7 @@
         ? stringifyMessageContent(lastMasked.content)
         : (trace.masked_text || "");
       const maskedPre = el("pre", "proof-text");
-      maskedPre.textContent = maskedContent || "(no content)";
+      fillPlaceholders(maskedPre, maskedContent || "(no content)");
       outboundCard.appendChild(maskedPre);
       if (outbound.length > 1) {
         const details = document.createElement("details");
@@ -3264,7 +3268,7 @@
           const item = el("div", "outbound-item");
           item.appendChild(el("div", "outbound-role", String(message.role || "message").toUpperCase()));
           const pre = el("pre", "proof-text");
-          pre.textContent = stringifyMessageContent(message.content);
+          fillPlaceholders(pre, stringifyMessageContent(message.content));
           item.appendChild(pre);
           details.appendChild(item);
         });
@@ -3315,7 +3319,7 @@
       details.style.marginTop = "14px";
       details.appendChild(el("summary", "sub-details", "Raw upstream reply (before restoring placeholders)"));
       const pre = el("pre", "proof-text");
-      pre.textContent = typeof rawReply === "string" ? rawReply : JSON.stringify(rawReply);
+      fillPlaceholders(pre, typeof rawReply === "string" ? rawReply : JSON.stringify(rawReply));
       details.appendChild(pre);
       steps.appendChild(details);
     }
