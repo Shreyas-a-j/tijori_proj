@@ -47,7 +47,7 @@ def test_ui_page_has_welcome_and_workspace_controls(tmp_path: Path, clean_mock: 
         'id="welcome-enter-form"',
         'id="welcome-key"',
         'id="welcome-generate"',
-        "Generate new workspace",
+        "New workspace",
         'id="workspace-switcher"',
         'id="workspace-new"',
         'id="workspace-switch"',
@@ -57,7 +57,7 @@ def test_ui_page_has_welcome_and_workspace_controls(tmp_path: Path, clean_mock: 
     ]:
         assert marker in html
     assert 'id="lock-screen"' not in html
-    assert "Tijori Gateway" in html
+    assert "Tijori Lite" in html
 
 
 def test_ui_page_has_navigation_tray_theme_and_removal_controls(
