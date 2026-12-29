@@ -1564,7 +1564,14 @@
     if (updateUrl !== false) {
       try { window.history.replaceState(null, "", "#" + view); } catch (e) {}
     }
-    if (view === "provider") renderProviderForm();
+    if (view === "provider") {
+      renderProviderForm();
+      if (state.provider.online.apiKey && !state.provider.online.models.length) {
+        scheduleOnlineModelFetch(50);
+      } else if (!state.provider.online.apiKey && $("online-models-status")) {
+        $("online-models-status").textContent = "Paste an API key to load models.";
+      }
+    }
     if (view === "keys" && state.workspaceId) refreshKeys().catch(function () {});
     if (isMobile() && $("app") && !$("app").classList.contains("collapsed")) setSidebarCollapsed(true, false);
   }
@@ -2227,6 +2234,9 @@
     state.provider.mode = mode;
     persistProvider();
     updateProviderChrome();
+    if (mode === "online" && state.provider.online.apiKey && !state.provider.online.models.length) {
+      scheduleOnlineModelFetch(50);
+    }
   }
 
   function pickFetchedModel(models) {
@@ -2234,11 +2244,56 @@
       return typeof name === "string" && name.trim();
     }) : [];
     if (!list.length) return "";
-    const nonChat = /embed|audio|tts|whisper|dall-e|image|moderation|realtime|transcrib|rerank|guard|safety/i;
+    const nonChat = /embed|audio|tts|whisper|dall-e|image|moderation|realtime|transcrib|rerank|guard|safety|search|codex/i;
     const chaty = /gpt|claude|llama|mistral|gemini|qwen|deepseek|command|sonar|mixtral|gemma|phi|o[134]/i;
     const usable = list.filter(function (name) { return !nonChat.test(name); });
     const preferred = usable.filter(function (name) { return chaty.test(name); });
+    const common = [
+      "gpt-4o-mini",
+      "gpt-4.1-mini",
+      "gpt-4o",
+      "gpt-4.1",
+      "openai/gpt-4o-mini",
+      "claude-3-5-haiku-latest",
+      "claude-3-5-sonnet-latest",
+      "llama-3.3-70b-versatile",
+      "llama-3.1-8b-instant",
+      "gemini-2.0-flash",
+      "gemini-2.5-flash",
+      "deepseek-chat",
+      "mistral-small-latest"
+    ];
+    for (let i = 0; i < common.length; i += 1) {
+      const match = preferred.filter(function (name) {
+        const lower = name.toLowerCase();
+        return lower === common[i] || lower.endsWith("/" + common[i]);
+      })[0];
+      if (match) return match;
+    }
     return preferred[0] || usable[0] || list[0];
+  }
+
+  let onlineModelFetchTimer = null;
+  const modelFetchSerial = { local: 0, online: 0 };
+
+  function scheduleOnlineModelFetch(delay) {
+    if (onlineModelFetchTimer) window.clearTimeout(onlineModelFetchTimer);
+    onlineModelFetchTimer = null;
+    const cfg = state.provider.online;
+    const status = $("online-models-status");
+    if (!cfg.apiKey || !cfg.apiKey.trim()) {
+      if (status) status.textContent = "Paste an API key to load models.";
+      return;
+    }
+    if (!cfg.baseUrl || !cfg.baseUrl.trim()) {
+      if (status) status.textContent = "Enter a base URL first.";
+      return;
+    }
+    if (status) status.textContent = "Loading models…";
+    onlineModelFetchTimer = window.setTimeout(function () {
+      onlineModelFetchTimer = null;
+      fetchModels("online", false);
+    }, delay);
   }
 
   async function fetchModels(mode, silent) {
@@ -2249,6 +2304,11 @@
       if (status && !silent) status.textContent = "Enter a base URL first.";
       return;
     }
+    if (mode === "online" && onlineModelFetchTimer) {
+      window.clearTimeout(onlineModelFetchTimer);
+      onlineModelFetchTimer = null;
+    }
+    const serial = (modelFetchSerial[mode] = (modelFetchSerial[mode] || 0) + 1);
     if (status && !silent) status.textContent = "Checking provider…";
     if (button) button.disabled = true;
     try {
@@ -2258,11 +2318,20 @@
         body: JSON.stringify({
           mode: mode,
           base_url: cfg.baseUrl.trim(),
-          api_key: mode === "online" ? (cfg.apiKey || "") : ""
+          api_key: mode === "online" ? (cfg.apiKey || "").trim() : ""
         })
       });
       const body = await readBody(response);
-      if (!response.ok) throw new Error(errorText(body, response.status));
+      if (serial !== modelFetchSerial[mode]) return;
+      if (!response.ok) {
+        if (status && !silent) {
+          status.textContent = response.status === 401 || response.status === 403
+            ? "API key was rejected by the provider."
+            : "Could not load models — check the API key, base URL and connection.";
+        }
+        if (button) button.disabled = false;
+        return;
+      }
       const models = body && Array.isArray(body.models) ? body.models : [];
       cfg.models = models;
       renderModelOptions(mode);
@@ -2290,9 +2359,10 @@
       persistProvider();
       updateProviderChrome();
     } catch (err) {
-      if (status && !silent) status.textContent = "Could not reach provider — check the URL and that it is running.";
+      if (serial !== modelFetchSerial[mode]) return;
+      if (status && !silent) status.textContent = "Could not load models — check the API key, base URL and connection.";
     } finally {
-      if (button) button.disabled = false;
+      if (serial === modelFetchSerial[mode] && button) button.disabled = false;
     }
   }
 
@@ -3374,7 +3444,7 @@
     return {
       mode: mode,
       base_url: (cfg.baseUrl || "").trim(),
-      api_key: mode === "online" ? (cfg.apiKey || "") : ""
+      api_key: mode === "online" ? (cfg.apiKey || "").trim() : ""
     };
   }
 
@@ -3927,9 +3997,12 @@
     on("online-url", "change", function () {
       state.provider.online.baseUrl = this.value.trim();
       state.provider.online.preset = "custom";
+      state.provider.online.models = [];
       if ($("online-preset")) $("online-preset").value = "custom";
+      renderModelOptions("online");
       persistProvider();
       updateProviderChrome();
+      scheduleOnlineModelFetch(100);
     });
     on("online-model", "change", function () {
       state.provider.online.model = this.value.trim();
@@ -3941,6 +4014,14 @@
       if (state.workspaceId) {
         safeSet(sessionStorage, workspaceSessionKey(state.workspaceId), this.value);
       }
+      scheduleOnlineModelFetch(350);
+    });
+    on("online-key", "change", function () {
+      state.provider.online.apiKey = this.value;
+      if (state.workspaceId) {
+        safeSet(sessionStorage, workspaceSessionKey(state.workspaceId), this.value);
+      }
+      scheduleOnlineModelFetch(50);
     });
     on("online-key-toggle", "click", function () {
       const input = $("online-key");
@@ -3966,6 +4047,7 @@
       }
       persistProvider();
       updateProviderChrome();
+      scheduleOnlineModelFetch(100);
     });
     on("local-refresh", "click", function () {
       state.provider.local.baseUrl = $("local-url").value.trim();
@@ -4080,8 +4162,11 @@
       try {
         const opened = await validateKeyAndOpen(savedKey, true);
         if (opened) {
-          if (state.view === "provider" && !state.provider.local.models.length) {
-            fetchModels("local", true);
+          if (state.view === "provider") {
+            if (!state.provider.local.models.length) fetchModels("local", true);
+            if (state.provider.online.apiKey && !state.provider.online.models.length) {
+              fetchModels("online", true);
+            }
           }
           return;
         }

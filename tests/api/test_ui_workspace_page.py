@@ -143,6 +143,11 @@ def test_ui_provider_auto_selects_loaded_model_when_current_is_stale(
     assert "currentMissing" in html
     assert '" · selected " + cfg.model' in html
     assert "nonChat" in html
+    assert "gpt-4o-mini" in html
+    assert "scheduleOnlineModelFetch(350)" in html
+    assert "scheduleOnlineModelFetch(50)" in html
+    assert "modelFetchSerial" in html
+    assert '"Paste an API key to load models."' in html
 
 
 def test_ui_script_persists_workspaces_locally_and_masks_tray(

@@ -77,6 +77,7 @@ def _build_provider_client(
         raw_key = ""
     if not isinstance(raw_key, str) or len(raw_key) > MAX_PROVIDER_KEY_CHARS:
         raise ValueError("provider api key is invalid")
+    raw_key = raw_key.strip()
     extra = {"keep_alive": "30m"} if mode == "local" else None
     return UpstreamClient(
         base_url,
@@ -483,6 +484,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "invalid_request_error",
                 "invalid_provider",
             )
+        raw_key = raw_key.strip()
         try:
             models = await _fetch_provider_models(
                 mode, base_url, raw_key, app.state.http_client
