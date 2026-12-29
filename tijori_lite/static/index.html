@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tijori Lite — private model gateway</title>
-<meta name="theme-color" content="#e9e9e9">
+<meta name="theme-color" content="#ffffff">
 <meta name="application-name" content="Tijori Lite">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
@@ -34,743 +34,625 @@
   }
   :root {
     color-scheme: light;
-    --bg: #e9e9e9;
-    --bg-grad-a: rgba(225, 252, 173, .55);
-    --bg-grad-b: rgba(18, 32, 35, .07);
-    --surface: rgba(233, 233, 233, .78);
-    --surface-strong: rgba(233, 233, 233, .96);
-    --surface-solid: #e9e9e9;
-    --surface-muted: rgba(18, 32, 35, .05);
-    --sidebar: rgba(233, 233, 233, .90);
-    --panel: #e9e9e9;
-    --ink: #122023;
-    --ink-soft: rgba(18, 32, 35, .82);
-    --muted: rgba(18, 32, 35, .64);
-    --faint: rgba(18, 32, 35, .44);
-    --line: rgba(18, 32, 35, .14);
-    --line-strong: rgba(18, 32, 35, .26);
-    --primary: #e1fcad;
-    --primary-2: #e1fcad;
-    --primary-grad: linear-gradient(135deg, #e1fcad, color-mix(in srgb, #e1fcad 78%, #e9e9e9));
-    --primary-soft: rgba(225, 252, 173, .38);
-    --primary-ink: #122023;
-    --primary-ring: color-mix(in srgb, #e1fcad 45%, #122023);
-    --jade: #122023;
-    --jade-2: #122023;
-    --jade-soft: rgba(225, 252, 173, .40);
-    --jade-text: #122023;
-    --mask-bg: #e1fcad;
-    --mask-fg: #122023;
-    --mask-border: rgba(18, 32, 35, .65);
-    --danger: #e9e9e9;
-    --danger-soft: #122023;
-    --danger-border: #122023;
-    --danger-inline: #122023;
-    --allow-bg: rgba(225, 252, 173, .35);
-    --allow-fg: #122023;
-    --allow-border: rgba(18, 32, 35, .45);
-    --violet-soft: rgba(18, 32, 35, .08);
-    --dot-accent: color-mix(in srgb, #e1fcad 45%, #122023);
-    --shadow-sm: 0 1px 2px rgba(18, 32, 35, .07), 0 8px 22px -16px rgba(18, 32, 35, .28);
-    --shadow-md: 0 18px 44px -30px rgba(18, 32, 35, .45), 0 2px 6px rgba(18, 32, 35, .05);
-    --shadow-lg: 0 34px 90px -46px rgba(18, 32, 35, .55), 0 2px 8px rgba(18, 32, 35, .06);
-    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Manrope", "Segoe UI", system-ui, sans-serif;
+    --bg: #ffffff;
+    --sidebar: #f7f7f5;
+    --surface: #f2f2ef;
+    --border: #e3e3df;
+    --text: #1f1f1e;
+    --muted: #63635f;
+    --btn-bg: #1f1f1e;
+    --btn-text: #ffffff;
+    --mask-bg: #fbecc0;
+    --mask-text: #4a3800;
+    --danger: #b42318;
+    --focus: #1f1f1e;
+    --sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --radius: 8px;
+    --radius-lg: 24px;
+    --shadow-panel: 0 8px 32px rgba(0, 0, 0, .12);
   }
   html[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #122023;
-    --bg-grad-a: rgba(225, 252, 173, .10);
-    --bg-grad-b: rgba(233, 233, 233, .05);
-    --surface: rgba(18, 32, 35, .78);
-    --surface-strong: rgba(18, 32, 35, .95);
-    --surface-solid: #122023;
-    --surface-muted: rgba(233, 233, 233, .06);
-    --sidebar: rgba(18, 32, 35, .90);
-    --panel: #122023;
-    --ink: #e9e9e9;
-    --ink-soft: rgba(233, 233, 233, .82);
-    --muted: rgba(233, 233, 233, .62);
-    --faint: rgba(233, 233, 233, .42);
-    --line: rgba(233, 233, 233, .14);
-    --line-strong: rgba(233, 233, 233, .26);
-    --primary: #e1fcad;
-    --primary-2: #e1fcad;
-    --primary-grad: linear-gradient(135deg, #e1fcad, color-mix(in srgb, #e1fcad 78%, #122023));
-    --primary-soft: rgba(225, 252, 173, .16);
-    --primary-ink: #e1fcad;
-    --primary-ring: rgba(225, 252, 173, .55);
-    --jade: #e1fcad;
-    --jade-2: #e1fcad;
-    --jade-soft: rgba(225, 252, 173, .16);
-    --jade-text: #e1fcad;
-    --mask-bg: #e1fcad;
-    --mask-fg: #122023;
-    --mask-border: rgba(18, 32, 35, .65);
-    --danger: #e9e9e9;
-    --danger-soft: #122023;
-    --danger-border: rgba(233, 233, 233, .60);
-    --danger-inline: #e1fcad;
-    --allow-bg: rgba(225, 252, 173, .14);
-    --allow-fg: #e1fcad;
-    --allow-border: rgba(225, 252, 173, .45);
-    --violet-soft: rgba(233, 233, 233, .08);
-    --dot-accent: #e1fcad;
-    --shadow-sm: 0 1px 2px rgba(18, 32, 35, .40), 0 10px 24px -18px rgba(18, 32, 35, .80);
-    --shadow-md: 0 20px 50px -30px rgba(18, 32, 35, .85), 0 2px 6px rgba(18, 32, 35, .30);
-    --shadow-lg: 0 40px 100px -46px rgba(18, 32, 35, .90), 0 2px 8px rgba(18, 32, 35, .30);
+    --bg: #212121;
+    --sidebar: #171717;
+    --surface: #2f2f2f;
+    --border: #3d3d3d;
+    --text: #ececec;
+    --muted: #a8a8a8;
+    --btn-bg: #ececec;
+    --btn-text: #171717;
+    --mask-bg: #4d3f12;
+    --mask-text: #fbe7a1;
+    --danger: #ff8a80;
+    --focus: #ececec;
+    --shadow-panel: 0 8px 32px rgba(0, 0, 0, .55);
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
   body {
     margin: 0;
     min-height: 100vh;
     font-family: var(--sans);
-    color: var(--ink);
-    background:
-      radial-gradient(900px 520px at 88% -10%, var(--bg-grad-a), transparent 62%),
-      radial-gradient(820px 580px at -8% 30%, var(--bg-grad-b), transparent 60%),
-      var(--bg);
-    background-attachment: fixed;
-    line-height: 1.5;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--bg);
     -webkit-font-smoothing: antialiased;
   }
   button, input, textarea, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
-    outline: 3px solid var(--primary-ring);
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible,
+  summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+  a { color: var(--text); }
+  h1, h2, h3, h4 { font-weight: 650; letter-spacing: -.01em; }
   .hidden { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  code { font-family: var(--mono); font-size: .92em; }
+  code { font-family: var(--mono); font-size: .9em; }
+  svg { display: block; }
 
-  /* Welcome / login */
-  .welcome {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    overflow: hidden;
+  /* Buttons, fields, badges */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 8px 12px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-size: 14px; font-weight: 600;
   }
-  .welcome::before {
-    content: "";
-    position: absolute;
-    inset: -20% -10% auto -10%;
-    height: 70vh;
-    background:
-      radial-gradient(closest-side at 30% 30%, var(--bg-grad-a), transparent),
-      radial-gradient(closest-side at 70% 45%, var(--bg-grad-b), transparent);
-    filter: blur(10px);
-    pointer-events: none;
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-primary { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-text); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); background: transparent; }
+  .btn-sm { padding: 6px 10px; font-size: 13px; }
+  .link-btn {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 600; padding: 4px 6px; border-radius: var(--radius);
   }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; flex: none; border-radius: var(--radius);
+    border: 1px solid transparent; background: transparent; color: var(--text);
+  }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .field { display: grid; gap: 6px; min-width: 0; }
+  .field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .field input, .field select {
+    width: 100%; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 9px 11px; background: var(--bg); font-size: 14px; color: var(--text);
+  }
+  .field-hint, .helper-note { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    padding: 2px 8px; border-radius: var(--radius); font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+  }
+  .badge::before { font-size: 11px; line-height: 1; }
+  .badge.masked { background: var(--mask-bg); color: var(--mask-text); border-color: var(--mask-bg); }
+  .badge.masked::before { content: "\25C6"; }
+  .badge.allowed::before { content: "\2713"; }
+  .badge.blocked, .badge.error { color: var(--danger); border-color: var(--danger); }
+  .badge.blocked::before { content: "\2715"; }
+  .badge.error::before { content: "!"; }
+  .badge.neutral::before { content: "\00B7"; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: var(--radius); font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); color: var(--text); background: transparent;
+  }
+  .chip-mask { background: var(--mask-bg); color: var(--mask-text); border-color: var(--mask-bg); }
+  .chip-block { color: var(--danger); border-color: var(--danger); }
+  .chip-allow { color: var(--text); }
+  .counts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .empty-note { margin: 0; color: var(--muted); font-size: 14px; }
+  .empty-state { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  /* Welcome */
+  .welcome { min-height: 100vh; display: flex; flex-direction: column; }
   .welcome-top {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 20px clamp(18px, 4vw, 40px);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 24px;
   }
-  .welcome-brand { display: flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: -.01em; }
-  .brand-mark {
-    width: 38px; height: 38px; flex: none; border-radius: 12px;
-    display: grid; place-items: center;
-    background: var(--primary-grad);
-    color: #122023;
-    box-shadow: 0 12px 24px -14px rgba(18, 32, 35, .55), inset 0 1px 0 rgba(233, 233, 233, .35);
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-dot {
+    width: 28px; height: 28px; flex: none; border-radius: var(--radius);
+    display: grid; place-items: center; font-size: 14px; font-weight: 700;
+    background: var(--btn-bg); color: var(--btn-text);
   }
-  .brand-mark svg { width: 21px; height: 21px; }
-  .brand-name { font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-  .brand-sub { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+  .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
   .welcome-main {
-    position: relative;
-    z-index: 1;
-    width: min(680px, calc(100% - 36px));
-    margin: auto;
-    padding: 24px 0 36px;
-    display: grid;
-    gap: 18px;
+    width: min(460px, calc(100% - 32px));
+    margin: auto; padding: 24px 0 48px;
+    display: grid; gap: 24px;
   }
-  .welcome-hero { text-align: center; padding: 6px 8px 8px; }
-  .welcome-mark {
-    width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 21px;
-    display: grid; place-items: center;
-    color: var(--primary-ink);
-    background: linear-gradient(160deg, var(--surface-strong), var(--surface));
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-md);
-  }
-  .welcome-mark svg { width: 30px; height: 30px; }
-  .welcome-hero h1 {
-    margin: 0 0 10px;
-    font-size: clamp(29px, 5vw, 42px);
-    line-height: 1.05;
-    letter-spacing: -.035em;
-    font-weight: 700;
-  }
-  .welcome-lead {
-    margin: 0 auto;
-    max-width: 56ch;
-    color: var(--ink-soft);
-    font-size: 15px;
-    line-height: 1.65;
-  }
-  .welcome-sub {
-    margin: 10px auto 0;
-    max-width: 54ch;
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.6;
-  }
-  .welcome-card {
-    border-radius: 22px;
-    border: 1px solid var(--line);
-    background: linear-gradient(180deg, var(--surface-strong), var(--surface));
-    box-shadow: var(--shadow-lg);
-    backdrop-filter: blur(20px);
-  }
-  .welcome-enter { padding: 18px 20px 16px; display: grid; gap: 10px; }
-  .welcome-enter label { font-size: 12px; font-weight: 700; color: var(--ink-soft); letter-spacing: .01em; }
-  .welcome-enter-row { display: flex; gap: 9px; align-items: stretch; }
+  .welcome-main h1 { margin: 0; font-size: 30px; line-height: 1.2; }
+  .welcome-lead { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+  .welcome-enter { display: grid; gap: 8px; }
+  .welcome-enter-row { display: flex; gap: 8px; }
   .welcome-enter-row input {
-    flex: 1; min-width: 0;
-    border: 1px solid var(--line-strong);
-    background: var(--panel);
-    border-radius: 13px;
-    padding: 11px 13px;
-    font-family: var(--mono);
-    font-size: 12.5px;
-    outline: none;
-    transition: border-color .18s ease, box-shadow .18s ease;
+    flex: 1; min-width: 0; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--bg); font-family: var(--mono); font-size: 13px;
   }
-  .welcome-enter-row input:focus { border-color: var(--primary-ring); box-shadow: 0 0 0 4px var(--primary-soft); }
-  .welcome-error { min-height: 17px; color: var(--danger-inline); font-size: 12px; }
-  .welcome-hint { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
-  .welcome-generate {
-    padding: 22px;
-    display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
-    border-color: color-mix(in srgb, var(--primary) 24%, var(--line));
-    background:
-      radial-gradient(320px 180px at 100% 0%, var(--primary-soft), transparent 70%),
-      linear-gradient(180deg, var(--surface-strong), var(--surface));
+  .welcome-error { min-height: 20px; color: var(--danger); font-size: 13px; }
+  .welcome-generate { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .welcome-status { font-size: 13px; color: var(--muted); }
+  .welcome-status.error { color: var(--danger); }
+  .theme-switch {
+    display: inline-flex; gap: 2px; padding: 3px;
+    border: 1px solid var(--border); border-radius: var(--radius);
   }
-  .welcome-generate h2 { margin: 0 0 6px; font-size: 17px; font-weight: 700; letter-spacing: -.015em; }
-  .welcome-generate p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.62; max-width: 54ch; }
-  .welcome-status { width: 100%; min-height: 16px; font-size: 12px; color: var(--muted); }
-  .welcome-status.error { color: var(--danger-inline); }
-  .welcome-foot {
-    position: relative; z-index: 1;
-    text-align: center; padding: 0 20px 22px;
-    color: var(--muted); font-size: 11.5px;
+  .theme-btn {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 5px 10px; border-radius: 6px; font-size: 13px; font-weight: 600;
   }
-  .btn-lg { padding: 12px 20px; border-radius: 14px; font-size: 13.5px; }
+  .theme-btn.active { background: var(--surface); color: var(--text); }
 
   /* App shell */
   .app { display: flex; height: 100vh; overflow: hidden; }
   .sidebar {
-    width: 280px; flex: 0 0 280px; height: 100vh;
-    background: var(--sidebar);
-    border-right: 1px solid var(--line);
-    backdrop-filter: blur(22px);
-    overflow: hidden;
-    transition: width .24s cubic-bezier(.2, .7, .2, 1), flex-basis .24s cubic-bezier(.2, .7, .2, 1);
-    z-index: 40;
+    width: 260px; flex: 0 0 260px; height: 100vh;
+    background: var(--sidebar); border-right: 1px solid var(--border);
+    overflow: hidden; z-index: 40;
   }
   .app.collapsed .sidebar { width: 0; flex-basis: 0; border-right-width: 0; }
   .sidebar-inner {
-    width: 280px; height: 100vh;
+    width: 260px; height: 100vh;
     display: flex; flex-direction: column;
-    padding: 14px 12px 12px;
-    gap: 10px;
+    padding: 12px; gap: 12px;
   }
-  .side-top { position: relative; display: grid; gap: 10px; }
-  .workspace-switcher {
-    display: flex; align-items: center; gap: 10px; width: 100%;
-    padding: 8px 9px; border-radius: 15px;
-    border: 1px solid var(--line);
-    background: var(--surface-muted);
-    text-align: left;
-    transition: background .18s ease, border-color .18s ease;
+  .side-top { display: grid; gap: 12px; }
+  .new-chat-btn {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 9px 10px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-size: 14px; font-weight: 600; text-align: left;
   }
-  .workspace-switcher:hover { background: var(--surface-strong); border-color: var(--line-strong); }
-  .workspace-switcher .brand-mark { width: 34px; height: 34px; border-radius: 11px; }
-  .workspace-switcher .brand-mark svg { width: 18px; height: 18px; }
-  .workspace-copy { display: grid; min-width: 0; flex: 1; }
-  .workspace-label { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
-  .workspace-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .workspace-chevron { color: var(--faint); width: 16px; height: 16px; flex: none; }
-  .workspace-menu {
-    position: fixed; top: 52px; left: 0; z-index: 70;
-    width: min(240px, calc(100vw - 16px));
-    max-width: calc(100vw - 16px);
-    padding: 6px; border-radius: 14px;
-    background: var(--surface-strong);
-    border: 1px solid var(--line-strong);
-    box-shadow: var(--shadow-lg);
-    backdrop-filter: blur(22px);
-    display: grid; gap: 2px;
+  .new-chat-btn svg { width: 16px; height: 16px; }
+  .side-scroll {
+    flex: 1; overflow-y: auto; display: grid; gap: 16px; align-content: start;
+    padding-right: 2px;
   }
-  .menu-item {
-    border: 0; background: transparent; color: var(--ink-soft);
-    text-align: left; padding: 9px 10px; border-radius: 9px;
-    font-size: 12.5px; font-weight: 600;
-  }
-  .menu-item:hover { background: var(--primary-soft); color: var(--primary-ink); }
-  .new-chat-btn { width: 100%; justify-content: center; border-radius: 13px; }
-  .side-scroll { flex: 1; overflow-y: auto; display: grid; gap: 14px; align-content: start; padding-right: 2px; }
-  .side-section { display: grid; gap: 5px; }
+  .side-section { display: grid; gap: 4px; }
   .nav-label {
-    font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-    color: var(--muted); padding: 0 9px; margin: 2px 0 3px;
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    padding: 0 10px; margin: 0 0 4px;
   }
-  .conversation-list { display: grid; gap: 2px; max-height: 210px; overflow-y: auto; }
-  .side-empty { margin: 2px 8px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .conversation-list { display: grid; gap: 2px; }
+  .side-empty { margin: 0 10px; font-size: 13px; color: var(--muted); }
   .conversation-item {
     display: flex; align-items: center; gap: 8px; width: 100%;
-    border: 0; background: transparent; color: var(--ink-soft);
-    padding: 8px 9px; border-radius: 10px; text-align: left;
-    font-size: 12.5px; font-weight: 600;
-    transition: background .16s ease, color .16s ease;
+    border: 0; background: transparent; color: var(--text);
+    padding: 7px 10px; border-radius: var(--radius); text-align: left;
+    font-size: 14px; font-weight: 500;
   }
-  .conversation-item:hover { background: var(--surface-strong); color: var(--ink); }
-  .conversation-item.active { background: var(--primary-soft); color: var(--primary-ink); }
+  .conversation-item.active { background: var(--surface); font-weight: 600; }
   .conv-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nav { display: grid; gap: 2px; }
   .nav-btn {
     display: flex; align-items: center; gap: 10px; width: 100%;
-    padding: 8px 10px; border-radius: 10px;
-    border: 1px solid transparent; background: transparent;
-    color: var(--ink-soft); font-weight: 600; font-size: 12.5px; text-align: left;
-    transition: background .16s ease, color .16s ease, border-color .16s ease;
+    padding: 7px 10px; border-radius: var(--radius);
+    border: 0; background: transparent; color: var(--text);
+    font-size: 14px; font-weight: 500; text-align: left;
   }
-  .nav-btn svg { width: 16px; height: 16px; flex: none; opacity: .78; }
-  .nav-btn:hover { background: var(--surface-strong); color: var(--ink); }
-  .nav-btn.active { background: var(--surface-strong); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow-sm); }
-  .nav-count {
-    margin-left: auto; min-width: 20px; text-align: center;
-    padding: 1px 6px; border-radius: 999px;
-    background: var(--primary-soft); color: var(--primary-ink);
-    font-size: 10.5px; font-weight: 700;
+  .nav-btn svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+  .nav-btn.active { background: var(--surface); font-weight: 600; }
+  .nav-count { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .side-foot { padding-top: 8px; border-top: 1px solid var(--border); }
+  .account-row {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 10px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--bg); text-align: left;
   }
-  /* Tray */
-  .tray-section { border-top: 1px solid var(--line); padding-top: 12px; }
-  .tray-toggle {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    width: 100%; border: 0; background: transparent; color: var(--ink-soft);
-    padding: 4px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 700; letter-spacing: .01em;
+  .account-avatar {
+    width: 26px; height: 26px; flex: none; border-radius: 50%;
+    display: grid; place-items: center; font-size: 12px; font-weight: 700;
+    background: var(--surface); color: var(--text);
   }
-  .tray-toggle:hover { background: var(--surface-strong); color: var(--ink); }
-  .tray-count {
-    min-width: 20px; text-align: center; padding: 1px 6px; border-radius: 999px;
-    background: var(--mask-bg); color: var(--mask-fg); font-size: 10.5px; font-weight: 700;
+  .workspace-copy { display: grid; min-width: 0; flex: 1; }
+  .account-name {
+    font-size: 13px; font-weight: 600; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
   }
-  .tray-body { display: grid; gap: 8px; margin-top: 7px; }
-  .tray-note { margin: 0 4px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
-  .tray-actions { display: flex; gap: 4px; flex-wrap: wrap; }
-  .tray-list { display: grid; gap: 7px; max-height: 270px; overflow-y: auto; padding-right: 2px; }
-  .tray-empty { margin: 0 4px; font-size: 11px; color: var(--muted); line-height: 1.55; }
-  .tray-item { border: 1px solid var(--line); border-radius: 12px; padding: 8px 9px; background: var(--surface-muted); display: grid; gap: 6px; }
-  .tray-item-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
-  .tray-check { display: inline-flex; align-items: center; }
-  .tray-check input { accent-color: var(--primary); width: 14px; height: 14px; margin: 0; cursor: pointer; }
-  .tray-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .tray-time { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .tray-item .badge { font-size: 9.5px; padding: 1px 6px; }
-  .tray-item .chip { font-size: 9.5px; padding: 1px 5px; }
-  .tray-details summary { cursor: pointer; color: var(--primary-ink); font-size: 10.5px; font-weight: 650; }
-  .tray-label { margin: 6px 0 2px; font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  .tray-pre {
-    margin: 0; padding: 6px 7px; border-radius: 8px; border: 1px solid var(--line);
-    background: var(--panel); color: var(--ink-soft);
-    font-family: var(--mono); font-size: 9.5px; line-height: 1.5;
-    white-space: pre-wrap; word-break: break-word; max-height: 110px; overflow: auto;
-  }
-  .tray-export-btn { width: 100%; justify-content: center; }
-  .side-foot { display: grid; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
-  .side-card {
-    width: 100%; text-align: left; padding: 9px 10px; border-radius: 12px;
-    background: var(--surface-muted); border: 1px solid var(--line);
-    display: grid; gap: 4px; transition: background .18s ease, border-color .18s ease;
-  }
-  .side-card:hover { background: var(--surface-strong); border-color: var(--line-strong); }
-  .side-kicker { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); font-weight: 600; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--jade-2); box-shadow: 0 0 0 3px var(--jade-soft); flex: none; }
-  .dot.brass { background: var(--dot-accent); box-shadow: 0 0 0 3px var(--primary-soft); }
-  .dot.dim { background: var(--faint); box-shadow: none; }
-  .side-main { font-size: 12px; font-weight: 700; line-height: 1.3; word-break: break-word; }
-  .side-sub { font-size: 10px; color: var(--muted); word-break: break-word; line-height: 1.4; }
-  .theme-switch {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
-    padding: 3px; border-radius: 11px;
-    background: var(--surface-muted); border: 1px solid var(--line);
-  }
-  .theme-btn {
-    border: 0; background: transparent; color: var(--muted);
-    padding: 5px 6px; border-radius: 8px; font-size: 10.5px; font-weight: 650;
-    transition: background .16s ease, color .16s ease;
-  }
-  .theme-btn:hover { color: var(--ink); }
-  .theme-btn.active { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-sm); }
+  .account-sub { font-size: 12px; color: var(--muted); }
+  .workspace-chevron { width: 16px; height: 16px; flex: none; color: var(--muted); }
   .sidebar-scrim { display: none; }
 
-  /* Main */
+  /* Main and top bar */
   .main { flex: 1; min-width: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
   .topbar {
-    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-    padding: 12px clamp(14px, 2.4vw, 28px) 10px;
+    flex: none; display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
   }
-  .topbar-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
-  .topbar-title { min-width: 0; }
-  .topbar h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
-  .topbar p { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; max-width: 70ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .seg {
-    display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px;
-    background: var(--surface); border: 1px solid var(--line);
-    box-shadow: var(--shadow-sm); backdrop-filter: blur(14px);
+  .topbar h1 {
+    margin: 0; font-size: 15px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .seg-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    border: 0; background: transparent; color: var(--muted);
-    padding: 6px 11px; border-radius: 999px; font-weight: 650; font-size: 11.5px;
-    transition: background .18s ease, color .18s ease;
+  .view { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 24px clamp(16px, 3vw, 32px) 32px; }
+  .view.active { display: flex; flex-direction: column; }
+  .view-card {
+    width: 100%; max-width: 760px; margin: 0 auto;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; background: var(--bg);
   }
-  .seg-btn .dot { width: 6px; height: 6px; box-shadow: none; background: var(--faint); }
-  .seg-btn[data-mode="local"].active .dot { background: #122023; }
-  .seg-btn[data-mode="online"].active .dot { background: color-mix(in srgb, #122023 55%, #e1fcad); }
-  .seg-btn.active { background: var(--primary); color: #122023; box-shadow: 0 6px 14px -8px rgba(18, 32, 35, .45); }
-  .icon-btn {
-    width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
-    background: var(--surface); border: 1px solid var(--line); color: var(--ink-soft);
-    box-shadow: var(--shadow-sm); transition: background .18s ease, transform .18s ease, border-color .18s ease;
+  .view-card + .view-card { margin-top: 16px; }
+  .section-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
   }
-  .icon-btn:hover { background: var(--surface-strong); border-color: var(--line-strong); transform: translateY(-1px); }
-  .icon-btn[aria-pressed="true"], .icon-btn.active { color: var(--primary-ink); border-color: var(--primary-ring); background: var(--primary-soft); }
-  .icon-btn svg { width: 17px; height: 17px; }
-
-  /* Shared */
-  .card {
-    border-radius: 22px;
-    background: linear-gradient(180deg, var(--surface-strong), var(--surface));
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-md);
-    backdrop-filter: blur(20px);
-  }
-  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.015em; }
-  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
-  .section-head h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
-  .section-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; max-width: 72ch; line-height: 1.55; }
+  .section-head h2 { margin: 0; font-size: 17px; }
+  .section-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
   .section-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .view { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 4px clamp(14px, 2.4vw, 28px) 22px; }
-  .view.active { display: flex; flex-direction: column; animation: viewIn .24s cubic-bezier(.2, .7, .2, 1); }
-  @keyframes viewIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-  .badge {
-    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
-    padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 650;
-    border: 1px solid transparent; line-height: 1.45;
-  }
-  .badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
-  .badge.masked { background: var(--mask-bg); color: var(--mask-fg); border-color: var(--mask-border); }
-  .badge.allowed { background: var(--allow-bg); color: var(--allow-fg); border-color: var(--allow-border); }
-  .badge.blocked, .badge.error { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
-  .badge.neutral { background: var(--surface-muted); color: var(--muted); border-color: var(--line); }
-  .chip {
-    display: inline-flex; align-items: center; gap: 4px; border-radius: 7px;
-    padding: 2px 7px; font-size: 10.5px; font-weight: 600;
-    background: var(--surface-muted); color: var(--ink-soft); border: 1px solid var(--line);
-  }
-  .chip-mask { background: var(--mask-bg); color: var(--mask-fg); border-color: var(--mask-border); }
-  .chip-block { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
-  .chip-allow { background: var(--allow-bg); color: var(--allow-fg); border-color: var(--allow-border); }
-  .counts { display: flex; gap: 5px; flex-wrap: wrap; }
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    padding: 9px 14px; border-radius: 12px; font-weight: 650; font-size: 12.5px;
-    border: 1px solid var(--line-strong); background: var(--surface-strong); color: var(--ink);
-    transition: background .18s ease, transform .18s ease, border-color .18s ease, box-shadow .18s ease;
-  }
-  .btn:hover:not(:disabled) { background: var(--panel); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .btn svg { width: 14px; height: 14px; }
-  .btn-primary {
-    border-color: rgba(18, 32, 35, .35); color: #122023;
-    background: var(--primary-grad);
-    box-shadow: 0 14px 26px -16px rgba(18, 32, 35, .45);
-  }
-  .btn-primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--primary-grad); }
-  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); box-shadow: none; }
-  .btn-ghost:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); box-shadow: none; transform: none; }
-  .btn-danger { color: var(--danger); border-color: var(--danger-border); background: var(--danger-soft); }
-  .btn-danger:hover:not(:disabled) { background: var(--danger-soft); filter: brightness(.98); }
-  .btn-sm { padding: 6px 10px; border-radius: 9px; font-size: 11.5px; }
-  .btn-icon { padding: 7px; width: 34px; height: 34px; border-radius: 10px; }
 
   /* Chat */
   .chat-grid {
-    flex: 1; min-height: 0; width: 100%; max-width: 1500px; margin: 0 auto;
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 370px); gap: 16px; align-items: stretch;
+    flex: 1; min-height: 0; width: 100%;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    gap: 16px;
   }
   .chat-grid.proof-hidden { grid-template-columns: minmax(0, 1fr); }
   .chat-grid.proof-hidden .proof-card { display: none; }
-  .chat-card { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+  .chat-card {
+    display: flex; flex-direction: column; min-height: 0; width: 100%;
+    max-width: 760px; margin: 0 auto;
+  }
+  .chat-card.is-empty { justify-content: center; }
+  .chat-card.is-empty .chat-log { flex: 0 1 auto; overflow: visible; }
   .context-bar {
-    flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    padding: 10px 16px; border-bottom: 1px solid var(--line);
-    background: var(--surface-muted); min-height: 46px;
+    flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 0 0 12px;
   }
-  .context-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; }
-  .context-empty { font-size: 11px; color: var(--muted); }
+  .context-bar:empty { display: none; }
+  .context-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-width: 0; }
+  .context-empty { font-size: 13px; color: var(--muted); }
   .context-chip {
-    display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
-    font-size: 11px; font-weight: 600; color: var(--ink-soft);
-    border: 1px solid var(--line); padding: 3px 8px 3px 6px; border-radius: 8px; background: var(--panel);
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font-size: 13px; color: var(--text);
+    border: 1px solid var(--border); padding: 3px 8px; border-radius: var(--radius);
+    background: var(--bg);
   }
-  .context-chip input { accent-color: var(--primary); margin: 0; width: 12px; height: 12px; }
+  .context-chip input { margin: 0; width: 13px; height: 13px; accent-color: var(--btn-bg); }
   .chat-log {
-    flex: 1; overflow-y: auto; padding: 26px 22px 10px;
-    display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth;
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 24px;
+    padding: 8px 0 16px;
   }
-  .chat-hero { margin: auto; max-width: 540px; text-align: center; padding: 22px 8px 28px; }
-  .hero-mark {
-    width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 18px; display: grid; place-items: center;
-    color: var(--primary-ink);
-    background: linear-gradient(160deg, var(--surface-strong), var(--primary-soft));
-    border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line));
-    box-shadow: var(--shadow-sm);
-  }
-  .hero-mark svg { width: 25px; height: 25px; }
-  .chat-hero h2 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 28px); font-weight: 700; letter-spacing: -.03em; line-height: 1.12; }
-  .chat-hero p { margin: 0 auto; color: var(--muted); font-size: 12.5px; line-height: 1.65; max-width: 46ch; }
-  .prompt-chips { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
-  .prompt-chip {
-    border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft);
-    padding: 7px 11px; border-radius: 999px; font-size: 11px; font-weight: 600;
-    transition: background .18s ease, border-color .18s ease, transform .18s ease;
-  }
-  .prompt-chip:hover { background: var(--surface-strong); border-color: var(--primary-ring); transform: translateY(-1px); }
-  .msg-row { display: flex; gap: 10px; align-items: flex-start; width: 100%; max-width: 820px; margin: 0 auto; }
-  .msg-row.user { flex-direction: row-reverse; }
-  .msg-avatar {
-    width: 28px; height: 28px; flex: none; border-radius: 9px; display: grid; place-items: center;
-    font-size: 10px; font-weight: 700; letter-spacing: .01em;
-  }
-  .msg-row.assistant .msg-avatar { background: var(--primary-soft); color: var(--primary-ink); border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line)); }
-  .msg-row.user .msg-avatar { background: var(--primary-grad); color: #122023; }
-  .msg-row.error .msg-avatar { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
-  .msg-content { min-width: 0; max-width: 82%; display: flex; flex-direction: column; align-items: flex-start; }
-  .msg-row.user .msg-content { align-items: flex-end; }
-  .msg-who { font-size: 10px; font-weight: 650; color: var(--muted); margin: 0 4px 4px; }
+  .chat-hero { margin: 0; text-align: center; }
+  .chat-hero h2 { margin: 0; font-size: 22px; font-weight: 600; }
+  .msg-row { display: flex; width: 100%; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-content { min-width: 0; max-width: 100%; display: flex; flex-direction: column; align-items: flex-start; }
+  .msg-row.user .msg-content { align-items: flex-end; max-width: 85%; }
   .msg-bubble {
-    padding: 11px 14px; border-radius: 17px; font-size: 13px; line-height: 1.65;
+    font-size: 15px; line-height: 1.6;
     white-space: pre-wrap; word-break: break-word; max-width: 100%;
   }
   .msg-row.user .msg-bubble {
-    background: var(--primary-grad); color: #122023;
-    border-bottom-right-radius: 6px; box-shadow: 0 14px 28px -20px rgba(18, 32, 35, .40);
+    background: var(--surface); color: var(--text);
+    border-radius: var(--radius-lg); padding: 10px 16px;
   }
-  .msg-row.assistant .msg-bubble {
-    background: var(--panel); border: 1px solid var(--line);
-    border-bottom-left-radius: 6px; box-shadow: var(--shadow-sm);
-  }
-  .msg-row.error .msg-bubble { background: var(--danger-soft); border: 1px solid var(--danger-border); color: var(--danger); }
-  .msg-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 5px; min-height: 0; }
+  .msg-row.assistant .msg-bubble { padding: 0; }
+  .msg-row.error .msg-bubble { color: var(--danger); }
+  .msg-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
   .msg-meta:empty { display: none; }
+  .proof-line {
+    border: 0; background: transparent; padding: 2px 0; margin: 0;
+    color: var(--muted); font-size: 12px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px; text-align: left;
+  }
+  .proof-line.failed, .proof-line.blocked { color: var(--danger); }
   .long-note { display: grid; gap: 8px; white-space: normal; }
-  .long-preview { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.65; }
-  .composer-wrap { flex: none; padding: 10px 20px 18px; border-top: 1px solid var(--line); background: linear-gradient(180deg, transparent, var(--surface-muted)); }
+  .long-preview { margin: 0; font-size: 15px; line-height: 1.6; }
+  .composer-wrap { flex: none; padding-top: 12px; }
   .composer {
-    max-width: 820px; margin: 0 auto;
-    background: var(--panel); border: 1px solid var(--line-strong); border-radius: 21px;
-    padding: 11px 12px 9px 16px; display: flex; flex-direction: column; gap: 7px;
-    box-shadow: var(--shadow-md);
-    transition: border-color .18s ease, box-shadow .18s ease;
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: var(--bg); padding: 10px 10px 8px 14px;
+    display: flex; flex-direction: column; gap: 8px;
   }
-  .composer:focus-within { border-color: var(--primary-ring); box-shadow: 0 0 0 4px var(--primary-soft), var(--shadow-md); }
-  #text { border: 0; outline: none; resize: none; background: transparent; width: 100%; min-height: 40px; max-height: 170px; font-size: 13px; line-height: 1.58; padding: 0; }
-  #text::placeholder { color: var(--faint); }
-  .composer-foot { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .composer:focus-within { border-color: var(--text); }
+  #text {
+    border: 0; outline: none; resize: none; background: transparent;
+    width: 100%; min-height: 26px; max-height: 180px;
+    font-size: 15px; line-height: 1.6; padding: 0;
+  }
+  #text::placeholder { color: var(--muted); }
+  .composer-foot { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .composer-hint { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .seg {
+    display: inline-flex; gap: 2px; padding: 2px; margin-left: auto;
+    border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .seg-btn {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  }
+  .seg-btn.active { background: var(--surface); color: var(--text); }
   .model-pill {
-    display: inline-flex; align-items: center; gap: 5px; max-width: 240px;
-    padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line);
-    background: var(--surface-muted); color: var(--ink-soft);
-    font-size: 10.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
   }
-  .composer-hint { font-size: 10.5px; color: var(--muted); }
-  #status { margin-left: auto; font-size: 11px; color: var(--jade-text); }
-  .send-label { display: inline-flex; align-items: center; gap: 7px; }
-  .spinner { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(18, 32, 35, .25); border-top-color: #122023; animation: spin .8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  /* Proof */
-  .proof-card { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
-  .proof-body { padding: 14px 16px 20px; overflow-y: auto; flex: 1; }
-  .proof-empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 24px 10px; color: var(--muted); font-size: 12px; line-height: 1.65; }
-  .proof-empty-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-ink); border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line)); }
-  .proof-empty-icon svg { width: 20px; height: 20px; }
-  .proof-legend { display: grid; gap: 8px; width: 100%; max-width: 260px; margin-top: 4px; text-align: left; }
-  .legend-row { display: flex; align-items: center; gap: 9px; font-size: 11px; color: var(--ink-soft); }
-  .legend-num { width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 9px; color: var(--primary-ink); background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line)); flex: none; }
-  .proof-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 14px; }
-  .proof-error { border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; margin-bottom: 12px; }
-  .proof-warning { border: 1px solid var(--mask-border); background: var(--mask-bg); color: var(--mask-fg); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; margin-bottom: 12px; }
-  .proof-steps { display: grid; gap: 12px; }
-  .proof-step { position: relative; padding-left: 33px; }
-  .proof-step::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: -13px; width: 1px; background: linear-gradient(var(--primary-ring), transparent); opacity: .35; }
-  .proof-step:last-child::before { display: none; }
-  .step-num { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 9px; color: var(--primary-ink); background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--line)); }
-  .proof-step.danger .step-num { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
-  .step-card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface-muted); padding: 10px 12px; }
-  .proof-step.danger .step-card { border-color: var(--danger-border); background: var(--danger-soft); }
-  .proof-step.danger .step-card .step-title,
-  .proof-step.danger .step-card .step-sub,
-  .proof-step.danger .step-card .proof-text,
-  .proof-step.danger .step-card .proof-before,
-  .proof-step.danger .step-card details summary { color: var(--danger); }
-  .proof-step.danger .step-card .outbound-role { color: rgba(233, 233, 233, .70); }
-  .step-title { margin: 0 0 6px; font-size: 11px; font-weight: 700; color: var(--ink-soft); letter-spacing: .005em; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .step-sub { font-size: 10px; font-weight: 500; color: var(--muted); }
-  .proof-text { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 10.5px; line-height: 1.65; max-height: 210px; overflow: auto; color: var(--ink-soft); }
-  .proof-before { font-family: var(--sans); font-size: 12px; line-height: 1.65; }
-  .proof-steps details { margin-top: 7px; }
-  .proof-steps summary, .sub-details summary { cursor: pointer; color: var(--primary-ink); font-size: 10.5px; font-weight: 650; }
-  .outbound-item { margin-top: 7px; border-top: 1px solid var(--line); padding-top: 7px; }
-  .outbound-role { font-size: 9.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-  mark.hl { border-radius: 4px; padding: 1px 2px; color: inherit; }
-  mark.hl-mask { background: var(--mask-bg); color: var(--mask-fg); box-shadow: inset 0 -1px 0 var(--mask-border); border-radius: 4px; padding: 1px 2px; }
-  mark.hl-block { background: var(--danger-soft); color: var(--danger); box-shadow: inset 0 -1px 0 var(--danger-border); }
-  mark.hl-allow { background: var(--allow-bg); color: var(--allow-fg); }
-  .ph { color: var(--mask-fg); font-weight: 700; background: var(--mask-bg); border: 1px solid var(--mask-border); border-radius: 5px; padding: 0 4px; }
+  #status { font-size: 12px; color: var(--muted); }
+  .send-btn {
+    width: 34px; height: 34px; flex: none; border-radius: 50%;
+    border: 1px solid var(--btn-bg); background: var(--btn-bg); color: var(--btn-text);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .send-btn:disabled { opacity: .4; }
+  .send-btn svg { width: 16px; height: 16px; }
+
+  /* Gateway proof */
+  .proof-card {
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--bg); width: 100%;
+  }
+  .panel-head {
+    flex: none; display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+  }
+  .panel-head h2 { margin: 0; font-size: 14px; }
+  .panel-head .badge { margin-left: auto; }
+  .proof-body { overflow-y: auto; flex: 1; padding: 12px; display: grid; gap: 16px; align-content: start; }
+  .proof-empty { display: grid; gap: 8px; color: var(--muted); font-size: 14px; }
+  .proof-empty p { margin: 0; }
+  .proof-legend { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .legend-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .legend-num { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .proof-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .proof-warning {
+    border: 1px solid var(--mask-bg); background: var(--mask-bg); color: var(--mask-text);
+    border-radius: var(--radius); padding: 8px 10px; font-size: 13px;
+  }
+  .proof-steps { display: grid; gap: 16px; }
+  .proof-step { display: grid; gap: 6px; }
+  .step-title {
+    margin: 0; font-size: 13px; font-weight: 600; color: var(--text);
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .step-sub { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .proof-text {
+    margin: 0; white-space: pre-wrap; word-break: break-word;
+    font-family: var(--mono); font-size: 13px; line-height: 1.6;
+    max-height: 260px; overflow: auto; color: var(--text);
+  }
+  .proof-before { font-family: var(--sans); font-size: 14px; }
+  .proof-steps details { margin-top: 4px; }
+  .proof-steps summary, .sub-details summary {
+    cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600;
+  }
+  .outbound-item { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .outbound-role { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .proof-failure {
+    border: 1px solid var(--danger); border-radius: var(--radius);
+    padding: 10px 12px; display: grid; gap: 4px;
+  }
+  .proof-failure strong { color: var(--danger); font-size: 13px; }
+  .proof-failure p { margin: 0; font-size: 13px; color: var(--text); }
+  .proof-failure .next { color: var(--muted); }
+  .proof-state-danger { color: var(--danger); }
+  mark.hl { border-radius: 0; padding: 1px 2px; color: inherit; }
+  mark.hl-mask { background: var(--mask-bg); color: var(--mask-text); }
+  mark.hl-block { color: var(--danger); text-decoration: underline; }
+  mark.hl-allow { background: transparent; text-decoration: underline; text-decoration-style: dotted; }
+  .ph {
+    color: var(--mask-text); background: var(--mask-bg);
+    border-radius: 0; padding: 0 3px; font-weight: 600;
+  }
 
   /* Documents */
-  .view-card { padding: 22px; width: 100%; max-width: 1080px; margin: 0 auto; }
   .dropzone {
-    border: 1.5px dashed color-mix(in srgb, var(--primary) 34%, var(--line));
-    border-radius: 20px; padding: 24px;
-    background: linear-gradient(135deg, var(--surface), var(--primary-soft));
-    display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
-    transition: border-color .18s ease, background .18s ease, transform .18s ease; cursor: pointer;
+    border: 1px dashed var(--border); border-radius: var(--radius);
+    padding: 16px; background: var(--bg);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    cursor: pointer;
   }
-  .dropzone:hover { border-color: var(--primary-ring); }
-  .dropzone.dragover { border-color: var(--primary-ring); background: var(--primary-soft); transform: translateY(-1px); }
-  .drop-main { display: flex; align-items: center; gap: 15px; min-width: 0; }
-  .drop-icon { width: 46px; height: 46px; flex: none; border-radius: 15px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-ink); }
-  .drop-icon svg { width: 21px; height: 21px; }
-  .drop-main h3 { margin: 0 0 3px; font-size: 14px; font-weight: 700; }
-  .drop-main p { margin: 0; color: var(--muted); font-size: 11.5px; max-width: 58ch; line-height: 1.55; }
-  .file-types { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
-  .file-types span { font-size: 9px; font-family: var(--mono); padding: 2px 6px; border-radius: 6px; background: var(--surface-muted); color: var(--muted); border: 1px solid var(--line); }
-  .drop-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-  .status-line { margin-top: 11px; font-size: 11.5px; color: var(--muted); min-height: 17px; }
-  .queue { margin-top: 9px; display: grid; gap: 6px; }
-  .queue-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 11.5px; padding: 7px 11px; background: var(--surface-muted); border: 1px solid var(--line); border-radius: 11px; }
-  .doc-card { border: 1px solid var(--line); border-radius: 18px; padding: 17px; margin-top: 13px; background: var(--panel); box-shadow: var(--shadow-sm); }
-  .doc-card.blocked { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger); }
+  .dropzone.dragover { border-color: var(--text); background: var(--surface); }
+  .drop-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .drop-icon {
+    width: 34px; height: 34px; flex: none; border-radius: var(--radius);
+    display: grid; place-items: center; border: 1px solid var(--border); color: var(--muted);
+  }
+  .drop-icon svg { width: 18px; height: 18px; }
+  .drop-main h3 { margin: 0 0 2px; font-size: 14px; }
+  .drop-main p { margin: 0; color: var(--muted); font-size: 13px; }
+  .drop-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .status-line { margin-top: 8px; font-size: 13px; color: var(--muted); min-height: 20px; }
+  .queue { margin-top: 8px; display: grid; gap: 6px; }
+  .queue-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; font-size: 13px; padding: 7px 10px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .doc-card {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; margin-top: 12px;
+  }
+  .doc-card.blocked { border-color: var(--danger); }
   .doc-card.blocked .doc-name { color: var(--danger); }
-  .doc-card.blocked .file-glyph { background: rgba(233, 233, 233, .10); color: var(--danger); border-color: rgba(233, 233, 233, .30); }
-  .doc-card.blocked .pane { background: rgba(233, 233, 233, .06); border-color: rgba(233, 233, 233, .22); }
-  .doc-card.blocked .pane h4 { background: rgba(233, 233, 233, .08); color: var(--danger); border-bottom-color: rgba(233, 233, 233, .22); }
-  .doc-card.blocked .pane pre, .doc-card.blocked .pane .textbox { color: var(--danger); }
-  .doc-card.blocked .warnings { color: #e1fcad; }
-  .doc-card.blocked .btn-danger { background: rgba(233, 233, 233, .12); color: #e9e9e9; border-color: rgba(233, 233, 233, .50); }
-  .doc-card.blocked .badge.blocked, .doc-card.blocked .badge.error,
-  .doc-card.blocked .chip-block { background: rgba(233, 233, 233, .12); color: #e9e9e9; border-color: rgba(233, 233, 233, .50); }
-  .doc-card.blocked mark.hl-block { color: #e9e9e9; }
-  .doc-card.blocked mark.hl-allow { background: rgba(225, 252, 173, .30); color: #e9e9e9; }
-  .proof-step.danger .step-card mark.hl-block { background: rgba(233, 233, 233, .16); color: #e9e9e9; box-shadow: inset 0 -1px 0 rgba(233, 233, 233, .50); }
-  .doc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .doc-id { display: flex; align-items: center; gap: 11px; min-width: 0; }
-  .file-glyph { width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; font-family: var(--mono); font-size: 9px; font-weight: 700; background: var(--surface-muted); color: var(--ink-soft); border: 1px solid var(--line); }
-  .doc-name { font-weight: 700; font-size: 13px; word-break: break-word; }
+  .doc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .doc-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .file-glyph {
+    width: 30px; height: 30px; flex: none; border-radius: var(--radius);
+    display: grid; place-items: center; font-family: var(--mono); font-size: 10px;
+    border: 1px solid var(--border); color: var(--muted);
+  }
+  .doc-name { font-weight: 600; font-size: 14px; word-break: break-word; }
   .doc-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .doc-card .counts { margin-top: 9px; }
-  .warnings { margin: 7px 0 0; padding-left: 17px; color: var(--mask-fg); font-size: 11px; }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 11px; }
-  .pane { border: 1px solid var(--line); border-radius: 13px; background: var(--surface-muted); overflow: hidden; min-width: 0; }
-  .pane h4 { margin: 0; padding: 7px 11px; font-size: 10.5px; font-weight: 650; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--surface-muted); }
-  .pane pre, .pane .textbox { margin: 0; padding: 11px; font-family: var(--mono); font-size: 10.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; content-visibility: auto; contain-intrinsic-size: 120px 240px; color: var(--ink-soft); }
-  .pane .textbox { font-family: var(--sans); font-size: 11.5px; }
-  .doc-actions-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 11px; align-items: center; }
-  .toggle-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--ink-soft); cursor: pointer; padding: 5px 8px; border-radius: 8px; background: var(--surface-muted); border: 1px solid var(--line); }
-  .toggle-label input { accent-color: var(--primary); margin: 0; width: 12px; height: 12px; }
+  .doc-card .counts { margin-top: 8px; }
+  .warnings { margin: 8px 0 0; padding-left: 18px; color: var(--mask-text); font-size: 13px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .pane { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; min-width: 0; }
+  .pane h4 {
+    margin: 0; padding: 6px 10px; font-size: 12px; font-weight: 600;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+  }
+  .pane pre, .pane .textbox {
+    margin: 0; padding: 10px; font-family: var(--mono); font-size: 12px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto;
+    content-visibility: auto; contain-intrinsic-size: 120px 240px; color: var(--text);
+  }
+  .pane .textbox { font-family: var(--sans); font-size: 13px; }
+  .doc-actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .toggle-label {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
+    color: var(--text); cursor: pointer; padding: 4px 6px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .toggle-label input { margin: 0; width: 13px; height: 13px; accent-color: var(--btn-bg); }
 
-  /* Outputs */
+  /* Outputs and tray */
   .outputs { display: grid; gap: 8px; }
-  .output-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 11px 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-muted); }
+  .output-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
   .output-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .output-name { font-weight: 650; font-size: 12.5px; word-break: break-word; }
-  .output-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
-  .empty-note { color: var(--muted); font-size: 12px; line-height: 1.7; padding: 10px 2px; margin: 0; }
+  .output-name { font-weight: 600; font-size: 14px; word-break: break-word; }
+  .output-meta { font-size: 12px; color: var(--muted); }
+  .tray-section { max-width: 760px; }
+  .tray-body { display: grid; gap: 12px; }
+  .tray-note { margin: 0; font-size: 13px; color: var(--muted); }
+  .tray-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tray-list { display: grid; gap: 8px; }
+  .tray-empty { margin: 0; font-size: 13px; color: var(--muted); }
+  .tray-item {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px; display: grid; gap: 8px;
+  }
+  .tray-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .tray-check { display: inline-flex; align-items: center; }
+  .tray-check input { margin: 0; width: 15px; height: 15px; accent-color: var(--btn-bg); }
+  .tray-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tray-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tray-details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .tray-label { margin: 8px 0 4px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .tray-pre {
+    margin: 0; padding: 8px; border-radius: var(--radius); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 12px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow: auto;
+  }
+  .tray-export-btn { width: 100%; }
 
   /* Keys */
-  .keys-grid { display: grid; gap: 16px; width: 100%; max-width: 1080px; margin: 0 auto; }
-  .keys-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 15px 17px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-muted); }
-  .keys-banner h3 { margin: 0 0 4px; font-size: 13px; font-weight: 700; }
-  .keys-banner p { margin: 0; color: var(--muted); font-size: 11.5px; max-width: 68ch; line-height: 1.6; }
-  .key-form { display: flex; gap: 9px; flex-wrap: wrap; align-items: flex-end; margin-top: 13px; }
-  .field { display: grid; gap: 5px; min-width: 0; }
-  .field label { font-size: 11px; font-weight: 650; color: var(--ink-soft); }
-  .field input, .field select {
-    width: 100%; border: 1px solid var(--line-strong); border-radius: 11px;
-    padding: 9px 11px; background: var(--panel); font-size: 12.5px;
-    transition: border-color .18s ease, box-shadow .18s ease; color: var(--ink);
+  .keys-grid { display: grid; gap: 16px; width: 100%; max-width: 760px; margin: 0 auto; }
+  .keys-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    flex-wrap: wrap; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius);
   }
-  .field input:focus, .field select:focus { outline: none; border-color: var(--primary-ring); box-shadow: 0 0 0 4px var(--primary-soft); }
-  .key-form .field { flex: 1 1 240px; }
-  .form-msg { margin-top: 8px; font-size: 11px; color: var(--danger-inline); min-height: 16px; }
-  .form-msg.ok { color: var(--jade-text); }
-  .keys-list { display: grid; gap: 7px; }
-  .key-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 13px; border: 1px solid var(--line); background: var(--surface-muted); }
-  .key-row-id { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 650; word-break: break-word; }
-  .key-icon { width: 28px; height: 28px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--mask-bg); color: var(--mask-fg); }
+  .keys-banner h3 { margin: 0 0 2px; font-size: 14px; }
+  .keys-banner p { margin: 0; color: var(--muted); font-size: 13px; }
+  .note {
+    border: 1px solid var(--border); border-left: 2px solid var(--text);
+    border-radius: var(--radius); padding: 10px 12px;
+    font-size: 13px; color: var(--muted);
+  }
+  .key-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin-top: 12px; }
+  .key-form .field { flex: 1 1 220px; }
+  .form-msg { margin-top: 8px; font-size: 13px; color: var(--danger); min-height: 20px; }
+  .form-msg.ok { color: var(--muted); }
+  .keys-list { display: grid; gap: 6px; }
+  .key-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .key-row-id { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; word-break: break-word; }
+  .key-icon {
+    width: 26px; height: 26px; flex: none; border-radius: var(--radius);
+    display: grid; place-items: center; border: 1px solid var(--border); color: var(--muted);
+  }
   .key-icon svg { width: 14px; height: 14px; }
-  .helper-note { font-size: 11px; color: var(--muted); line-height: 1.65; margin: 11px 0 0; max-width: 80ch; }
-  .callout { border-radius: 14px; border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line)); background: var(--primary-soft); padding: 12px 14px; font-size: 11.5px; color: var(--ink-soft); line-height: 1.65; }
 
   /* Provider */
   .provider-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
   .provider-card {
-    border-radius: 20px; padding: 19px; border: 1.5px solid var(--line);
-    background: var(--surface-muted); display: grid; gap: 13px; align-content: start;
-    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; cursor: pointer;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; display: grid; gap: 12px; align-content: start;
+    background: var(--bg); cursor: pointer;
   }
-  .provider-card:hover { border-color: var(--primary-ring); }
-  .provider-card.active {
-    border-color: var(--primary-ring);
-    background: linear-gradient(180deg, var(--surface-strong), var(--primary-soft));
-    box-shadow: 0 0 0 3px var(--primary-soft), var(--shadow-sm);
+  .provider-card.active { border-color: var(--text); }
+  .provider-card-head { display: flex; align-items: flex-start; gap: 10px; }
+  .provider-icon {
+    width: 30px; height: 30px; flex: none; border-radius: var(--radius);
+    display: grid; place-items: center; border: 1px solid var(--border); color: var(--muted);
   }
-  .provider-card-head { display: flex; align-items: flex-start; gap: 11px; }
-  .provider-icon { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--jade-soft); color: var(--jade-text); }
-  .provider-card:nth-child(2) .provider-icon { background: var(--mask-bg); color: var(--mask-fg); }
-  .provider-icon svg { width: 19px; height: 19px; }
-  .provider-card h3 { margin: 0 0 3px; font-size: 14.5px; font-weight: 700; }
-  .provider-card-head p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
-  .provider-check { margin-left: auto; width: 19px; height: 19px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: transparent; flex: none; background: var(--panel); }
-  .provider-card.active .provider-check { background: var(--primary); border-color: var(--primary-ring); color: #122023; }
+  .provider-icon svg { width: 17px; height: 17px; }
+  .provider-card h3 { margin: 0 0 2px; font-size: 15px; }
+  .provider-card-head p { margin: 0; color: var(--muted); font-size: 13px; }
+  .provider-check {
+    margin-left: auto; width: 18px; height: 18px; flex: none; border-radius: 50%;
+    border: 1px solid var(--border); display: grid; place-items: center; color: transparent;
+  }
+  .provider-card.active .provider-check { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
   .provider-check svg { width: 11px; height: 11px; }
-  .inline-row { display: flex; align-items: flex-end; gap: 7px; }
+  .inline-row { display: flex; align-items: flex-end; gap: 8px; }
   .inline-row .field { flex: 1; }
-  .field-hint { font-size: 10px; color: var(--muted); line-height: 1.5; }
   .input-wrap { position: relative; }
-  .input-wrap input { padding-right: 58px; }
-  .input-wrap .mini-btn { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); border: 0; background: var(--surface-muted); color: var(--ink-soft); border-radius: 7px; padding: 4px 7px; font-size: 10px; font-weight: 650; }
-  .models-status { font-size: 10px; color: var(--muted); min-height: 14px; }
-  .models-status.ok { color: var(--jade-2); }
-  .models-status.error { color: var(--danger-inline); }
-  .provider-note { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .input-wrap input { padding-right: 60px; }
+  .input-wrap .mini-btn {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    border: 0; background: var(--surface); color: var(--text);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600;
+  }
+  .models-status { font-size: 12px; color: var(--muted); min-height: 18px; }
+  .models-status.ok { color: var(--muted); }
+  .models-status.error { color: var(--danger); }
+  .provider-note { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .callout {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; font-size: 13px; color: var(--muted);
+    flex: 1; min-width: 240px;
+  }
 
-  /* Modal, toasts */
-  .modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(18, 32, 35, .55); backdrop-filter: blur(10px); }
-  .modal-card { position: relative; width: min(520px, 100%); max-width: 100%; min-width: min(320px, 100%); border-radius: 22px; padding: 24px; background: linear-gradient(180deg, var(--surface-strong), var(--panel)); border: 1px solid var(--line); box-shadow: var(--shadow-lg); display: grid; gap: 13px; }
-  .modal-card h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.025em; }
-  .modal-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
-  .reveal-box { display: flex; gap: 7px; align-items: center; }
-  .reveal-box input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 11px; padding: 10px 11px; border-radius: 11px; border: 1px solid var(--mask-border); background: var(--mask-bg); color: var(--ink); }
-  .modal-actions { display: flex; justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
-  .toast-stack { position: fixed; right: 18px; bottom: 18px; z-index: 90; display: grid; gap: 7px; max-width: calc(100vw - 36px); }
-  .toast { padding: 10px 13px; border-radius: 12px; background: #122023; color: #e9e9e9; font-size: 11.5px; line-height: 1.5; box-shadow: 0 20px 40px -18px rgba(18, 32, 35, .55); border: 1px solid rgba(233, 233, 233, .18); border-left: 3px solid var(--primary); animation: toastIn .22s ease; }
+  /* Workspace menu */
+  .workspace-menu {
+    position: fixed; top: 52px; left: 0; z-index: 70;
+    width: min(240px, calc(100vw - 16px)); max-width: calc(100vw - 16px);
+    padding: 6px; border-radius: var(--radius);
+    background: var(--bg); border: 1px solid var(--border);
+    box-shadow: var(--shadow-panel);
+    display: grid; gap: 2px;
+  }
+  .menu-item {
+    border: 0; background: transparent; color: var(--text);
+    text-align: left; padding: 8px 10px; border-radius: 6px;
+    font-size: 14px; font-weight: 500;
+  }
+  .menu-sep { height: 1px; background: var(--border); margin: 6px 2px; }
+  .menu-label { padding: 6px 10px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .menu-theme { display: grid; gap: 2px; }
+
+  /* Modal and toasts */
+  .modal {
+    position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+    padding: 20px; background: rgba(0, 0, 0, .4);
+  }
+  .modal-card {
+    position: relative; width: min(520px, 100%); max-width: 100%;
+    min-width: min(320px, 100%); border-radius: var(--radius); padding: 20px;
+    background: var(--bg); border: 1px solid var(--border);
+    box-shadow: var(--shadow-panel); display: grid; gap: 12px;
+  }
+  .modal-card h2 { margin: 0; font-size: 19px; }
+  .modal-card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .reveal-box { display: flex; gap: 8px; align-items: center; }
+  .reveal-box input {
+    flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px;
+    padding: 9px 10px; border-radius: var(--radius);
+    border: 1px solid var(--mask-bg); background: var(--mask-bg); color: var(--mask-text);
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .toast-stack {
+    position: fixed; right: 16px; bottom: 16px; z-index: 90;
+    display: grid; gap: 8px; max-width: calc(100vw - 32px);
+  }
+  .toast {
+    padding: 10px 12px; border-radius: var(--radius);
+    background: var(--btn-bg); color: var(--btn-text);
+    font-size: 13px; line-height: 1.5; border: 1px solid var(--border);
+  }
+
   /* Horizontal resize handles for floating panels */
   .h-resize {
     position: absolute; top: 0; bottom: 0; width: 12px; z-index: 8;
@@ -780,53 +662,48 @@
   .h-resize-left { left: -6px; }
   .h-resize-right { right: -6px; }
   .h-resize::after {
-    content: ""; width: 3px; height: 34px; border-radius: 999px;
-    background: var(--line-strong); opacity: .55;
-    transition: background .15s ease, opacity .15s ease, height .15s ease;
+    content: ""; width: 3px; height: 32px; border-radius: 2px;
+    background: var(--border);
   }
-  .h-resize:hover::after, .h-resize:focus-visible::after, .h-resize.dragging::after {
-    background: var(--primary); opacity: 1; height: 54px;
-  }
+  .h-resize:focus-visible::after, .h-resize.dragging::after { background: var(--text); height: 48px; }
   body.resizing-h, body.resizing-h * { cursor: ew-resize !important; user-select: none !important; }
-  .toast.leaving { opacity: 0; transform: translateY(5px); transition: opacity .2s ease, transform .2s ease; }
-  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  footer { flex: none; margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.6; padding: 8px clamp(14px, 2.4vw, 28px) 12px; text-align: center; }
-  footer code { font-family: var(--mono); font-size: 10px; background: var(--surface-muted); padding: 2px 5px; border-radius: 5px; }
 
-  @media (max-width: 1180px) {
-    .chat-grid { grid-template-columns: minmax(0, 1fr); }
-    .chat-grid:not(.proof-hidden) .proof-card { display: none; }
-    .proof-card { height: auto; max-height: 70vh; }
+  @media (max-width: 1100px) {
+    .chat-grid { display: block; }
+    .chat-card { height: 100%; }
+    .proof-card {
+      position: fixed; inset: 0; z-index: 75; border-radius: 0;
+      border: 0; background: var(--bg); width: 100%; height: 100%;
+    }
+    .proof-body { padding: 16px; }
   }
   @media (max-width: 900px) {
     .sidebar {
       position: fixed; left: 0; top: 0; bottom: 0; z-index: 60;
-      width: 280px; flex-basis: 280px;
-      transform: translateX(0);
-      transition: transform .24s cubic-bezier(.2, .7, .2, 1);
-      box-shadow: 0 30px 80px -30px rgba(18, 32, 35, .55);
+      width: 260px; flex-basis: 260px; transform: translateX(0);
     }
-    .app.collapsed .sidebar { width: 280px; flex-basis: 280px; border-right: 1px solid var(--line); transform: translateX(-100%); }
-    .app:not(.collapsed) .sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(18, 32, 35, .45); backdrop-filter: blur(2px); }
+    .app.collapsed .sidebar { width: 260px; flex-basis: 260px; transform: translateX(-100%); }
+    .app:not(.collapsed) .sidebar-scrim {
+      display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .4);
+    }
     .main { width: 100%; }
-    .topbar p { max-width: 48vw; }
     .provider-grid { grid-template-columns: 1fr; }
+    .keys-grid, .view-card, .chat-card, .tray-section { max-width: 100%; }
   }
   @media (max-width: 620px) {
     .pair { grid-template-columns: 1fr; }
-    .topbar { padding: 10px 12px 8px; }
-    .topbar p { display: none; }
-    .view { padding: 4px 12px 18px; }
-    .chat-log { padding: 18px 12px 8px; }
-    .msg-content { max-width: 88%; }
-    .composer-wrap { padding: 10px 12px 12px; }
+    .view { padding: 16px 12px 24px; }
+    .topbar { padding: 8px 12px; }
+    .chat-log { gap: 16px; }
+    .composer-wrap { padding-top: 8px; }
+    .composer { padding: 8px 8px 6px 12px; }
     .composer-hint { display: none; }
-    .view-card { padding: 15px; }
-    .dropzone { padding: 17px; }
-    .keys-banner, .provider-note { padding: 13px; }
-    .modal-card { padding: 20px; }
+    .model-pill { display: none; }
+    .view-card { padding: 14px; }
+    .section-head { gap: 8px; }
+    .modal-card { padding: 16px; }
     .welcome-enter-row { flex-direction: column; }
-    .welcome-generate { padding: 18px; }
+    .toast-stack { left: 12px; right: 12px; bottom: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -837,14 +714,9 @@
 <body>
 <div class="welcome" id="welcome-screen">
   <div class="welcome-top">
-    <div class="welcome-brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
-      </div>
-      <div>
-        <div class="brand-name">Tijori Lite</div>
-        <div class="brand-sub">Private model gateway</div>
-      </div>
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true">T</span>
+      <span class="brand-name">Tijori Lite</span>
     </div>
     <div class="theme-switch" role="group" aria-label="Theme">
       <button class="theme-btn" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
@@ -853,50 +725,35 @@
     </div>
   </div>
   <main class="welcome-main">
-    <div class="welcome-hero">
-      <div class="welcome-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
-      </div>
-      <h1>Tijori Gateway</h1>
-      <p class="welcome-lead">Tijori Lite checks and masks sensitive values before a prompt ever reaches a model, then restores placeholders only in your browser. Each workspace belongs to one client key and lives in this browser on this computer.</p>
-      <p class="welcome-sub">Enter your client key to reopen your own chats, documents, outputs and export tray, or generate a new workspace to start completely fresh.</p>
-    </div>
-    <form class="welcome-card welcome-enter" id="welcome-enter-form" autocomplete="off">
-      <label for="welcome-key">Enter with an existing client key</label>
+    <h1>Tijori Lite</h1>
+    <p class="welcome-lead">The gateway masks sensitive values before a request reaches the model, and restores the placeholders on the server before this page shows the reply.</p>
+    <form class="welcome-enter" id="welcome-enter-form" autocomplete="off">
+      <label class="sr-only" for="welcome-key">Client key</label>
       <div class="welcome-enter-row">
-        <input id="welcome-key" type="password" autocomplete="off" spellcheck="false" placeholder="key-...">
-        <button class="btn btn-primary" id="welcome-enter" type="submit">Enter workspace</button>
+        <input id="welcome-key" type="password" autocomplete="off" spellcheck="false" placeholder="Client key">
+        <button class="btn" id="welcome-enter" type="submit">Open workspace</button>
       </div>
       <div class="welcome-error" id="welcome-error" role="alert"></div>
-      <p class="welcome-hint">Your key stays in this browser tab only and is never written to the keys file, logs or sent to a model provider.</p>
     </form>
-    <div class="welcome-card welcome-generate" id="welcome-generate-card">
-      <div>
-        <h2>New here? Generate a new workspace</h2>
-        <p>Creates a fresh client key and a blank workspace with its own conversations, documents, outputs and masked export tray. Keep the key safe — you will need it to return to this workspace later.</p>
-      </div>
-      <button class="btn btn-primary btn-lg" id="welcome-generate" type="button">Generate new workspace</button>
+    <div class="welcome-generate" id="welcome-generate-card">
+      <button class="btn btn-primary" id="welcome-generate" type="button">New workspace</button>
       <div class="welcome-status" id="welcome-generate-status" role="status" aria-live="polite"></div>
     </div>
   </main>
-  <div class="welcome-foot">Runs locally on this gateway. Workspace creation is self-service on localhost and requires an existing key on a network bind.</div>
 </div>
 
 <div class="app hidden" id="app">
   <aside class="sidebar" id="sidebar" aria-label="Workspace sidebar">
     <div class="sidebar-inner">
       <div class="side-top">
-        <button class="workspace-switcher" id="workspace-switcher" type="button" title="Workspace menu" aria-haspopup="menu" aria-expanded="false">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
-          </span>
-          <span class="workspace-copy">
-            <span class="workspace-label">Workspace</span>
-            <span class="workspace-name" id="workspace-name">workspace</span>
-          </span>
-          <svg class="workspace-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true">T</span>
+          <span class="brand-name">Tijori Lite</span>
+        </div>
+        <button class="new-chat-btn" id="new-chat-btn" type="button" data-view="chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New chat</span>
         </button>
-        <button class="btn btn-primary new-chat-btn" id="new-chat-btn" type="button">+ New chat</button>
       </div>
 
       <div class="side-scroll">
@@ -906,72 +763,30 @@
         </section>
 
         <section class="side-section">
-          <div class="nav-label">Workspace</div>
           <nav class="nav" aria-label="Workspace">
-            <button class="nav-btn active" type="button" data-view="chat" title="Chat">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.8L3 21l1.9-4.7A8.2 8.2 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4z"/></svg>
-              <span class="nav-text">Chat</span>
-            </button>
-            <button class="nav-btn" type="button" data-view="documents" title="Documents">
+            <button class="nav-btn" type="button" data-view="documents">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
-              <span class="nav-text">Documents</span>
+              <span>Documents</span>
               <span class="nav-count" id="nav-doc-count">0</span>
             </button>
-            <button class="nav-btn" type="button" data-view="outputs" title="Outputs">
+            <button class="nav-btn" type="button" data-view="outputs">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-              <span class="nav-text">Outputs</span>
+              <span>Outputs</span>
               <span class="nav-count" id="nav-output-count">0</span>
             </button>
           </nav>
         </section>
-
-        <section class="side-section">
-          <div class="nav-label">Gateway</div>
-          <nav class="nav" aria-label="Gateway setup">
-            <button class="nav-btn" type="button" data-view="keys" title="Client keys">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l2.5 2.5M14.5 8.5l2 2"/></svg>
-              <span class="nav-text">Client keys</span>
-            </button>
-            <button class="nav-btn" type="button" data-view="provider" title="Model provider">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><circle cx="12" cy="12" r="2"/></svg>
-              <span class="nav-text">Model provider</span>
-            </button>
-          </nav>
-        </section>
-
-        <section class="side-section tray-section" aria-label="Select and export tray">
-          <button class="tray-toggle" id="tray-toggle" type="button" aria-expanded="true" aria-controls="tray-body">
-            <span>Select &amp; export tray</span>
-            <span class="tray-count" id="tray-count">0</span>
-          </button>
-          <div class="tray-body" id="tray-body">
-            <p class="tray-note">Masked-only exchanges from this workspace. Nothing exports automatically — select entries, then press Export.</p>
-            <div class="tray-actions">
-              <button class="btn btn-sm btn-ghost" id="tray-select-all" type="button">Select all</button>
-              <button class="btn btn-sm btn-ghost" id="tray-select-none" type="button">Select none</button>
-            </div>
-            <div class="tray-list" id="tray-list"></div>
-            <button class="btn btn-sm btn-primary tray-export-btn" id="tray-export" type="button" disabled>Export selected (.docx)</button>
-          </div>
-        </section>
       </div>
 
       <div class="side-foot">
-        <button class="side-card" type="button" id="side-provider" title="Change model provider">
-          <span class="side-kicker"><span class="dot" id="side-provider-dot"></span> Active model</span>
-          <span class="side-main" id="side-provider-mode">Local model</span>
-          <span class="side-sub" id="side-provider-model">qwen2.5:3b</span>
+        <button class="account-row" id="workspace-switcher" type="button" title="Workspace menu" aria-haspopup="menu" aria-expanded="false">
+          <span class="account-avatar" aria-hidden="true">T</span>
+          <span class="workspace-copy">
+            <span class="account-name" id="workspace-name">workspace</span>
+            <span class="account-sub" id="account-sub">Client key</span>
+          </span>
+          <svg class="workspace-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
         </button>
-        <button class="side-card" type="button" id="side-auth" title="Manage client keys">
-          <span class="side-kicker"><span class="dot" id="side-auth-dot"></span> Client access</span>
-          <span class="side-main" id="side-auth-label">Checking…</span>
-          <span class="side-sub" id="side-auth-sub">Manage keys in the workspace</span>
-        </button>
-        <div class="theme-switch" role="group" aria-label="Theme">
-          <button class="theme-btn" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
-          <button class="theme-btn" type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
-          <button class="theme-btn" type="button" data-theme-choice="system" aria-pressed="false">System</button>
-        </div>
       </div>
     </div>
   </aside>
@@ -979,57 +794,51 @@
 
   <main class="main">
     <header class="topbar">
-      <div class="topbar-left">
-        <button class="icon-btn" id="sidebar-toggle" type="button" title="Toggle sidebar" aria-label="Collapse sidebar" aria-controls="sidebar" aria-expanded="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
-        </button>
-        <div class="topbar-title">
-          <h1 id="page-title">Chat</h1>
-          <p id="page-subtitle">Send a message through the gateway and see exactly what the model receives.</p>
-        </div>
-      </div>
-      <div class="top-actions">
-        <button class="btn btn-sm hidden" type="button" id="install-app" title="Install Tijori Lite as an app">Install app</button>
-        <div class="seg" role="group" aria-label="Model provider">
-          <button class="seg-btn active" type="button" data-mode="local"><span class="dot"></span>Local</button>
-          <button class="seg-btn" type="button" data-mode="online"><span class="dot"></span>Online</button>
-        </div>
-        <button class="icon-btn" type="button" id="toggle-proof" title="Gateway proof" aria-label="Toggle Gateway proof" aria-pressed="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V7l8-4z"/><circle cx="12" cy="11" r="2"/><path d="M12 13v3"/></svg>
-        </button>
-        <button class="icon-btn" type="button" id="top-provider-settings" title="Model provider settings" aria-label="Model provider settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7h.08A1.7 1.7 0 0 0 10.1 3.14V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
-        </button>
-      </div>
+      <button class="icon-btn" id="sidebar-toggle" type="button" title="Toggle sidebar" aria-label="Collapse sidebar" aria-controls="sidebar" aria-expanded="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      </button>
+      <h1 id="page-title">Chat</h1>
     </header>
 
     <section class="view active" id="view-chat" aria-label="Chat">
-      <div class="chat-grid" id="chat-grid">
-        <div class="card chat-card">
+      <div class="chat-grid proof-hidden" id="chat-grid">
+        <div class="chat-card">
           <div class="context-bar">
             <div class="context-list" id="context-list"></div>
-            <button class="btn btn-sm" type="button" id="manage-docs-btn">Documents</button>
           </div>
           <div class="chat-log" id="chat-log" aria-live="polite"></div>
           <div class="composer-wrap">
             <div class="composer">
               <label class="sr-only" for="text">Message</label>
-              <textarea id="text" rows="2" placeholder="Message the model. Try a synthetic PAN like ABCPE1234F."></textarea>
+              <textarea id="text" rows="1" placeholder="Message the model"></textarea>
               <div class="composer-foot">
-                <span class="model-pill" id="composer-model">Local · qwen2.5:3b</span>
-                <span class="composer-hint">Enter to send · Shift + Enter for a new line</span>
+                <button class="icon-btn" type="button" id="manage-docs-btn" aria-label="Attach documents" title="Documents">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5l-8.5 8.5a5 5 0 0 1-7-7L14 5.5a3.5 3.5 0 0 1 5 5L10 19a2 2 0 0 1-3-3l8-8"/></svg>
+                </button>
+                <span class="composer-hint">Enter to send</span>
+                <div class="seg" role="group" aria-label="Model provider">
+                  <button class="seg-btn active" type="button" data-mode="local">Local</button>
+                  <button class="seg-btn" type="button" data-mode="online">Online</button>
+                </div>
+                <span class="model-pill" id="composer-model">qwen2.5:3b</span>
                 <span id="status" role="status" aria-live="polite"></span>
-                <button class="btn btn-ghost btn-sm" id="clear" type="button">Clear chat</button>
-                <button class="btn btn-primary" id="send" type="button"><span class="send-label" id="send-label">Send through gateway</span></button>
+                <button class="btn btn-sm btn-ghost" id="clear" type="button">Clear</button>
+                <button class="send-btn" id="send" type="button" aria-label="Send">
+                  <span class="send-label sr-only" id="send-label">Send</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+                </button>
               </div>
             </div>
           </div>
         </div>
 
-        <aside class="card proof-card" id="proof-card" aria-labelledby="proof-title">
+        <aside class="proof-card" id="proof-card" aria-labelledby="proof-title">
           <div class="panel-head">
             <h2 id="proof-title">Gateway proof</h2>
             <span class="badge neutral" id="proof-state">Waiting for a request</span>
+            <button class="icon-btn" type="button" id="proof-close" aria-label="Close gateway proof" title="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
           </div>
           <div class="proof-body" id="proof-panel"></div>
         </aside>
@@ -1037,11 +846,11 @@
     </section>
 
     <section class="view" id="view-documents" aria-label="Documents">
-      <div class="card view-card">
+      <div class="view-card">
         <div class="section-head">
           <div>
             <h2>Documents</h2>
-            <p>Upload files in bulk to highlight and mask sensitive values before using them as chat context. Files are processed in memory and never stored by the server; they stay in this browser workspace so you can return to them.</p>
+            <p>Mask files, then choose which ones give context to the chat.</p>
           </div>
           <div class="section-actions">
             <span class="badge neutral" id="doc-count">0 attached</span>
@@ -1055,8 +864,7 @@
             </div>
             <div>
               <h3>Drop files here, or browse</h3>
-              <p>Each file is extracted, scanned and masked locally before it can reach a model. Blocked files are excluded from chat context.</p>
-              <div class="file-types"><span>PDF</span><span>DOC / DOCX</span><span>TXT</span><span>MD</span><span>JPG / PNG</span></div>
+              <p>PDF, DOC, DOCX, TXT, MD, JPG, PNG.</p>
             </div>
           </div>
           <div class="drop-actions">
@@ -1071,11 +879,11 @@
     </section>
 
     <section class="view" id="view-outputs" aria-label="Outputs">
-      <div class="card view-card">
+      <div class="view-card">
         <div class="section-head">
           <div>
-            <h2>Output files</h2>
-            <p>Masked documents and answer documents created in this workspace. Downloads are generated on demand by the gateway; remove anything you no longer need.</p>
+            <h2>Outputs</h2>
+            <p>Answer documents from this workspace.</p>
           </div>
           <div class="section-actions">
             <span class="badge neutral" id="output-count">0 ready</span>
@@ -1084,18 +892,40 @@
         </div>
         <div class="outputs" id="outputs"></div>
       </div>
+
+      <div class="view-card tray-section" aria-label="Select and export tray">
+        <div class="section-head">
+          <div>
+            <h2>Select &amp; export tray</h2>
+            <p>Masked exchanges from this workspace.</p>
+          </div>
+          <div class="section-actions">
+            <span class="badge neutral" id="tray-count">0</span>
+            <button class="btn btn-sm" id="tray-toggle" type="button" aria-expanded="true" aria-controls="tray-body">Show or hide</button>
+          </div>
+        </div>
+        <div class="tray-body" id="tray-body">
+          <div class="tray-actions">
+            <button class="btn btn-sm" id="tray-select-all" type="button">Select all</button>
+            <button class="btn btn-sm" id="tray-select-none" type="button">Select none</button>
+          </div>
+          <div class="tray-list" id="tray-list"></div>
+          <button class="btn btn-sm btn-primary tray-export-btn" id="tray-export" type="button" disabled>Export selected (.docx)</button>
+        </div>
+      </div>
     </section>
+
     <section class="view" id="view-keys" aria-label="Client keys">
       <div class="keys-grid">
-        <div class="card view-card">
+        <div class="view-card">
           <div class="section-head">
             <div>
               <h2>Client keys</h2>
-              <p>Generate keys for API clients and other workspaces. Only a SHA-256 hash is written to the keys file; the raw key is shown once. Each workspace uses its own client key.</p>
+              <p>Generate keys for API clients and other workspaces.</p>
             </div>
           </div>
           <div class="keys-banner" id="keys-banner"></div>
-          <div class="callout" style="margin-top: 13px" id="keys-auth-note"></div>
+          <div class="note" style="margin-top: 12px" id="keys-auth-note"></div>
           <div class="key-form">
             <div class="field">
               <label for="new-key-id">Key name</label>
@@ -1107,24 +937,26 @@
           <p class="helper-note">The keys file lives at <code id="keys-file-path">config/keys.yaml</code>. On a non-localhost bind, the gateway refuses to start without a key, and the last key cannot be revoked.</p>
         </div>
 
-        <div class="card view-card">
+        <div class="view-card">
           <div class="section-head">
             <div>
-              <h2 style="font-size: 18px">Existing keys</h2>
+              <h2>Existing keys</h2>
               <p>Key names are visible; hashes and raw keys are never returned here.</p>
             </div>
           </div>
           <div class="keys-list" id="keys-list"></div>
         </div>
+
+        <p class="helper-note">API clients can still call <code>/v1/chat/completions</code> directly. The browser page uses the same gateway checks, masking pipeline and audit path. Workspace chats, documents and outputs are stored in this browser only.</p>
       </div>
     </section>
 
     <section class="view" id="view-provider" aria-label="Model provider">
-      <div class="card view-card">
+      <div class="view-card">
         <div class="section-head">
           <div>
             <h2>Model provider</h2>
-            <p>Choose where masked requests are sent. Switch between a local model and an online OpenAI-compatible provider at any time — no environment edits or restart needed.</p>
+            <p>Choose where masked requests are sent.</p>
           </div>
           <button class="btn btn-sm" type="button" id="provider-done">Back to chat</button>
         </div>
@@ -1137,7 +969,7 @@
               </div>
               <div>
                 <h3>Local model</h3>
-                <p>Everything stays on this machine. Ollama at <code>localhost:11434</code> by default.</p>
+                <p>Ollama at <code>localhost:11434</code> by default.</p>
               </div>
               <span class="provider-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>
             </div>
@@ -1164,7 +996,7 @@
               </div>
               <div>
                 <h3>Online provider</h3>
-                <p>An OpenAI-compatible cloud API. The provider key stays in this browser tab only.</p>
+                <p>An OpenAI-compatible cloud API. The key stays in this browser tab only.</p>
               </div>
               <span class="provider-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>
             </div>
@@ -1174,24 +1006,21 @@
                 <input id="online-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
                 <button class="mini-btn" type="button" id="online-key-toggle">Show</button>
               </div>
-              <span class="field-hint">Held in session storage for this tab and workspace only and sent with masked chat requests. It is never written to the keys file or server logs.</span>
+              <span class="field-hint">Held in session storage for this tab and workspace only and sent with masked chat requests.</span>
               <span class="models-status" id="online-models-status" role="status"></span>
             </div>
           </div>
         </div>
 
         <div class="provider-note">
-          <div class="callout" style="flex: 1; min-width: 240px">
+          <div class="callout">
             Provider settings are saved in this browser workspace and attached to each chat request. Requests still pass through the same authentication, detection, policy and masking pipeline before anything is forwarded.
           </div>
         </div>
       </div>
     </section>
 
-    <footer>
-      API clients can still call <code>/v1/chat/completions</code> directly. The browser page uses the same gateway checks, masking pipeline and audit path. Workspace chats, documents and outputs are stored in this browser only.
-    </footer>
-  </main>
+    </main>
 </div>
 
 <div class="modal hidden" id="key-reveal-modal" role="dialog" aria-modal="true" aria-labelledby="reveal-title">
@@ -1215,6 +1044,16 @@
   <button class="menu-item" id="workspace-new" type="button" role="menuitem">New workspace</button>
   <button class="menu-item" id="workspace-switch" type="button" role="menuitem">Switch workspace / sign out</button>
   <button class="menu-item" id="workspace-copy-id" type="button" role="menuitem">Copy workspace id</button>
+  <div class="menu-sep" role="separator"></div>
+  <button class="menu-item" id="menu-keys" type="button" role="menuitem" data-view="keys">Client keys</button>
+  <button class="menu-item" id="menu-provider" type="button" role="menuitem" data-view="provider">Model provider</button>
+  <button class="menu-item hidden" id="install-app" type="button" role="menuitem">Install app</button>
+  <div class="menu-label">Theme</div>
+  <div class="menu-theme" role="group" aria-label="Theme">
+    <button class="theme-btn" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+    <button class="theme-btn" type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    <button class="theme-btn" type="button" data-theme-choice="system" aria-pressed="false">System</button>
+  </div>
   <div class="h-resize h-resize-right" id="workspace-menu-resize" role="separator" aria-orientation="vertical" aria-label="Resize workspace menu" aria-controls="workspace-menu" tabindex="0" title="Drag horizontally to resize"></div>
 </div>
 
@@ -1323,7 +1162,11 @@
     const left = clampWidth(rect.left, margin, Math.max(margin, window.innerWidth - margin - 190));
     const maxWidth = Math.max(190, window.innerWidth - left - margin);
     menu.style.left = Math.round(left) + "px";
-    menu.style.top = Math.round(rect.bottom + 6) + "px";
+    menu.style.top = "0px";
+    const menuHeight = menu.offsetHeight || 280;
+    const below = rect.bottom + 6;
+    const above = rect.top - menuHeight - 6;
+    menu.style.top = Math.round((below + menuHeight > window.innerHeight - 8 && above > 8) ? above : below) + "px";
     const saved = storedWidth(STORE.workspaceMenuWidth);
     const preferred = saved || Math.max(rect.width, 220);
     menu.style.width = Math.round(clampWidth(preferred, Math.min(190, maxWidth), maxWidth)) + "px";
@@ -1529,7 +1372,7 @@
     document.documentElement.dataset.theme = resolved;
     document.documentElement.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#122023" : "#e9e9e9");
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#212121" : "#ffffff");
     document.querySelectorAll(".theme-btn").forEach(function (btn) {
       const active = btn.getAttribute("data-theme-choice") === state.theme;
       btn.classList.toggle("active", active);
@@ -1558,8 +1401,6 @@
     const grid = $("chat-grid");
     if (!grid) return;
     grid.classList.toggle("proof-hidden", !visible);
-    const btn = $("toggle-proof");
-    if (btn) btn.setAttribute("aria-pressed", visible ? "true" : "false");
     if (persist) safeSet(localStorage, STORE.proof, visible ? "1" : "0");
   }
 
@@ -1633,6 +1474,16 @@
     return response;
   }
 
+  function updateTopbarTitle() {
+    const title = $("page-title");
+    if (!title) return;
+    if (state.view !== "chat") {
+      title.textContent = VIEW_META[state.view] ? VIEW_META[state.view].title : "Chat";
+      return;
+    }
+    title.textContent = state.activeConv && state.activeConv.title ? state.activeConv.title : "New chat";
+  }
+
   function setView(view, updateUrl) {
     if (!VIEW_META[view]) view = "chat";
     state.view = view;
@@ -1643,7 +1494,7 @@
       btn.classList.toggle("active", btn.getAttribute("data-view") === view);
     });
     if ($("page-title")) $("page-title").textContent = VIEW_META[view].title;
-    if ($("page-subtitle")) $("page-subtitle").textContent = VIEW_META[view].subtitle;
+    if (view === "chat") updateTopbarTitle();
     if (updateUrl !== false) {
       try { window.history.replaceState(null, "", "#" + view); } catch (e) {}
     }
@@ -2062,22 +1913,18 @@
   }
 
   function updateAuthUi() {
-    const dot = $("side-auth-dot");
-    const label = $("side-auth-label");
-    const sub = $("side-auth-sub");
-    if (dot) {
+    const name = $("workspace-name");
+    const sub = $("account-sub");
+    if (name) name.textContent = state.workspaceId || "workspace";
+    if (sub) {
       if (state.authEnabled && state.clientKey) {
-        dot.className = "dot";
-        if (label) label.textContent = state.currentKeyId ? "Workspace " + state.currentKeyId : "Workspace active";
-        if (sub) sub.textContent = "Client key held for this browser tab only";
+        sub.textContent = state.currentKeyId && state.currentKeyId !== state.workspaceId
+          ? "Key " + state.currentKeyId
+          : "Signed in";
       } else if (state.authEnabled) {
-        dot.className = "dot brass";
-        if (label) label.textContent = "Key required";
-        if (sub) sub.textContent = "Enter a client key to open a workspace";
+        sub.textContent = "Key required";
       } else {
-        dot.className = "dot dim";
-        if (label) label.textContent = "No workspace keys yet";
-        if (sub) sub.textContent = "Generate a workspace to protect the gateway";
+        sub.textContent = "Local workspace";
       }
     }
     renderKeys();
@@ -2136,7 +1983,7 @@
     if (!list) return;
     list.textContent = "";
     if (!state.keys.length) {
-      list.appendChild(el("p", "empty-note", "No client keys yet. Generate one above; the raw key appears once and only its hash is stored."));
+      list.appendChild(el("p", "empty-note", "No client keys yet."));
       return;
     }
     state.keys.forEach(function (item) {
@@ -2276,14 +2123,8 @@
     document.querySelectorAll(".seg-btn").forEach(function (btn) {
       btn.classList.toggle("active", btn.getAttribute("data-mode") === mode);
     });
-    const dot = $("side-provider-dot");
-    if (dot) dot.className = "dot" + (mode === "online" ? " brass" : "");
-    if ($("side-provider-mode")) $("side-provider-mode").textContent = mode === "online" ? "Online provider" : "Local model";
-    if ($("side-provider-model")) {
-      $("side-provider-model").textContent = (cfg.model || "No model selected") + (mode === "online" && cfg.baseUrl ? " · " + cfg.baseUrl : "");
-    }
     if ($("composer-model")) {
-      $("composer-model").textContent = (mode === "online" ? "Online" : "Local") + " · " + (cfg.model || "No model selected");
+      $("composer-model").textContent = cfg.model || "No model selected";
     }
     const localCard = $("provider-local-card");
     const onlineCard = $("provider-online-card");
@@ -2553,6 +2394,7 @@
   function renderConversationList() {
     const box = $("conversation-list");
     if (!box) return;
+    updateTopbarTitle();
     box.textContent = "";
     const sorted = state.conversations.slice().sort(function (a, b) {
       return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
@@ -2568,6 +2410,7 @@
       const label = el("span", "conv-title", conv.title || "New chat");
       btn.appendChild(label);
       btn.addEventListener("click", function () {
+        setView("chat");
         if (conv.id === state.activeConversationId) return;
         setActiveConversation(conv.id);
         renderConversationList();
@@ -2620,15 +2463,21 @@
     if (!log) return;
     log.textContent = "";
     const conv = state.activeConv;
-    if (!conv || !conv.messages.length) {
+    const empty = !conv || !conv.messages.length;
+    const card = log.parentElement;
+    if (card) card.classList.toggle("is-empty", empty);
+    if (empty) {
       renderChatEmpty();
+      updateTopbarTitle();
       return;
     }
     conv.messages.forEach(restoreMessage);
     log.scrollTop = log.scrollHeight;
+    updateTopbarTitle();
   }
 
   function createNewChat() {
+    setView("chat");
     const conv = ensureActiveConversation();
     if (conv && !conv.messages.length && !conv.proofs.length) {
       if ($("text")) $("text").focus();
@@ -2807,7 +2656,7 @@
     if (!box) return;
     box.textContent = "";
     if (!state.docs.length) {
-      box.appendChild(el("p", "empty-note", "No documents in this workspace yet. Upload files above to mask them locally."));
+      box.appendChild(el("p", "empty-note", "No documents yet."));
     } else {
       state.docs.forEach(function (doc) {
         box.appendChild(buildDocCard(doc));
@@ -3041,7 +2890,13 @@
     if (!box) return;
     box.textContent = "";
     if (!state.outputs.length) {
-      box.appendChild(el("p", "empty-note", "Answer documents from model replies appear here when ready."));
+      const empty = el("div", "empty-state");
+      empty.appendChild(el("p", "empty-note", "Answer documents from model replies appear here when ready."));
+      const go = el("button", "btn btn-sm", "Go to chat");
+      go.type = "button";
+      go.addEventListener("click", function () { setView("chat"); });
+      empty.appendChild(go);
+      box.appendChild(empty);
       return;
     }
     state.outputs.forEach(function (out) {
@@ -3240,7 +3095,7 @@
     if (!list) return;
     list.textContent = "";
     if (!state.tray.length) {
-      list.appendChild(el("p", "tray-empty", "No masked exchanges yet. Send a chat message and its masked prompt and masked upstream reply will appear here."));
+      list.appendChild(el("p", "tray-empty", "No masked exchanges yet."));
     }
     state.tray.forEach(function (entry) {
       const item = el("div", "tray-item");
@@ -3338,30 +3193,7 @@
     if (!log) return;
     log.textContent = "";
     const hero = el("div", "chat-hero");
-    const mark = el("div", "hero-mark");
-    mark.innerHTML = ICONS.shield;
-    hero.appendChild(mark);
-    hero.appendChild(el("h2", "", "A calm layer between you and the model"));
-    hero.appendChild(el(
-      "p", "",
-      "Type a message and the gateway checks, masks and restores it. The proof panel shows the exact payload that left your machine."
-    ));
-    const chips = el("div", "prompt-chips");
-    [
-      "Summarize this note without exposing the identifiers.",
-      "Draft a reply that references the masked customer.",
-      "What changed in the attached document?"
-    ].forEach(function (text) {
-      const chip = el("button", "prompt-chip", text);
-      chip.type = "button";
-      chip.addEventListener("click", function () {
-        if (!$("text")) return;
-        $("text").value = text;
-        $("text").focus();
-      });
-      chips.appendChild(chip);
-    });
-    hero.appendChild(chips);
+    hero.appendChild(el("h2", "", "What did you send, and what did the model see?"));
     log.appendChild(hero);
   }
 
@@ -3370,10 +3202,10 @@
     if (!log) return null;
     const hero = log.querySelector(".chat-hero");
     if (hero) hero.remove();
+    const card = log.parentElement;
+    if (card) card.classList.remove("is-empty");
     const row = el("div", "msg-row " + kind);
-    const avatar = el("div", "msg-avatar", kind === "user" ? "You" : (kind === "error" ? "!" : "T"));
     const content = el("div", "msg-content");
-    content.appendChild(el("div", "msg-who", kind === "user" ? "You" : (kind === "error" ? "Gateway" : "Assistant")));
     const bubble = el("div", "msg-bubble");
     if (metaNode) {
       bubble.appendChild(metaNode);
@@ -3383,20 +3215,37 @@
     content.appendChild(bubble);
     const meta = el("div", "msg-meta");
     content.appendChild(meta);
-    row.appendChild(avatar);
     row.appendChild(content);
     log.appendChild(row);
     log.scrollTop = log.scrollHeight;
     return { row: row, bubble: bubble, meta: meta };
   }
 
+  function proofSummary(proof) {
+    if (!proof) return { label: "Gateway proof", kind: "" };
+    const trace = proof.trace || {};
+    const errorCode = proof.errorData && proof.errorData.error ? proof.errorData.error.code : null;
+    const decision = trace.decision || (proof.errorData ? "error" : "");
+    if (decision === "blocked" || decision === "rejected") return { label: "Blocked", kind: "blocked" };
+    if (decision === "error" || decision === "upstream_error" || errorCode) return { label: "Request failed", kind: "failed" };
+    const counts = totalCounts(trace);
+    let total = 0;
+    Object.keys(counts).forEach(function (key) { total += Number(counts[key]) || 0; });
+    if (total > 0) return { label: total + (total === 1 ? " value masked" : " values masked"), kind: "" };
+    return { label: "No values masked", kind: "" };
+  }
+
   function renderMessageProofButton(messageNode, proof) {
     if (!messageNode || !messageNode.meta || !proof) return;
-    const btn = el("button", "btn btn-sm btn-ghost", "Show gateway proof");
+    const summary = proofSummary(proof);
+    const btn = el("button", "proof-line" + (summary.kind ? " " + summary.kind : ""));
     btn.type = "button";
+    btn.appendChild(el("span", "", summary.label));
+    btn.appendChild(document.createTextNode(" · View"));
     btn.addEventListener("click", function () {
       setProofVisible(true, true);
       renderProof(proof);
+      if ($("proof-panel")) $("proof-panel").scrollTop = 0;
     });
     messageNode.meta.appendChild(btn);
   }
@@ -3411,6 +3260,65 @@
   }
 
   /* Gateway proof */
+  function proofFailure(proof) {
+    const trace = proof.trace || {};
+    const error = proof.errorData && proof.errorData.error ? proof.errorData.error : null;
+    const status = proof.errorData ? Number(proof.errorData.status || 0) : 0;
+    if (trace.decision === "blocked" || trace.decision === "rejected") {
+      const types = (trace.blocked_types && trace.blocked_types.length)
+        ? trace.blocked_types.join(", ")
+        : (proof.errorData && proof.errorData.entity_types && proof.errorData.entity_types.length
+          ? proof.errorData.entity_types.join(", ")
+          : "policy rule");
+      return {
+        title: "Blocked by the gateway",
+        reason: "Policy blocks " + types + " in this request.",
+        next: "Remove or replace those values, then retry."
+      };
+    }
+    if (status === 401 || status === 403) {
+      return {
+        title: "Request failed",
+        reason: "The gateway rejected this client key.",
+        next: "Open the account menu, choose Client keys, and enter a valid key."
+      };
+    }
+    const unreachable = status >= 500 || /upstream|could not reach|cannot reach|timed out|timeout/i.test(String(error && error.message ? error.message : ""));
+    if (unreachable || !error || !error.message) {
+      if (proof.providerMode === "online") {
+        return {
+          title: "Request failed",
+          reason: "The online provider did not answer.",
+          next: "Check the provider key and the connection, then retry."
+        };
+      }
+      return {
+        title: "Request failed",
+        reason: "The local model at " + (state.provider.local.baseUrl || "the base URL") + " did not answer.",
+        next: "Start Ollama, then retry."
+      };
+    }
+    if (error && error.message) {
+      return {
+        title: "Request failed",
+        reason: String(error.message),
+        next: "Fix this, then retry."
+      };
+    }
+    if (proof.providerMode === "online") {
+      return {
+        title: "Request failed",
+        reason: "The online provider did not answer.",
+        next: "Check the provider key and the connection, then retry."
+      };
+    }
+    return {
+      title: "Request failed",
+      reason: "The local model did not answer.",
+      next: "Start Ollama at " + (state.provider.local.baseUrl || "the base URL") + ", then retry."
+    };
+  }
+
   function renderProof(proof) {
     const panel = $("proof-panel");
     const badge = $("proof-state");
@@ -3420,19 +3328,15 @@
       badge.textContent = "Waiting for a request";
       badge.className = "badge neutral";
       const empty = el("div", "proof-empty");
-      const icon = el("div", "proof-empty-icon");
-      icon.innerHTML = ICONS.shield;
-      empty.appendChild(icon);
-      empty.appendChild(el("p", "", "Send a message to see the original text, the exact masked payload sent to the model, and the restored reply."));
-      const legend = el("div", "proof-legend");
+      empty.appendChild(el("p", "", "Send a message to compare what you wrote, what the model received and what came back."));
+      const legend = el("ul", "proof-legend");
       [
-        ["01", "Your message with matches highlighted"],
-        ["02", "The masked payload that leaves the gateway"],
-        ["03", "The reply restored for you"]
+        ["You wrote", " your message, with matched values highlighted."],
+        ["Model received", " the masked request that left the gateway."],
+        ["You got back", " the reply after the gateway restored placeholders."]
       ].forEach(function (item) {
-        const line = el("div", "legend-row");
-        line.appendChild(el("span", "legend-num", item[0]));
-        line.appendChild(el("span", "", item[1]));
+        const line = el("li", "legend-row");
+        line.appendChild(el("span", "", item[0] + item[1]));
         legend.appendChild(line);
       });
       empty.appendChild(legend);
@@ -3442,12 +3346,14 @@
 
     const trace = proof.trace || {};
     const errorCode = proof.errorData && proof.errorData.error ? proof.errorData.error.code : null;
-    const decision = trace.decision || errorCode || "error";
-    badge.textContent = decisionLabel(decision);
-    badge.className = "badge " + decisionClass(decision);
+    const decision = trace.decision || (proof.errorData ? "error" : "");
+    const blocked = decision === "blocked" || decision === "rejected"
+      || (Array.isArray(trace.blocked_types) && trace.blocked_types.length > 0);
+    const failed = !blocked && (decision === "error" || decision === "upstream_error" || (!trace.decision && proof.errorData) || errorCode);
+    badge.textContent = blocked ? "Blocked" : (failed ? "Request failed" : decisionLabel(decision || "allowed"));
+    badge.className = "badge " + (blocked ? "blocked" : (failed ? "error" : decisionClass(decision || "allowed")));
 
     const meta = el("div", "proof-meta");
-    meta.appendChild(makeBadge(decision));
     if (proof.model) meta.appendChild(el("span", "chip", proof.model));
     if (proof.providerMode) {
       meta.appendChild(el("span", "chip", proof.providerMode === "online" ? "Online provider" : "Local model"));
@@ -3457,49 +3363,33 @@
     }
     panel.appendChild(meta);
 
-    if (proof.errorData && proof.errorData.error && decision !== "blocked" && decision !== "rejected") {
-      const err = el("div", "proof-error", proof.errorData.error.message || "Request failed.");
-      panel.appendChild(err);
-    }
-
     const restoreWarning = restoreWarningMessage(proof.restoreWarning)
       || (trace.restore_warning && trace.restore_warning.message)
       || "";
-    if (restoreWarning) {
-      panel.appendChild(el("div", "proof-warning", restoreWarning));
-    }
+    if (restoreWarning) panel.appendChild(el("div", "proof-warning", restoreWarning));
 
     const steps = el("div", "proof-steps");
 
-    const stepBefore = el("div", "proof-step");
-    stepBefore.appendChild(el("span", "step-num", "01"));
-    const beforeCard = el("div", "step-card");
-    const beforeTitle = el("div", "step-title");
-    beforeTitle.appendChild(el("span", "", "Before masking — your message"));
-    const beforeSub = el("span", "step-sub", "Masked spans highlighted");
-    beforeTitle.appendChild(beforeSub);
-    beforeCard.appendChild(beforeTitle);
-    const beforeText = el("div", "proof-text proof-before");
-    highlightInto(beforeText, proof.before || "", lastFindingList(trace, proof));
-    beforeCard.appendChild(beforeText);
-    stepBefore.appendChild(beforeCard);
-    steps.appendChild(stepBefore);
+    const wrote = el("div", "proof-step");
+    const wroteTitle = el("div", "step-title");
+    wroteTitle.appendChild(el("span", "", "You wrote"));
+    wroteTitle.appendChild(el("span", "step-sub", "Masked spans highlighted"));
+    wrote.appendChild(wroteTitle);
+    const wroteText = el("div", "proof-text proof-before");
+    highlightInto(wroteText, proof.before || "", lastFindingList(trace, proof));
+    wrote.appendChild(wroteText);
+    steps.appendChild(wrote);
 
-    const blockedTypes = (trace.blocked_types && trace.blocked_types.length)
-      ? trace.blocked_types
-      : (proof.errorData && proof.errorData.entity_types) || [];
-    const blocked = decision === "blocked" || decision === "rejected" || blockedTypes.length > 0;
-
-    const stepOutbound = el("div", "proof-step" + (blocked ? " danger" : ""));
-    stepOutbound.appendChild(el("span", "step-num", "02"));
-    const outboundCard = el("div", "step-card");
-    const outTitle = el("div", "step-title");
-    outTitle.appendChild(el("span", "", blocked ? "Stopped at gateway" : "Sent to model — masked payload"));
-    outTitle.appendChild(el("span", "step-sub", blocked ? "Nothing forwarded" : "Exact outbound body · masked tokens highlighted"));
-    outboundCard.appendChild(outTitle);
+    const sent = el("div", "proof-step");
+    const sentTitle = el("div", "step-title");
+    sentTitle.appendChild(el("span", "", "Model received"));
+    sentTitle.appendChild(el("span", "step-sub", blocked ? "Nothing forwarded" : "Exact outbound body · masked tokens highlighted"));
+    sent.appendChild(sentTitle);
     if (blocked) {
-      const types = blockedTypes.length ? blockedTypes.join(", ") : "policy rule";
-      outboundCard.appendChild(el("p", "proof-text", "Blocked by policy: " + types + ". Nothing was sent to the model provider."));
+      const types = (trace.blocked_types && trace.blocked_types.length)
+        ? trace.blocked_types.join(", ")
+        : (proof.errorData && proof.errorData.entity_types ? proof.errorData.entity_types.join(", ") : "policy rule");
+      sent.appendChild(el("p", "proof-text proof-state-danger", "Blocked by policy: " + types + ". Nothing was sent to the model provider."));
     } else {
       const outbound = outboundMessages(trace, proof.sentMessages);
       const lastMasked = outbound.length ? outbound[outbound.length - 1] : null;
@@ -3508,10 +3398,10 @@
         : (trace.masked_text || "");
       const maskedPre = el("pre", "proof-text");
       fillPlaceholders(maskedPre, maskedContent || "(no content)");
-      outboundCard.appendChild(maskedPre);
+      sent.appendChild(maskedPre);
       if (outbound.length > 1) {
         const details = document.createElement("details");
-        details.appendChild(el("summary", "", "Show all " + outbound.length + " outbound messages (including context/history)"));
+        details.appendChild(el("summary", "", "Show all " + outbound.length + " outbound messages"));
         outbound.forEach(function (message) {
           const item = el("div", "outbound-item");
           item.appendChild(el("div", "outbound-role", String(message.role || "message").toUpperCase()));
@@ -3520,52 +3410,47 @@
           item.appendChild(pre);
           details.appendChild(item);
         });
-        outboundCard.appendChild(details);
+        sent.appendChild(details);
       }
       const counts = renderCounts(totalCounts(trace), "chip-mask");
-      if (counts.childNodes.length) outboundCard.appendChild(counts);
+      if (counts.childNodes.length) sent.appendChild(counts);
     }
-    stepOutbound.appendChild(outboundCard);
-    steps.appendChild(stepOutbound);
+    steps.appendChild(sent);
 
-    if (!blocked) {
-      const stepReply = el("div", "proof-step");
-      stepReply.appendChild(el("span", "step-num", "03"));
-      const replyCard = el("div", "step-card");
-      const replyTitle = el("div", "step-title");
-      replyTitle.appendChild(el("span", "", "Returned to you"));
-      replyTitle.appendChild(el("span", "step-sub", "Restored locally"));
-      replyCard.appendChild(replyTitle);
-      if (proof.longAnswer) {
-        const note = el("p", "proof-text", "Answer is " + proof.wordCount + " words — delivered as a download instead of a long chat reply.");
-        replyCard.appendChild(note);
-        const out = proof.outputId ? outputById(proof.outputId) : null;
-        if (out) {
-          const dl = el("button", "btn btn-sm", "Download answer .docx");
-          dl.type = "button";
-          dl.addEventListener("click", function () { downloadOutput(out, "docx"); });
-          replyCard.appendChild(dl);
-        }
-      } else if (trace.restored_reply) {
-        const pre = el("pre", "proof-text");
-        pre.textContent = trace.restored_reply;
-        replyCard.appendChild(pre);
-      } else if (proof.reply) {
-        const pre = el("pre", "proof-text");
-        pre.textContent = proof.reply;
-        replyCard.appendChild(pre);
-      } else {
-        replyCard.appendChild(el("p", "proof-text", "The upstream request failed. No reply was returned."));
+    const got = el("div", "proof-step");
+    const gotTitle = el("div", "step-title");
+    gotTitle.appendChild(el("span", "", "You got back"));
+    gotTitle.appendChild(el("span", "step-sub", blocked ? "No request was sent" : (failed ? "No reply" : "Restored on the gateway")));
+    got.appendChild(gotTitle);
+    if (blocked || failed) {
+      const failure = proofFailure(proof);
+      const card = el("div", "proof-failure");
+      card.appendChild(el("strong", "", failure.title));
+      card.appendChild(el("p", "", failure.reason));
+      card.appendChild(el("p", "next", failure.next));
+      got.appendChild(card);
+    } else if (proof.longAnswer) {
+      got.appendChild(el("p", "proof-text", "The answer is " + proof.wordCount + " words, so it was saved as an output."));
+      const out = proof.outputId ? outputById(proof.outputId) : null;
+      if (out) {
+        const dl = el("button", "btn btn-sm", "Download answer .docx");
+        dl.type = "button";
+        dl.addEventListener("click", function () { downloadOutput(out, "docx"); });
+        got.appendChild(dl);
       }
-      stepReply.appendChild(replyCard);
-      steps.appendChild(stepReply);
+    } else {
+      const restored = trace.restored_reply || proof.reply || "";
+      const pre = el("pre", "proof-text");
+      pre.textContent = restored || "(no reply)";
+      got.appendChild(pre);
     }
+    steps.appendChild(got);
 
     const rawReply = trace.upstream_reply_raw || trace.raw_upstream_reply;
     if (rawReply) {
       const details = document.createElement("details");
-      details.style.marginTop = "14px";
-      details.appendChild(el("summary", "sub-details", "Raw upstream reply (before restoring placeholders)"));
+      details.className = "sub-details";
+      details.appendChild(el("summary", "", "Raw upstream reply (before restoring placeholders)"));
       const pre = el("pre", "proof-text");
       fillPlaceholders(pre, typeof rawReply === "string" ? rawReply : JSON.stringify(rawReply));
       details.appendChild(pre);
@@ -3582,15 +3467,9 @@
     const status = $("status");
     if (button) {
       button.disabled = busy;
-      button.innerHTML = "";
-      const span = el("span", "send-label");
-      if (busy) {
-        span.appendChild(el("span", "spinner"));
-        span.appendChild(document.createTextNode("Waiting…"));
-      } else {
-        span.textContent = "Send through gateway";
-      }
-      button.appendChild(span);
+      button.setAttribute("aria-label", busy ? "Sending" : "Send");
+      const labelSpan = $("send-label");
+      if (labelSpan) labelSpan.textContent = busy ? "Sending" : "Send";
     }
     if (status) status.textContent = label || "";
   }
@@ -3678,7 +3557,7 @@
 
     conv.history.push({ role: "user", content: text });
     conv.messages.push({ kind: "user", role: "user", content: text, ts: nowIso() });
-    addMessage("user", text);
+    const userNode = addMessage("user", text);
     textInput.value = "";
     textInput.style.height = "auto";
     setBusy(true, "Waiting for the model…");
@@ -3695,7 +3574,7 @@
       return { name: doc.name, text: full.length > perDoc ? full.slice(0, perDoc) : full };
     });
 
-    function recordFailure(messageText, proof) {
+    function recordFailure(messageText, proof, sourceNode) {
       if (!state.workspaceId || state.activeConv !== conv) {
         setBusy(false, "");
         return;
@@ -3703,23 +3582,25 @@
       if (conv.history.length && conv.history[conv.history.length - 1].role === "user") {
         conv.history.pop();
       }
-      const node = addMessage("error", messageText);
-      let proofIndex = null;
-      if (proof) {
-        proof.id = "proof-" + state.nextId++;
-        proofIndex = conv.proofs.length;
-        conv.proofs.push(proof);
-        state.proofs = conv.proofs;
-        renderMessageProofButton(node, proof);
-        renderProof(proof);
+      if (!proof) {
+        proof = {
+          before: text,
+          trace: {},
+          errorData: { error: { message: messageText } },
+          wordCount: 0,
+          longAnswer: false,
+          model: model,
+          providerMode: requestedMode
+        };
       }
-      conv.messages.push({
-        kind: "error",
-        role: "error",
-        content: messageText,
-        proofIndex: proofIndex,
-        ts: nowIso()
-      });
+      proof.id = "proof-" + state.nextId++;
+      const proofIndex = conv.proofs.length;
+      conv.proofs.push(proof);
+      state.proofs = conv.proofs;
+      if (sourceNode) renderMessageProofButton(sourceNode, proof);
+      renderProof(proof);
+      const lastMessage = conv.messages[conv.messages.length - 1];
+      if (lastMessage && lastMessage.kind === "user") lastMessage.proofIndex = proofIndex;
       touchConversation(conv);
       renderConversationList();
       persistWorkspace();
@@ -3754,12 +3635,12 @@
         recordFailure(errorText(data, response.status), {
           before: text,
           trace: data && data.tijori_trace ? data.tijori_trace : {},
-          errorData: data,
+          errorData: Object.assign({ status: response.status }, data || {}),
           wordCount: 0,
           longAnswer: false,
           model: model,
           providerMode: requestedMode
-        });
+        }, userNode);
         return;
       }
 
@@ -3848,12 +3729,12 @@
           recordFailure(errorText(errPayload, streamError.status || 502), {
             before: text,
             trace: streamError.trace || {},
-            errorData: errPayload,
+            errorData: Object.assign({ status: streamError.status || 502 }, errPayload || {}),
             wordCount: 0,
             longAnswer: false,
             model: model,
             providerMode: requestedMode
-          });
+          }, userNode);
           return;
         }
         if (!finalEvent) {
@@ -3861,7 +3742,7 @@
             streamNode.row.remove();
             streamNode = null;
           }
-          recordFailure("The stream ended before a reply arrived.", null);
+          recordFailure("The stream ended before a reply arrived.", null, userNode);
           return;
         }
         reply = typeof finalEvent.reply === "string" ? finalEvent.reply : streamText;
@@ -3925,7 +3806,7 @@
       } else {
         const node = streamNode || addMessage("assistant", reply);
         node.bubble.textContent = reply;
-        renderMessageProofButton(node, proof);
+        renderMessageProofButton(userNode, proof);
         const log = $("chat-log");
         if (log) log.scrollTop = log.scrollHeight;
       }
@@ -3945,7 +3826,7 @@
         setBusy(false, "");
         return;
       }
-      recordFailure("Cannot reach the gateway. Check that it is running and try again.", null);
+      recordFailure("Cannot reach the gateway. Check that it is running, then retry.", null, userNode);
     }
   }
 
@@ -4050,10 +3931,7 @@
     on("sidebar-scrim", "click", function () {
       setSidebarCollapsed(true, isMobile() ? false : true);
     });
-    on("toggle-proof", "click", function () {
-      const next = $("chat-grid").classList.contains("proof-hidden");
-      setProofVisible(next, true);
-    });
+    on("proof-close", "click", function () { setProofVisible(false, true); });
     on("tray-toggle", "click", toggleTray);
     on("tray-select-all", "click", function () { setAllTray(true); });
     on("tray-select-none", "click", function () { setAllTray(false); });
@@ -4108,8 +3986,8 @@
       const menu = $("workspace-menu");
       if (!menu) return;
       const willOpen = menu.classList.contains("hidden");
-      if (willOpen) positionWorkspaceMenu();
       menu.classList.toggle("hidden", !willOpen);
+      if (willOpen) positionWorkspaceMenu();
       $("workspace-switcher").setAttribute("aria-expanded", willOpen ? "true" : "false");
     });
     document.addEventListener("click", function (event) {
@@ -4138,9 +4016,11 @@
     document.querySelectorAll(".nav-btn").forEach(function (btn) {
       btn.addEventListener("click", function () { setView(btn.getAttribute("data-view")); });
     });
-    on("side-provider", "click", function () { setView("provider"); });
-    on("side-auth", "click", function () { setView("keys"); });
-    on("top-provider-settings", "click", function () { setView("provider"); });
+    on("menu-keys", "click", function () { closeWorkspaceMenu(); setView("keys"); });
+    on("menu-provider", "click", function () { closeWorkspaceMenu(); setView("provider"); });
+    on("sidebar-toggle", "keydown", function (event) {
+      if (event.key === "Escape") setSidebarCollapsed(true, true);
+    });
     on("manage-docs-btn", "click", function () { setView("documents"); });
     on("provider-done", "click", function () { setView("chat"); });
     on("clear-docs-btn", "click", clearAllDocuments);
@@ -4308,7 +4188,7 @@
     } else {
       setSidebarCollapsed(false, false);
     }
-    setProofVisible(safeGet(localStorage, STORE.proof) !== "0", false);
+    setProofVisible(safeGet(localStorage, STORE.proof) === "1", false);
     setBusy(false, "");
 
     try {
