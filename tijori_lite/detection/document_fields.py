@@ -5,6 +5,8 @@ standalone syntax: names, addresses, dates of birth and gender. Detection is
 anchored to visible labels (including label-only lines whose value sits on the
 next line) and, for common identity-document layouts, to an unlabelled name
 line adjacent to a DOB, gender or identifier field.
+For PERSON, conservative free-prose rules also recognize a small set of
+context-gated self-identification phrases and repeats within the same message.
 
 Only entity types and character offsets are returned. Matched text is never
 stored or logged.
@@ -300,6 +302,7 @@ _NON_NAME_TOKENS: Final = frozenset(
         "not",
         "none",
         "unknown",
+        "anonymous",
         "required",
         "optional",
         "missing",
@@ -360,6 +363,517 @@ _FIELD_BOUNDARY_RE = re.compile(
 )
 
 _WS = " \t\u00a0"
+
+# Extra stopwords rejected inside context-gated free-prose PERSON matches so
+# ordinary sentences ("I am Going Home", "This is A Test", "call me Right Now")
+# are never mistaken for person names.
+_PROSE_STOPWORDS: Final = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "am",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "i",
+        "im",
+        "i'm",
+        "me",
+        "my",
+        "mine",
+        "you",
+        "your",
+        "yours",
+        "he",
+        "him",
+        "his",
+        "she",
+        "her",
+        "hers",
+        "we",
+        "us",
+        "our",
+        "they",
+        "them",
+        "their",
+        "it",
+        "its",
+        "this",
+        "that",
+        "these",
+        "those",
+        "hi",
+        "hello",
+        "hey",
+        "yes",
+        "no",
+        "ok",
+        "okay",
+        "sure",
+        "well",
+        "so",
+        "but",
+        "or",
+        "and",
+        "for",
+        "nor",
+        "yet",
+        "of",
+        "to",
+        "in",
+        "on",
+        "at",
+        "by",
+        "from",
+        "with",
+        "about",
+        "into",
+        "over",
+        "after",
+        "before",
+        "under",
+        "between",
+        "said",
+        "says",
+        "say",
+        "told",
+        "tell",
+        "actually",
+        "basically",
+        "literally",
+        "really",
+        "very",
+        "just",
+        "only",
+        "also",
+        "already",
+        "still",
+        "always",
+        "never",
+        "sometimes",
+        "maybe",
+        "perhaps",
+        "probably",
+        "test",
+        "testing",
+        "demo",
+        "sample",
+        "example",
+        "error",
+        "issue",
+        "bug",
+        "problem",
+        "question",
+        "request",
+        "message",
+        "note",
+        "file",
+        "form",
+        "page",
+        "app",
+        "system",
+        "service",
+        "server",
+        "client",
+        "gateway",
+        "proxy",
+        "model",
+        "chat",
+        "user",
+        "admin",
+        "developer",
+        "student",
+        "employee",
+        "customer",
+        "teacher",
+        "engineer",
+        "doctor",
+        "friend",
+        "manager",
+        "owner",
+        "guest",
+        "human",
+        "bot",
+        "assistant",
+        "tired",
+        "happy",
+        "sad",
+        "busy",
+        "ready",
+        "done",
+        "fine",
+        "good",
+        "bad",
+        "great",
+        "sorry",
+        "late",
+        "early",
+        "home",
+        "work",
+        "going",
+        "coming",
+        "looking",
+        "trying",
+        "asking",
+        "writing",
+        "calling",
+        "speaking",
+        "talking",
+        "working",
+        "living",
+        "checking",
+        "sending",
+        "using",
+        "having",
+        "making",
+        "getting",
+        "taking",
+        "giving",
+        "running",
+        "reading",
+        "right",
+        "left",
+        "now",
+        "today",
+        "tomorrow",
+        "yesterday",
+        "later",
+        "soon",
+        "again",
+        "new",
+        "old",
+        "first",
+        "second",
+        "last",
+        "next",
+        "same",
+        "different",
+        "full",
+        "real",
+        "true",
+        "false",
+        "valid",
+        "invalid",
+        "available",
+        "unavailable",
+        "anonymous",
+        "confidential",
+        "secret",
+        "private",
+        "public",
+        "what",
+        "who",
+        "whom",
+        "whose",
+        "which",
+        "when",
+        "where",
+        "why",
+        "how",
+        "if",
+        "then",
+        "than",
+        "because",
+        "while",
+        "though",
+        "although",
+        "until",
+        "unless",
+        "since",
+        "whether",
+        "please",
+        "thank",
+        "thanks",
+        "welcome",
+        "meeting",
+        "summary",
+        "report",
+        "proof",
+        "sensitive",
+        "data",
+        "detected",
+        "received",
+        "wrote",
+        "masking",
+        "masked",
+        "highlighted",
+        "tokens",
+        "outbound",
+        "works",
+        "contact",
+        "email",
+        "send",
+        "lives",
+        "live",
+        "located",
+        "based",
+        "studies",
+        "study",
+        "name",
+        "dr",
+        "mr",
+        "mrs",
+        "ms",
+        "prof",
+    }
+)
+
+_PROSE_PREFIX_RE = re.compile(
+    r"(?<![A-Za-z0-9])"
+    r"(?P<cue>i\s+am|i'\s*m|call\s+me|this\s+is)"
+    r"[ \t]+",
+    re.IGNORECASE,
+)
+
+_PROSE_SUFFIX_ANCHOR_RE = re.compile(
+    r"[ \t]+is[ \t]+my[ \t]+name(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_PROSE_PERSON_LABEL_ANCHOR_RE = re.compile(
+    r"[ \t]+is[ \t]+a[ \t]+(?:person|human)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_PROSE_SUFFIX_TAIL_RE = re.compile(
+    rf"(?P<cand>{_NAME_WORD}(?:[ \t]+{_NAME_WORD}){{0,3}})$",
+    re.IGNORECASE,
+)
+
+_PROSE_END_RE = re.compile(
+    r"[,;|!?()\[\]{}]|\t|(?<![A-Z])\.(?=\s|$)"
+    r"|\s+(?:and|or|but|from|with|at|in|on|for|to|of|who|that|which|because"
+    r"|when|where|while|please|thank|thanks|living|working|calling|speaking"
+    r"|here|today|tomorrow|yesterday|now|is|was|are|were|am)\b",
+    re.IGNORECASE,
+)
+
+# General free-prose candidate: a sequence of 2–5 capitalized/initial tokens.
+# Runs are split on known stopwords so ordinary English phrases do not match.
+_PROSE_CAP_TOKEN = r"[A-Z][^\W\d_]*(?:[.'\u2019\-][^\W\d_]+)*\.?"
+_GENERAL_PROSE_NAME_RE = re.compile(
+    rf"(?<![A-Za-z0-9_@./+\-])"
+    rf"(?P<cand>{_PROSE_CAP_TOKEN}(?:[ \t]+{_PROSE_CAP_TOKEN}){{1,4}})"
+    rf"(?![A-Za-z0-9_@./+\-])"
+)
+
+
+def _is_capitalized_name_token(token: str) -> bool:
+    stripped = token.strip(".")
+    if not stripped:
+        return False
+    # Accept Title Case ("Shreyas", "O'Brien", "Anne-Marie"), initials ("R."),
+    # and ALL CAPS ("SHREYAS"). Reject lowercase words ("tired", "test").
+    return stripped[0].isupper()
+
+
+def _valid_prose_person(
+    candidate: str,
+    *,
+    require_capitalized: bool = True,
+    allow_four_word_name: bool = False,
+    allow_single: bool = False,
+) -> bool:
+    cleaned = candidate.strip(_WS + ",.;!?")
+    if not cleaned or len(cleaned) < 3 or len(cleaned) > 60:
+        return False
+    if not _NAME_VALUE_RE.fullmatch(cleaned):
+        return False
+    raw_tokens = cleaned.split()
+    non_initials = [tok for tok in raw_tokens if not (len(tok.strip(".")) == 1 and tok.endswith("."))]
+    min_words = 1 if allow_single else 2
+    if not (min_words <= len(raw_tokens) <= 5) or len(non_initials) == 0:
+        return False
+    max_name_words = 4 if allow_four_word_name else 3
+    if len(raw_tokens) >= 4 and len(non_initials) > max_name_words:
+        return False
+    for tok in raw_tokens:
+        is_initial = len(tok.strip(".")) == 1 and tok.endswith(".")
+        low = tok.strip(".").casefold()
+        if not low:
+            return False
+        if not is_initial and (low in _NON_NAME_TOKENS or low in _PROSE_STOPWORDS):
+            return False
+        if require_capitalized and not _is_capitalized_name_token(tok):
+            return False
+    return True
+
+
+def _trim_leading_prose_words(text: str, start: int, end: int) -> tuple[int, int]:
+    """Drop leading greetings/conjunctions/stopwords before a suffix-anchored name."""
+    segment = text[start:end]
+    tokens = list(re.finditer(r"[^\s]+", segment))
+    keep_from = 0
+    for idx, tok_match in enumerate(tokens):
+        low = tok_match.group(0).strip(".,;!?").casefold()
+        if low in _NON_NAME_TOKENS or low in _PROSE_STOPWORDS:
+            keep_from = idx + 1
+    if keep_from >= len(tokens):
+        return start, start
+    return start + tokens[keep_from].start(), start + tokens[-1].end()
+
+
+def _detect_prose_person_spans(
+    text: str,
+    existing_spans: list[tuple[int, int]],
+) -> list[tuple[int, int]]:
+    """Find context-gated free-prose PERSON spans and exact repeats in ``text``."""
+    normalized = text.translate(_APOSTROPHE_TRANSLATION)
+    found: list[tuple[int, int]] = []
+    seen_spans: set[tuple[int, int]] = set(existing_spans)
+    known_names_folded: set[str] = set()
+
+    def record(start: int, end: int) -> None:
+        start, end = _strip_span(text, start, end)
+        while end > start and text[end - 1] in ",.;!?":
+            end -= 1
+        if end <= start:
+            return
+        if any(not (end <= s or start >= e) for s, e in seen_spans):
+            return
+        seen_spans.add((start, end))
+        found.append((start, end))
+        # Normalized key held only in local memory for repeat matching within
+        # this single call; never logged or returned.
+        known_names_folded.add(re.sub(r"\s+", " ", text[start:end]).casefold())
+
+    # 1. Seed repeat matching with any multi-word PERSON already found by labels
+    #    (e.g. "My name is Shreyas Jadhav. Send Shreyas Jadhav the summary.").
+    for s, e in existing_spans:
+        candidate = text[s:e].strip(_WS + ",.;!?")
+        if len(candidate.split()) >= 2:
+            known_names_folded.add(re.sub(r"\s+", " ", candidate).casefold())
+
+    # 2. Context-gated label: "<Name> is a Person".
+    for anchor in _PROSE_PERSON_LABEL_ANCHOR_RE.finditer(normalized):
+        anchor_start = anchor.start()
+        line_start = normalized.rfind("\n", 0, anchor_start) + 1
+        window_start = max(line_start, anchor_start - 80)
+        window = normalized[window_start:anchor_start]
+        tail_match = _PROSE_SUFFIX_TAIL_RE.search(window)
+        if tail_match is None:
+            continue
+        cand_start = window_start + tail_match.start("cand")
+        cand_end = window_start + tail_match.end("cand")
+        candidate = normalized[cand_start:cand_end]
+        if _valid_prose_person(
+            candidate,
+            require_capitalized=True,
+            allow_four_word_name=True,
+            allow_single=True,
+        ):
+            record(cand_start, cand_end)
+
+    # 3. Suffix pattern: "<Name> is my name" (handles Title, ALL CAPS, lower).
+    #    Scan for the literal anchor first and inspect only the preceding 80
+    #    characters on the same line to avoid regex backtracking on large inputs.
+    for anchor in _PROSE_SUFFIX_ANCHOR_RE.finditer(normalized):
+        anchor_start = anchor.start()
+        line_start = normalized.rfind("\n", 0, anchor_start) + 1
+        window_start = max(line_start, anchor_start - 80)
+        window = normalized[window_start:anchor_start]
+        tail_match = _PROSE_SUFFIX_TAIL_RE.search(window)
+        if tail_match is None:
+            continue
+        cand_start = window_start + tail_match.start("cand")
+        cand_end = window_start + tail_match.end("cand")
+        cand_start, cand_end = _trim_leading_prose_words(normalized, cand_start, cand_end)
+        if cand_end <= cand_start:
+            continue
+        candidate = normalized[cand_start:cand_end]
+        if _valid_prose_person(
+            candidate, require_capitalized=False, allow_single=True
+        ):
+            record(cand_start, cand_end)
+
+    # 4. Prefix patterns: "I am <Name>", "I'm <Name>", "call me <Name>", "this is <Name>".
+    for match in _PROSE_PREFIX_RE.finditer(normalized):
+        after_start = match.end()
+        line_end = normalized.find("\n", after_start)
+        if line_end == -1:
+            line_end = len(normalized)
+        suffix = normalized[after_start:line_end]
+        boundary = _PROSE_END_RE.search(suffix)
+        if boundary is not None:
+            suffix = suffix[: boundary.start()]
+        s_off, e_off = _strip_span(suffix, 0, len(suffix))
+        if e_off <= s_off:
+            continue
+        candidate = suffix[s_off:e_off].rstrip(_WS + ",.;!?")
+        if _valid_prose_person(
+            candidate, require_capitalized=True, allow_single=True
+        ):
+            record(after_start + s_off, after_start + s_off + len(candidate))
+
+    # 5. General free-prose names: 2–5 capitalized/initial tokens anywhere in
+    #    a sentence, split into runs on stopwords so ordinary capitalized
+    #    phrases ("Gateway Proof", "Model Received") are not treated as names.
+    for match in _GENERAL_PROSE_NAME_RE.finditer(normalized):
+        cand_start = match.start("cand")
+        cand_end = match.end("cand")
+        candidate = normalized[cand_start:cand_end]
+        run_start = -1
+        run_end = -1
+        tokens = list(re.finditer(r"[^\s]+", candidate))
+        for token_match in tokens:
+            raw_tok = token_match.group(0)
+            cleaned = raw_tok.strip(",;:!?()[]{}\"'")
+            stripped_dots = cleaned.rstrip(".")
+            low = stripped_dots.casefold()
+            is_initial = len(stripped_dots) == 1 and cleaned.endswith(".")
+            is_stop = (
+                not is_initial
+                and (low in _PROSE_STOPWORDS or low in _NON_NAME_TOKENS)
+            )
+            if is_stop:
+                if run_start >= 0:
+                    run_candidate = normalized[run_start:run_end]
+                    if _valid_prose_person(
+                        run_candidate,
+                        require_capitalized=True,
+                        allow_four_word_name=True,
+                    ):
+                        record(run_start, run_end)
+                    run_start = -1
+                    run_end = -1
+                continue
+            token_start = cand_start + token_match.start()
+            token_end = cand_start + token_match.end()
+            if run_start < 0:
+                run_start = token_start
+            run_end = token_end
+        if run_start >= 0:
+            run_candidate = normalized[run_start:run_end]
+            if _valid_prose_person(
+                run_candidate,
+                require_capitalized=True,
+                allow_four_word_name=True,
+            ):
+                record(run_start, run_end)
+
+    # 6. Repeated occurrences of any multi-word prose PERSON name found above.
+    for folded in sorted(known_names_folded, key=len, reverse=True):
+        parts = folded.split()
+        if len(parts) < 2:
+            continue
+        rep_re = re.compile(
+            r"(?<![A-Za-z0-9])"
+            + r"[ \t]+".join(re.escape(part) for part in parts)
+            + r"(?![A-Za-z0-9])",
+            re.IGNORECASE,
+        )
+        for rep_match in rep_re.finditer(normalized):
+            rs, re_ = rep_match.start(), rep_match.end()
+            if any(not (re_ <= es or rs >= ee) for es, ee in seen_spans):
+                continue
+            record(rs, re_)
+
+    return found
 
 
 def _normalize_line(line: str) -> str:
@@ -878,6 +1392,12 @@ def detect_labeled_fields(text: str) -> list[Finding]:
             candidate = line.strip(_WS)
             start = line_start + _lstrip_ws(line)
             add("PERSON", start, start + len(candidate))
+
+    existing_person_spans = [
+        (start, end) for entity_type, start, end in findings if entity_type == "PERSON"
+    ]
+    for start, end in _detect_prose_person_spans(text, existing_person_spans):
+        add("PERSON", start, end)
 
     ordered = sorted(findings, key=lambda item: (item[1], item[2], item[0]))
     return [Finding(entity_type=item[0], start=item[1], end=item[2]) for item in ordered]

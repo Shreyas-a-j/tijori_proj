@@ -842,6 +842,45 @@ def create_app(config: Config | None = None) -> FastAPI:
             )
         return JSONResponse(status_code=200, content=result)
 
+    @app.get("/ui/scope")
+    async def ui_scope(request: Request):
+        # Scope is capability metadata; no auth required, no audit row.
+        try:
+            result = app.state.ui.scope()
+        except Exception:
+            logger.warning("scope request failed")
+            return error_response(500, "internal error", "server_error", "internal_error")
+        return JSONResponse(status_code=200, content=result)
+
+    @app.post("/ui/preflight")
+    async def ui_preflight(request: Request):
+        started = time.perf_counter()
+        cfg: Config = app.state.config
+        key_id, auth_error = await _authenticate(request, started, record=False)
+        if auth_error is not None:
+            return auth_error
+        parsed, body_error = await _read_json(
+            request, started, key_id, cfg.max_body_bytes, record=False
+        )
+        if body_error is not None:
+            return body_error
+        try:
+            result = await run_in_threadpool(
+                app.state.ui.preflight,
+                parsed,
+                key_id,
+                started,
+            )
+        except UiError as exc:
+            return error_response(
+                exc.status_code,
+                exc.message,
+                exc.error_type,
+                exc.code,
+                exc.extra or None,
+            )
+        return JSONResponse(status_code=200, content=result)
+
     @app.post("/ui/export")
     async def ui_export(request: Request):
         started = time.perf_counter()

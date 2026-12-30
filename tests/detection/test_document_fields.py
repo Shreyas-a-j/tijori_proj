@@ -168,11 +168,12 @@ def test_empty_name_before_dob_does_not_capture_the_next_label() -> None:
     assert [f.entity_type for f in findings] == ["DOB"]
 
 
-def test_paragraph_name_without_document_context_is_not_a_person() -> None:
+def test_paragraph_name_without_document_context_is_still_a_person() -> None:
     text = "Ramesh Kumar\nDOB: 01/01/1990"
     findings = RuleDetector().detect(text)
-    # No document hint here, but the explicit DOB label still fires.
-    assert [f.entity_type for f in findings] == ["DOB"]
+    # Free-prose multi-word capitalized names are detected without a document
+    # hint; the explicit DOB label still fires too.
+    assert [f.entity_type for f in findings] == ["PERSON", "DOB"]
 
 
 def test_pan_with_ocr_spaces_offsets_cover_rendered_span() -> None:
@@ -221,3 +222,93 @@ def test_lowercase_prose_names_detected_without_capturing_negation() -> None:
         f for f in RuleDetector().detect("My name is not available")
         if f.entity_type == "PERSON"
     ] == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Shreyas Jadhav is my name.", ["Shreyas Jadhav"]),
+        ("Shreyas Jadhav is a Person.", ["Shreyas Jadhav"]),
+        (
+            "Shreya Shashidhara Hiremath Rao is a Person.",
+            ["Shreya Shashidhara Hiremath Rao"],
+        ),
+        (
+            "Shreyas Jadhav is a person. Please contact Shreyas Jadhav later.",
+            ["Shreyas Jadhav", "Shreyas Jadhav"],
+        ),
+        ("shreyas jadhav is my name.", ["shreyas jadhav"]),
+        ("SHREYAS   JADHAV   is   my   name!", ["SHREYAS   JADHAV"]),
+        ("Hello, Shreyas Jadhav is my name.", ["Shreyas Jadhav"]),
+        ("My name is Shreyas Jadhav.", ["Shreyas Jadhav"]),
+        ("I am Shreyas Jadhav.", ["Shreyas Jadhav"]),
+        ("I'm Shreyas Jadhav and I need help.", ["Shreyas Jadhav"]),
+        ("I\u2019m Shreyas Jadhav, pleased to meet you.", ["Shreyas Jadhav"]),
+        ("Please call me Shreyas Jadhav.", ["Shreyas Jadhav"]),
+        ("this is Shreyas Jadhav.", ["Shreyas Jadhav"]),
+        ("This is A. P. J. Abdul Kalam.", ["A. P. J. Abdul Kalam"]),
+        ("I am Shreya Shashidhara Hiremath.", ["Shreya Shashidhara Hiremath"]),
+        (
+            "Shreyas Jadhav is my name. Please email Shreyas Jadhav later.",
+            ["Shreyas Jadhav", "Shreyas Jadhav"],
+        ),
+        (
+            "My name is Shreyas Jadhav. Send shreyas jadhav a copy.",
+            ["Shreyas Jadhav", "shreyas jadhav"],
+        ),
+        ("Shreyas Jadhav is a human.", ["Shreyas Jadhav"]),
+        ("Shreyas Jadhav works here.", ["Shreyas Jadhav"]),
+        ("Shreyas Jadhav works in Bengaluru.", ["Shreyas Jadhav"]),
+        (
+            "Please contact Shreyas Jadhav about the report.",
+            ["Shreyas Jadhav"],
+        ),
+        ("Vandana is a person.", ["Vandana"]),
+        ("Vandana is a human.", ["Vandana"]),
+        ("Vandana is my name.", ["Vandana"]),
+        ("My name is Vandana.", ["Vandana"]),
+        ("I am Vandana.", ["Vandana"]),
+        ("Please call me Vandana.", ["Vandana"]),
+    ],
+)
+def test_detects_free_prose_self_identification_names(
+    text: str, expected: list[str]
+) -> None:
+    findings = RuleDetector().detect(text)
+    persons = [f for f in findings if f.entity_type == "PERSON"]
+    assert [text[f.start : f.end] for f in persons] == expected
+    # Contract: matched values must never be stored on findings.
+    for val in expected:
+        assert val not in repr(findings)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I am tired",
+        "I am happy today",
+        "I am a student",
+        "I am Going Home",
+        "I'm very busy right now",
+        "this is a test",
+        "This is a test.",
+        "this is a great idea",
+        "this is not working",
+        "This is A Test",
+        "my name is unknown",
+        "My name is Anonymous",
+        "call me later",
+        "call me tomorrow morning",
+        "Please call me Right Now",
+        "Single word name",
+        "Gateway Proof",
+        "Model Received",
+        "Sensitive Data Detected",
+    ],
+)
+def test_free_prose_person_rejects_false_positives_and_unanchored_names(
+    text: str,
+) -> None:
+    findings = RuleDetector().detect(text)
+    persons = [f for f in findings if f.entity_type == "PERSON"]
+    assert persons == []

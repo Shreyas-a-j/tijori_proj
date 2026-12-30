@@ -686,6 +686,21 @@
   }
   .modal-card h2 { margin: 0; font-size: 19px; }
   .modal-card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .scope-modal {
+    position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+    padding: 20px; background: rgba(0, 0, 0, .4);
+  }
+  .scope-modal-card {
+    position: relative; width: min(620px, 100%); max-width: 100%;
+    max-height: min(80vh, 720px); overflow-y: auto;
+    border-radius: var(--radius); padding: 20px;
+    background: var(--bg); border: 1px solid var(--border);
+    box-shadow: var(--shadow-panel); display: grid; gap: 10px;
+  }
+  .scope-modal-card h2 { margin: 0; font-size: 19px; }
+  .scope-modal-card .panel-head .icon-btn { margin-left: auto; }
+  .scope-modal-card h4 { margin: 10px 0 2px; font-size: 13px; color: var(--muted); }
+  .scope-modal-card p { margin: 0; color: var(--text); font-size: 14px; line-height: 1.55; }
   .reveal-box { display: flex; gap: 8px; align-items: center; }
   .reveal-box input {
     flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px;
@@ -857,6 +872,7 @@
             <div class="context-list" id="context-list"></div>
           </div>
           <div class="chat-log" id="chat-log" aria-live="polite"></div>
+          <div class="preflight-card hidden" id="preflight-card" aria-live="polite"></div>
           <div class="composer-wrap">
             <div class="composer">
               <label class="sr-only" for="text">Message</label>
@@ -873,6 +889,7 @@
                 <span class="model-pill" id="composer-model">qwen2.5:3b</span>
                 <span id="status" role="status" aria-live="polite"></span>
                 <button class="btn btn-sm btn-ghost" id="clear" type="button">Clear</button>
+                <button class="btn btn-sm btn-ghost" id="scope-btn" type="button">Scope</button>
                 <button class="send-btn" id="send" type="button" aria-label="Send">
                   <span class="send-label sr-only" id="send-label">Send</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
@@ -1107,6 +1124,15 @@
   <div class="h-resize h-resize-right" id="workspace-menu-resize" role="separator" aria-orientation="vertical" aria-label="Resize workspace menu" aria-controls="workspace-menu" tabindex="0" title="Drag horizontally to resize"></div>
 </div>
 
+<div class="scope-modal hidden" id="scope-modal" role="dialog" aria-modal="true" aria-labelledby="scope-title">
+  <div class="scope-modal-card">
+    <div class="panel-head">
+      <h2 id="scope-title">Sensitive data scope</h2>
+      <button class="icon-btn" type="button" id="scope-close" aria-label="Close scope">x</button>
+    </div>
+    <div id="scope-body"></div>
+  </div>
+</div>
 <div class="toast-stack" id="toast-stack" aria-live="polite">
   <div class="h-resize h-resize-left" id="toast-resize" role="separator" aria-orientation="vertical" aria-label="Resize notification stack" aria-controls="toast-stack" tabindex="0" title="Drag horizontally to resize"></div>
 </div>
@@ -3732,11 +3758,11 @@
       badge.textContent = "Waiting for a request";
       badge.className = "badge neutral";
       const empty = el("div", "proof-empty");
-      empty.appendChild(el("p", "", "Send a message to compare what you wrote, what the model received and what came back."));
+      empty.appendChild(el("p", "", "Send a message to compare before masking, the exact outbound body and what came back."));
       const legend = el("ul", "proof-legend");
       [
-        ["You wrote", " your message, with matched values highlighted."],
-        ["Model received", " the masked request that left the gateway."],
+        ["Before masking", " your original message, with detected spans highlighted."],
+        ["After masking", " the exact outbound body that left the gateway, with masked tokens highlighted."],
         ["You got back", " the reply after the gateway restored placeholders."]
       ].forEach(function (item) {
         const line = el("li", "legend-row");
@@ -3776,8 +3802,8 @@
 
     const wrote = el("div", "proof-step");
     const wroteTitle = el("div", "step-title");
-    wroteTitle.appendChild(el("span", "", "You wrote"));
-    wroteTitle.appendChild(el("span", "step-sub", "Masked spans highlighted"));
+    wroteTitle.appendChild(el("span", "", "Before masking"));
+    wroteTitle.appendChild(el("span", "step-sub", "Original message · detected spans highlighted"));
     wrote.appendChild(wroteTitle);
     const wroteText = el("div", "proof-text proof-before");
     highlightInto(wroteText, proof.before || "", lastFindingList(trace, proof));
@@ -3786,7 +3812,7 @@
 
     const sent = el("div", "proof-step");
     const sentTitle = el("div", "step-title");
-    sentTitle.appendChild(el("span", "", "Model received"));
+    sentTitle.appendChild(el("span", "", "After masking"));
     sentTitle.appendChild(el("span", "step-sub", blocked ? "Nothing forwarded" : "Exact outbound body · masked tokens highlighted"));
     sent.appendChild(sentTitle);
     if (blocked) {
@@ -3909,6 +3935,97 @@
     return reply;
   }
 
+  let preflightTimer = null;
+  let preflightSeq = 0;
+  function renderPreflightCard(data) {
+    const card = $("preflight-card");
+    if (!card) return;
+    if (!data) { card.classList.add("hidden"); card.textContent = ""; return; }
+    const findings = Array.isArray(data.findings) ? data.findings : [];
+    const hasMaskOrBlockFinding = findings.some(function (finding) {
+      return finding.action === "mask" || finding.action === "block";
+    });
+    const blocked = data.blocked === true || data.decision === "blocked";
+    const shouldShow = blocked || data.decision === "masked" || hasMaskOrBlockFinding;
+    if (!shouldShow) {
+      card.classList.add("hidden");
+      card.textContent = "";
+      return;
+    }
+    card.classList.remove("hidden");
+    card.textContent = "";
+    const title = el(
+      "div",
+      "",
+      blocked ? "Blocked - nothing will be sent" : "Sensitive data detected"
+    );
+    card.appendChild(title);
+    if (Array.isArray(data.entity_types) && data.entity_types.length) {
+      const types = el("div", "", data.entity_types.join(", "));
+      card.appendChild(types);
+    }
+    const originalText = typeof data.original_text === "string" ? data.original_text : "";
+    const maskedText = typeof data.masked_text === "string" ? data.masked_text : "";
+    if (!blocked && maskedText !== originalText) {
+      card.appendChild(el("div", "", "Before masking: " + originalText));
+      card.appendChild(el("div", "", "After masking: " + maskedText));
+    }
+  }
+
+  async function runPreflight() {
+    const text = $("text") ? $("text").value : "";
+    if (!text.trim()) { renderPreflightCard(null); return; }
+    const seq = ++preflightSeq;
+    try {
+      const res = await fetch("/ui/preflight", {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, state.clientKey ? { "Authorization": "Bearer " + state.clientKey } : {}),
+        body: JSON.stringify({ messages: [{ role: "user", content: text }] })
+      });
+      const data = await res.json().catch(function () { return null; });
+      if (seq !== preflightSeq) return;
+      if (!res.ok && !(data && data.blocked)) { renderPreflightCard(null); return; }
+      renderPreflightCard(data);
+    } catch (e) {
+      renderPreflightCard(null);
+    }
+  }
+
+  async function openScope() {
+    const modal = $("scope-modal");
+    const body = $("scope-body");
+    if (!modal || !body) return;
+    modal.classList.remove("hidden");
+    body.textContent = "Loading...";
+    try {
+      const res = await fetch("/ui/scope", { headers: state.clientKey ? { "Authorization": "Bearer " + state.clientKey } : {} });
+      const data = await res.json();
+      body.textContent = "";
+      const masked = (data.in_scope && data.in_scope.masked) || data.masked || [];
+      const blocked = (data.in_scope && data.in_scope.blocked) || data.blocked || [];
+      const allowed = (data.in_scope && data.in_scope.allowed) || data.allowed || [];
+      const out = data.out_of_scope || [];
+      const add = function (label, items) {
+        const h = el("h4", "", label);
+        const p = el("p", "", items.join(", "));
+        body.appendChild(h);
+        body.appendChild(p);
+      };
+      add("In scope - Masked", masked);
+      add("In scope - Blocked", blocked);
+      add("Allowed by default", allowed);
+      add("Not in scope", out);
+      const note = el("p", "", data.note || "");
+      body.appendChild(note);
+    } catch (e) {
+      body.textContent = "Could not load scope.";
+    }
+  }
+  function closeScope() {
+    const modal = $("scope-modal");
+    if (modal) modal.classList.add("hidden");
+  }
+
   async function send() {
     if (state.busy) return;
     if (!state.workspaceId) return;
@@ -4001,6 +4118,10 @@
       const proofIndex = conv.proofs.length;
       conv.proofs.push(proof);
       state.proofs = conv.proofs;
+      try {
+        const maskedUser = proof.trace && proof.trace.messages && proof.trace.messages[0] && proof.trace.messages[0].masked;
+        if (sourceNode && maskedUser) sourceNode.bubble.textContent = maskedUser;
+      } catch (e) {}
       if (sourceNode) renderMessageProofButton(sourceNode, proof);
       renderProof(proof);
       const lastMessage = conv.messages[conv.messages.length - 1];
@@ -4162,6 +4283,10 @@
         return;
       }
 
+      try {
+        const maskedUser = traceData && traceData.messages && traceData.messages[0] && traceData.messages[0].masked;
+        if (userNode && maskedUser) userNode.bubble.textContent = maskedUser;
+      } catch (e) {}
       conv.history.push({ role: "assistant", content: reply });
       const longAnswer = wordCount > 500;
       const proof = {
@@ -4442,6 +4567,8 @@
     /* Chat */
     on("send", "click", send);
     on("clear", "click", clearChat);
+    on("scope-btn", "click", openScope);
+    on("scope-close", "click", closeScope);
     on("text", "keydown", function (event) {
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
@@ -4451,6 +4578,8 @@
     on("text", "input", function () {
       this.style.height = "auto";
       this.style.height = Math.min(this.scrollHeight, 170) + "px";
+      if (preflightTimer) clearTimeout(preflightTimer);
+      preflightTimer = setTimeout(runPreflight, 400);
     });
 
     /* Provider */

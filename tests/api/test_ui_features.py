@@ -769,3 +769,68 @@ def test_ui_chat_long_reply_and_answer_exports_contain_restored_values(
         xml = archive.read("word/document.xml").decode("utf-8")
     assert PAN in xml
     assert "&lt;TJ_PAN_" not in xml
+
+
+def test_ui_chat_masks_free_prose_person_proof_restore_and_no_leak(
+    tmp_path: Path, clean_mock: str, caplog
+) -> None:
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    name = "Shreyas Jadhav"
+    prompt = f"{name} is a Person."
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        resp = client.post("/ui/chat", json=_chat(prompt), headers=AUTH)
+        assert resp.status_code == 200
+        body = resp.json()
+        trace = body["tijori_trace"]
+        assert trace["decision"] == "masked"
+        finding = trace["messages"][0]["findings"][0]
+        assert finding["entity_type"] == "PERSON"
+        assert prompt[finding["start"] : finding["end"]] == name
+        # Gateway proof shows Before masking (original) and After masking (placeholder).
+        outbound = trace["outbound"]["messages"][-1]["content"]
+        assert outbound != prompt
+        assert trace["messages"][0]["masked"] == outbound
+        assert name not in outbound
+        assert "<TJ_PERSON_" in outbound
+        assert name not in trace["upstream_reply_raw"]
+        assert "<TJ_PERSON_" in trace["upstream_reply_raw"]
+        assert name in trace["restored_reply"]
+        # Reply returned to the browser restores the placeholder.
+        reply = body["choices"][0]["message"]["content"]
+        assert name in reply
+        assert "<TJ_PERSON_" not in reply
+        # Upstream provider never received the raw name.
+        received = mock_received(clean_mock)
+        assert received
+        assert all(name not in item for item in received)
+        assert any("<TJ_PERSON_" in item for item in received)
+        rows = app.state.pipeline._audit.fetch_recent()
+    assert len(rows) == 1
+    assert rows[0]["decision"] == "masked"
+    assert rows[0]["entity_counts"] == {"PERSON": 1}
+    assert name not in json.dumps(rows)
+    assert name not in caplog.text
+
+
+def test_ui_chat_masks_person_in_ordinary_sentence_to_placeholder(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    name = "Shreyas Jadhav"
+    prompt = f"{name} is a human."
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        resp = client.post("/ui/chat", json=_chat(prompt), headers=AUTH)
+    assert resp.status_code == 200
+    trace = resp.json()["tijori_trace"]
+    assert trace["decision"] == "masked"
+    outbound = trace["outbound"]["messages"][-1]["content"]
+    assert name not in outbound
+    assert "<TJ_PERSON_" in outbound
+    assert outbound.endswith(" is a human.")
+    received = mock_received(clean_mock)
+    assert received
+    assert all(name not in item for item in received)
+    assert any("<TJ_PERSON_" in item for item in received)

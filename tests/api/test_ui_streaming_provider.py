@@ -201,6 +201,44 @@ def test_ui_chat_upstream_http_error_message_includes_safe_status(
     assert "hello" not in message
 
 
+def test_ui_chat_person_is_absent_from_upstream_error_audit_and_logs(
+    tmp_path: Path, clean_mock: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    from tijori_lite.errors import UpstreamError
+
+    name = "Shreyas Jadhav"
+    payloads: list[dict] = []
+
+    class FailingUpstream:
+        async def complete(self, payload: dict) -> dict:
+            payloads.append(payload)
+            raise UpstreamError("upstream returned an error", status_code=404)
+
+        async def complete_stream(self, payload: dict):
+            raise UpstreamError("upstream returned an error", status_code=404)
+            yield ""
+
+    app = create_app(_config(tmp_path, clean_mock))
+    with TestClient(app) as client:
+        app.state.pipeline._upstream = FailingUpstream()
+        response = client.post(
+            "/ui/chat",
+            json=_chat(f"{name} is a Person."),
+            headers=AUTH,
+        )
+        rows = app.state.pipeline._audit.fetch_recent()
+
+    assert response.status_code == 502
+    assert name not in response.text
+    assert payloads
+    outbound = json.dumps(payloads[0])
+    assert name not in outbound
+    assert "<TJ_PERSON_" in outbound
+    assert rows[-1]["decision"] == "upstream_error"
+    assert name not in json.dumps(rows)
+    assert name not in caplog.text
+
+
 def test_ui_chat_provider_override_local_adds_keep_alive_and_online_does_not(
     tmp_path: Path, clean_mock: str
 ) -> None:

@@ -1,0 +1,13 @@
+flowchart LR
+    subgraph Local["User Machine (Trust Boundary)"]
+        U["User Prompt / Doc"] --> G["Tijori Lite Gateway\nDetect, Policy, Mask, Restore"]
+        G -->|Local HTTP| O["Ollama (localhost:11434)\nData Stays Local"]
+        O --> G
+    end
+
+    subgraph Remote["External Internet"]
+        P["Online Provider API\n(OpenAI / Groq / OpenRouter / xAI)"]
+    end
+
+    G -->|"Masked Payload Only\n(Leaves Machine via HTTPS)"| P
+    P -->|"Masked Reply"| G

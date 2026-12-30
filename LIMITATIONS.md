@@ -39,14 +39,22 @@ the listed identifiers in the tested scenarios", not more.
   like an Aadhaar can be masked; a phone number split across lines can be
   missed.
 - **Languages were not studied.** Only the languages in the corpus were tried.
-- **Document-field detection is label/layout based.** The default build finds
-  `PERSON`, `ADDRESS`, `DOB` and `GENDER` from labelled fields (including
-  label-only lines whose value is on the next line) and from common
-  identity-card layouts, such as a name line next to DOB or gender on an
-  Aadhaar/PAN-like card. Arbitrary names and addresses in free prose, or fields
-  printed without a label or a recognised layout cue, can still pass through.
-  The optional neural `PERSON` path was not measured: no neural latency or
-  quality number exists in the report.
+- **Document-field and self-identification detection is rule/layout based.**
+  The default build finds `PERSON`, `ADDRESS`, `DOB` and `GENDER` from labelled
+  fields (including label-only lines whose value is on the next line) and from
+  common identity-card layouts, such as a name line next to DOB or gender on an
+  Aadhaar/PAN-like card. For `PERSON` only, it also detects common
+  self-identification phrases (`<Name> is my name`, `my name is <Name>`,
+  `I am <Name>`, `I'm <Name>`, `call me <Name>`, `this is <Name>`, and
+  `<Name> is a Person`) and multi-word capitalized name sequences in free
+  prose (for example `Shreyas Jadhav is a human.` or `Please contact
+  Shreyas Jadhav about the report.`), plus repeats of those names within the
+  same message. Single-word names without an explicit cue phrase, lowercase
+  names outside cue phrases, names containing stopwords, and unlabelled
+  addresses/DOB/gender in free
+  prose can still pass through; capitalized phrases can produce false
+  positives. The optional neural `PERSON` path was not measured: no neural
+  latency or quality number exists in the report.
 - **The upstream provider still receives all non-detected text.** Masking removes
   the values that were found. The rest of your prompt — context, names of
   places, account details, medical facts, free text — reaches the provider as

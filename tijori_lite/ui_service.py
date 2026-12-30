@@ -21,7 +21,7 @@ from typing import Any
 
 from tijori_lite.audit import AuditLog
 from tijori_lite.config import Config
-from tijori_lite.contracts import AuditRecord, Decision, Detector, PolicyLike
+from tijori_lite.contracts import ENTITY_TYPES, Action, AuditRecord, Decision, Detector, PolicyLike
 from tijori_lite.documents import (
     ALLOWED_EXTENSIONS,
     DocumentError,
@@ -379,6 +379,201 @@ class UiService:
             "session_id": session_id,
             "text": restored,
             "restore_warning": restore_warning,
+        }
+
+    def preflight(
+        self,
+        raw: object,
+        key_id: str | None,
+        started: float,
+    ) -> dict[str, Any]:
+        """Scan a draft chat message without model, session or audit.
+
+        Runs the same detector and policy as ``/ui/chat``. Returns metadata
+        only; no audit row is written and no mask session is created.
+        """
+        # Accept a plain string, a {text} object, or {messages: [...]}.
+        if isinstance(raw, str):
+            raw_messages: object = [{"role": "user", "content": raw}]
+        elif isinstance(raw, dict):
+            if "messages" in raw:
+                raw_messages = raw.get("messages")
+            elif "text" in raw:
+                raw_messages = [{"role": "user", "content": raw.get("text")}]
+            elif "message" in raw:
+                raw_messages = [{"role": "user", "content": raw.get("message")}]
+            else:
+                raw_messages = raw.get("messages")
+        else:
+            raw_messages = raw
+
+        try:
+            messages = _normalize_mask_messages(raw_messages)
+        except UiError:
+            raise
+
+        vault = Vault()
+        totals: dict[str, int] = {}
+        masked_count = 0
+        masked_messages: list[dict[str, str]] = []
+        finding_trace: list[dict[str, Any]] = []
+
+        original_text = "\n".join(m["content"] for m in messages)
+
+        for index, message in enumerate(messages):
+            text = message["content"]
+            try:
+                findings = self._detector.detect(text)
+            except Exception:
+                raise UiError(
+                    500, "detection failed", "server_error", "detector_error"
+                ) from None
+            try:
+                effective = resolve_findings(text, findings, self._policy)
+                message_findings: list[dict[str, Any]] = []
+                for finding, action in effective:
+                    action_value = (
+                        action.value if hasattr(action, "value") else str(action)
+                    )
+                    message_findings.append(
+                        {
+                            "message_index": index,
+                            "role": message["role"],
+                            "entity_type": finding.entity_type,
+                            "start": finding.start,
+                            "end": finding.end,
+                            "action": action_value,
+                        }
+                    )
+                result = apply_policy(
+                    text, findings, self._policy, vault, resolved=effective
+                )
+            except Exception:
+                raise UiError(
+                    500,
+                    "policy processing failed",
+                    "server_error",
+                    "policy_error",
+                ) from None
+
+            finding_trace.extend(message_findings)
+            for entity_type, count in result.counts.items():
+                totals[entity_type] = totals.get(entity_type, 0) + count
+            masked_count += result.masked_count
+            if result.blocked:
+                blocked_types = list(result.blocked_types)
+                raise UiError(
+                    422,
+                    "request blocked by policy",
+                    "policy_error",
+                    "blocked",
+                    extra={
+                        "decision": Decision.BLOCKED.value,
+                        "blocked": True,
+                        "blocked_types": blocked_types,
+                        "entity_types": blocked_types,
+                        "findings": finding_trace,
+                        "entity_counts": dict(totals),
+                        "counts": dict(totals),
+                        "masked_text": "",
+                        "masked_preview": "",
+                        "masked_preview_text": "",
+                        "messages": [],
+                        "restore_safe": False,
+                        "restore_safe_metadata": {
+                            "creates_session": False,
+                            "placeholder_count": 0,
+                            "restorable": False,
+                        },
+                    },
+                )
+            masked_messages.append(
+                {"role": message["role"], "content": result.text}
+            )
+
+        decision = Decision.MASKED if masked_count > 0 else Decision.ALLOWED
+        masked_text = "\n".join(m["content"] for m in masked_messages)
+        blocked_types_list: list[str] = []
+        placeholder_count = masked_count
+        return {
+            "decision": decision.value,
+            "blocked": False,
+            "blocked_types": blocked_types_list,
+            "entity_types": sorted(totals.keys()),
+            "findings": finding_trace,
+            "entity_counts": dict(totals),
+            "counts": dict(totals),
+            "original_text": original_text,
+            "original": original_text,
+            "masked_text": masked_text,
+            "masked_preview": masked_text,
+            "masked_preview_text": masked_text,
+            "messages": masked_messages,
+            "restore_safe": False,
+            "restore_safe_metadata": {
+                "creates_session": False,
+                "placeholder_count": placeholder_count,
+                "restorable": False,
+            },
+            "latency_ms": max(0.0, (self._clock() - started) * 1000.0),
+        }
+
+    def scope(self) -> dict[str, Any]:
+        """Return in-scope and out-of-scope entity lists."""
+        masked: list[str] = []
+        blocked: list[str] = []
+        allowed: list[str] = []
+        policy_map: dict[str, str] = {}
+        for entity in ENTITY_TYPES:
+            action = self._policy.action_for(entity)
+            action_value = (
+                action.value if hasattr(action, "value") else str(action)
+            )
+            policy_map[entity] = action_value
+            if action == Action.MASK:
+                masked.append(entity)
+            elif action == Action.BLOCK:
+                blocked.append(entity)
+            else:
+                allowed.append(entity)
+
+        out_of_scope = [
+            "credit/debit card numbers",
+            "bank account numbers",
+            "passport, voter ID and driving licence numbers",
+            "PIN codes",
+            "IP and device identifiers",
+            "arbitrary passwords or passphrases that do not match a pattern",
+            "single-word names without an explicit cue phrase, unlabelled "
+            "addresses, dates of birth or gender in free prose",
+            "non-Indian phone numbers",
+            "adversarial obfuscation",
+            "image content outside the document/OCR workflow",
+        ]
+        in_scope = {
+            "masked": masked,
+            "blocked": blocked,
+            "allowed": allowed,
+        }
+        note = (
+            "This is what the policy and detector cover. It is not a legal "
+            "compliance guarantee."
+        )
+        return {
+            "in_scope": in_scope,
+            "out_of_scope": out_of_scope,
+            "masked": masked,
+            "blocked": blocked,
+            "allowed": allowed,
+            "in_scope_masked": masked,
+            "in_scope_blocked": blocked,
+            "in_scope_allowed": allowed,
+            "policy": policy_map,
+            "detector": {
+                "neural": bool(getattr(self._config, "neural", False)),
+                "entities": list(ENTITY_TYPES),
+            },
+            "note": note,
         }
 
     def process_document(

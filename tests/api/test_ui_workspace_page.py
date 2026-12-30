@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -134,7 +137,9 @@ def test_ui_gateway_proof_highlights_masked_placeholders(
     assert 'mark.title = tagged ? "Masked " + tagged[1] : "Masked placeholder"' in html
     assert 'el("mark", "ph", placeholder)' in html
     assert "masked tokens highlighted" in html
-    assert "Masked spans highlighted" in html
+    assert "Before masking" in html
+    assert "After masking" in html
+    assert "original message" in html
 
 
 def test_ui_provider_auto_selects_loaded_model_when_current_is_stale(
@@ -271,6 +276,102 @@ def test_ui_document_upload_does_not_create_masked_output_entry(
     assert "restoreWarningMessage" in html
     assert "showRestoreWarning" in html
     assert "proof-warning" in html
+
+
+def test_ui_preflight_card_visibility_and_mask_preview(
+    tmp_path: Path, clean_mock: str
+) -> None:
+    html = _html(tmp_path, clean_mock)
+    start = html.index("function renderPreflightCard")
+    end = html.index("\n  async function runPreflight()", start)
+    renderer = html[start:end]
+    node = shutil.which("node")
+    assert node is not None, "Node.js is required to exercise the inline UI renderer"
+
+    script = f"""
+const card = {{ hidden: true, children: [], content: "" }};
+card.classList = {{
+  add(name) {{ if (name === "hidden") card.hidden = true; }},
+  remove(name) {{ if (name === "hidden") card.hidden = false; }}
+}};
+Object.defineProperty(card, "textContent", {{
+  get() {{ return card.content; }},
+  set(value) {{ card.content = value; card.children = []; }}
+}});
+card.appendChild = function (child) {{ card.children.push(child); }};
+const dollar = function () {{ return card; }};
+const element = function (tag, className, text) {{
+  return {{ tag, className, textContent: text }};
+}};
+const renderPreflightCard = new Function(
+  "$", "el", {json.dumps(renderer + "; return renderPreflightCard;")}
+)(dollar, element);
+const cases = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+const results = cases.map(function (data) {{
+  renderPreflightCard(data);
+  return {{ hidden: card.hidden, lines: card.children.map(function (child) {{
+    return child.textContent;
+  }}) }};
+}});
+process.stdout.write(JSON.stringify(results));
+"""
+    cases = [
+        {"decision": "allowed", "findings": [], "original_text": "hello"},
+        {
+            "decision": "allowed",
+            "findings": [{"entity_type": "EMAIL", "action": "allow"}],
+            "original_text": "a@example.com",
+            "masked_text": "a@example.com",
+        },
+        {
+            "decision": "masked",
+            "entity_types": ["PERSON"],
+            "findings": [{"entity_type": "PERSON", "action": "mask"}],
+            "original_text": "Shreyas Jadhav is a Person.",
+            "masked_text": "<TJ_PERSON_1_abcdef> is a Person.",
+        },
+        {
+            "decision": "masked",
+            "entity_types": ["PERSON"],
+            "findings": [{"entity_type": "PERSON", "action": "mask"}],
+            "original_text": "same text",
+            "masked_text": "same text",
+        },
+        {
+            "decision": "blocked",
+            "blocked": True,
+            "entity_types": ["PEM_PRIVATE_KEY"],
+            "findings": [{"entity_type": "PEM_PRIVATE_KEY", "action": "block"}],
+        },
+    ]
+    result = subprocess.run(
+        [node, "-e", script],
+        check=False,
+        capture_output=True,
+        input=json.dumps(cases),
+        text=True,
+    )
+    assert result.returncode == 0, "UI preflight renderer failed to execute"
+    rendered = json.loads(result.stdout)
+    assert rendered[0] == {"hidden": True, "lines": []}
+    assert rendered[1] == {"hidden": True, "lines": []}
+    assert rendered[2] == {
+        "hidden": False,
+        "lines": [
+            "Sensitive data detected",
+            "PERSON",
+            "Before masking: Shreyas Jadhav is a Person.",
+            "After masking: <TJ_PERSON_1_abcdef> is a Person.",
+        ],
+    }
+    assert rendered[3] == {
+        "hidden": False,
+        "lines": ["Sensitive data detected", "PERSON"],
+    }
+    assert rendered[4] == {
+        "hidden": False,
+        "lines": ["Blocked - nothing will be sent", "PEM_PRIVATE_KEY"],
+    }
 
 
 def test_ui_chat_renders_safe_markdown_output(

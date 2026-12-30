@@ -1,0 +1,9 @@
+flowchart TD
+    A["Upload Document\n(PDF/DOC/DOCX/TXT/MD/IMG)"] --> B["Size & Type Check\n(Max 5 MB)"]
+    B -->|Rejected| E1["Reject + Error Message"]
+    B --> C["Text Extraction\n(Cap 200,000 chars)"]
+    C --> D["Detection & Policy Check"]
+    D -->|Contains Block Entity| B1["Mark Blocked:\nExcluded from Chat Context"]
+    D -->|Mask / Allow| M["Masked Text & Findings"]
+    M --> DL["Download Masked\n.docx / .md"]
+    M --> CTX["Optional Chat Context\n(Cap 12,000 chars)"]

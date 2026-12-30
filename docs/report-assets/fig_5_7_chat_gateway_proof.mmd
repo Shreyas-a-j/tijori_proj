@@ -1,0 +1,9 @@
+flowchart LR
+    A["Composer Input\n(Raw Prompt)"] --> B["Preflight & Auth\n(/ui/chat)"]
+    B --> C["Auto Detection\n& Policy Check"]
+    C -->|Blocked| X["Blocked Locally\nNothing Sent Upstream"]
+    C -->|Mask / Allow| D["Masked Payload\n<TJ_TYPE_n_nonce>"]
+    D --> E["Upstream Model"]
+    E --> F["Masked Reply"]
+    F --> G["Restore Placeholders\n(In-Memory Vault)"]
+    G --> H["Gateway Proof Panel:\nBefore | After | Restored"]

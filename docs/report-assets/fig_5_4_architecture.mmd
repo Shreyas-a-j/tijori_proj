@@ -1,0 +1,31 @@
+flowchart LR
+    subgraph Clients["Clients (Local Browser)"]
+        Web["Web App\n(GET /, IndexedDB)"]
+        Ext["Browser Extension\n(Side Panel + ChatGPT Bridge)"]
+    end
+
+    subgraph GW["Local FastAPI Gateway (127.0.0.1:8080)"]
+        API["API & UI Routes\n/v1/chat/completions, /ui/*"]
+        Det["Detection & Policy\nRules + Validators + YAML"]
+        Vault["In-Memory Vault\nRequest / Session Scoped"]
+        Audit["SQLite Audit DB\nMetadata Only"]
+        Keys["keys.yaml\nSHA-256 Hashes"]
+        Policy["policy.yaml\nmask / block / allow"]
+    end
+
+    subgraph Providers["Upstream LLM Provider"]
+        Ollama["Local Ollama\n(Stays on Machine)"]
+        Online["Online Provider\n(Leaves Machine, HTTPS)"]
+    end
+
+    Web --> API
+    Ext --> API
+    API --> Keys
+    API --> Det
+    Det --> Policy
+    Det --> Vault
+    API --> Audit
+    Vault --> Ollama
+    Vault --> Online
+    Ollama --> Vault
+    Online --> Vault

@@ -1,0 +1,16 @@
+flowchart TD
+    subgraph Normal["Normal Vault & Restore Lifecycle"]
+        V1["Create Ephemeral Vault\n(Per Request or /ui/mask TTL)"] --> V2["Mint Placeholder\n<TJ_TYPE_n_nonce>"]
+        V2 --> V3["Store Original in RAM Only"]
+        V3 --> V4["Forward Masked Text"]
+        V4 --> V5["Restore Only Known\nPlaceholders for Same Scope"]
+        V5 --> V6["Discard / Expire Vault\n(Never Written to Disk)"]
+    end
+
+    subgraph Fail["Fail-Closed Paths (Nothing Forwarded)"]
+        F1["Bad / Missing Key -> 401"]
+        F2["Body > Max Limit -> 413"]
+        F3["Invalid JSON / Policy -> 400 / Startup Abort"]
+        F4["Detector Exception -> 500"]
+        F5["Block Rule Match -> 422 (Types Only)"]
+    end

@@ -61,8 +61,10 @@ Supported:
   context keyword), `GITHUB_TOKEN`, `OPENAI_KEY`, `ANTHROPIC_KEY`, `JWT`,
   `PEM_PRIVATE_KEY`, plus document-field detection for `PERSON` (holder and
   father/mother/spouse/guardian names), `ADDRESS`, `DOB` and `GENDER` from
-  labels and common ID-card layouts. Optional neural `PERSON` detection is
-  available when the `neural` extra is installed and `TIJORI_NEURAL=1`.
+  labels and common ID-card layouts. Free-prose `PERSON` detection also covers
+  common self-identification phrases and multi-word capitalized name sequences
+  in chat text. Optional neural `PERSON` detection is available when the
+  `neural` extra is installed and `TIJORI_NEURAL=1`.
 - Policy actions `mask`, `block`, `allow` per entity type with a default action
 - Mock provider for local tests and demos
 - Local Ollama support (for example `qwen2.5:3b` at `http://localhost:11434`)
@@ -169,9 +171,12 @@ See [LIMITATIONS.md](LIMITATIONS.md) for the full list. Key points:
   tested.
 - Text that was not detected still reaches the upstream provider.
 - Rule-based `PERSON`, `ADDRESS`, `DOB` and `GENDER` detection relies on visible
-  document labels or common card layouts. Arbitrary names and addresses in free
-  prose are not detected by the default rules; the optional neural `PERSON` path
-  exists for extra name detection but was not measured.
+  document labels, common card layouts, or (for `PERSON` only) heuristics for
+  self-identification phrases and multi-word capitalized names in free prose.
+  Single-word names without an explicit cue phrase and unlabelled addresses in
+  free prose may still be missed, and capitalized phrases can be false
+  positives; the optional neural `PERSON` path exists for extra name detection
+  but was not measured.
 - Static keys only, single process, one SQLite audit file, no tenancy or key
   rotation, no encryption at rest.
 - Audit rows hold metadata only (counts, decision, latency), so requests cannot
